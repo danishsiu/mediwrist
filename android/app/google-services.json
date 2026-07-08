@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "575650042968",
+    "project_id": "mediwrist-f35e9",
+    "storage_bucket": "mediwrist-f35e9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:575650042968:android:bc2fe3400bf0253a46662d",
+        "android_client_info": {
+          "package_name": "com.example.mediwrist"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBO_6EjQdKrkNLg8yXi7ft_W7UY9w7Kxu8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
