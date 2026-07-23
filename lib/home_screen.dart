@@ -1,8 +1,13 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'dart:async';
-import 'dart:math';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'profile_screen.dart';
+import 'profile_service.dart';
+import 'vitals_service.dart';
+import 'notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,57 +18,109 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
-  Timer? _vitalsTimer;
 
-  // Real-time responsive sensor mock values matching your layout goals
-  int _heartRate = 77;
-  int _spo2 = 98;
-  String _motionStatus = 'Normal';
-  String _deviceStatus = 'Safe';
-  bool _hasActiveAlert = false;
-  String _lastUpdatedTime = "5:37:55 PM";
+  final VitalsService _vitalsService = VitalsService();
+  final NotificationService _notificationService = NotificationService();
+  final ProfileService _profileService = ProfileService();
+  bool _callingEmergencyContact = false;
+
+  StreamSubscription<CurrentVitals>? _vitalsSub;
+  CurrentVitals _vitals = CurrentVitals();
+  String _lastUpdatedTime = '--:--:--';
+  bool _resettingAlert = false;
 
   @override
   void initState() {
     super.initState();
-    _vitalsTimer = Timer.periodic(const Duration(seconds: 3), (timer) {
-      final random = Random();
-      final now = DateTime.now();
 
+    _vitalsSub = _vitalsService.vitalsStream().listen((vitals) {
+      if (!mounted) return;
       setState(() {
-        _heartRate = 74 + random.nextInt(6); // Keep it around Figma's 77 range
-        _spo2 = 97 + random.nextInt(3);
-        if (_spo2 > 100) _spo2 = 100;
-
-        String period = now.hour >= 12 ? 'PM' : 'AM';
-        int hour12 = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
-        _lastUpdatedTime = "${hour12.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')} $period";
-
-        // Dynamic alert trigger mechanism
-        if (random.nextInt(15) == 0) {
-          _motionStatus = 'Fall Detected';
-          _deviceStatus = 'Danger';
-          _hasActiveAlert = true;
-        } else if (!_hasActiveAlert) {
-          _motionStatus = 'Normal';
-          _deviceStatus = 'Safe';
+        _vitals = vitals;
+        if (vitals.lastUpdated != null) {
+          _lastUpdatedTime = _formatTime(vitals.lastUpdated!);
         }
       });
     });
+
+    _notificationService.initialize(
+      onForegroundMessage: (RemoteMessage message) {
+        if (!mounted) return;
+        final title = message.notification?.title ?? 'MediWrist Alert';
+        final body = message.notification?.body ?? '';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(body.isEmpty ? title : '$title — $body'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      },
+    );
   }
 
   @override
   void dispose() {
-    _vitalsTimer?.cancel();
+    _vitalsSub?.cancel();
     super.dispose();
   }
 
-  void _dismissAlert() {
-    setState(() {
-      _motionStatus = 'Normal';
-      _deviceStatus = 'Safe';
-      _hasActiveAlert = false;
-    });
+  String _formatTime(int ms) {
+    final now = DateTime.fromMillisecondsSinceEpoch(ms);
+    String period = now.hour >= 12 ? 'PM' : 'AM';
+    int hour12 = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
+    return "${hour12.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')} $period";
+  }
+
+  Future<void> _callEmergencyContact() async {
+    setState(() => _callingEmergencyContact = true);
+    try {
+      final profile = await _profileService.fetchProfile();
+      final number = profile.emergencyContactNumber.trim();
+
+      if (number.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No emergency contact number saved. Add one in Profile first.'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+        return;
+      }
+
+      final uri = Uri(scheme: 'tel', path: number);
+      final launched = await launchUrl(uri);
+
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open dialer for $number'), backgroundColor: Colors.redAccent),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to place call: $e'), backgroundColor: Colors.redAccent),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _callingEmergencyContact = false);
+    }
+  }
+
+  Future<void> _dismissAlert() async {
+    setState(() => _resettingAlert = true);
+    try {
+      await _vitalsService.resetFallAlert();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to reset alert: $e'), backgroundColor: Colors.redAccent),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _resettingAlert = false);
+    }
   }
 
   @override
@@ -75,11 +132,11 @@ class _HomeScreenState extends State<HomeScreen> {
       _buildTrendsTab(),
       _buildAlertsTab(),
       _buildDeviceHealthTab(),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
       body: Container(
-        // Replicating your beautiful smooth background gradient across all screens
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             colors: [Color(0xFFE8E5FF), Color(0xFFD6D1FF)],
@@ -89,14 +146,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Column(
           children: [
-            // 1. Top Utility Navigation Bar Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-              color: Colors.white.withValues(alpha: 0.6), // Translucent glass header bar style
+              color: Colors.white.withValues(alpha: 0.6),
               child: Row(
                 children: [
                   Image.asset(
-                    'assets/logo.png', // Fallback container styling provided if assets missing
+                    'assets/logo.png',
                     width: 28,
                     height: 28,
                     errorBuilder: (context, error, stackTrace) => const Icon(Icons.blur_circular, color: Color(0xFF8A3FFC)),
@@ -132,14 +188,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-
-            // Core Application Panel Views
             Expanded(child: pages[_currentIndex]),
           ],
         ),
       ),
-
-      // Sticky Bottom Navigation Tabs Matching Figma Theme Colors
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16)],
@@ -158,15 +210,16 @@ class _HomeScreenState extends State<HomeScreen> {
             BottomNavigationBarItem(icon: Icon(Icons.trending_up_rounded), label: 'Trends'),
             BottomNavigationBarItem(icon: Icon(Icons.notifications_active_outlined), label: 'Alerts'),
             BottomNavigationBarItem(icon: Icon(Icons.developer_board), label: 'Device Health'),
+            BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profile'),
           ],
         ),
       ),
     );
   }
 
-  // --- TAB 1: LIVE MONITOR SCREEN ---
+  // --- TAB 1: LIVE MONITOR SCREEN (real Firebase stream) ---
   Widget _buildLiveMonitorTab() {
-    final bool isDanger = _deviceStatus == 'Danger';
+    final bool isDanger = _vitals.isDanger;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 32.0),
@@ -208,8 +261,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 28),
-
-          // 2. Full-Width Glassmorphic Status Bar Layout
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -218,42 +269,63 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: isDanger ? Colors.redAccent.withValues(alpha: 0.4) : const Color(0xFFC6BFFF).withValues(alpha: 0.5)),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Device Status', style: TextStyle(color: isDanger ? Colors.red[800] : const Color(0xFF00B074), fontSize: 13, fontWeight: FontWeight.w500)),
-                    const SizedBox(height: 6),
-                    Text(
-                      isDanger ? '⚠️ Fall Warning Triggered' : 'Safe',
-                      style: TextStyle(color: isDanger ? Colors.red[900] : const Color(0xFF00B074), fontSize: 20, fontWeight: FontWeight.bold),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Device Status', style: TextStyle(color: isDanger ? Colors.red[800] : const Color(0xFF00B074), fontSize: 13, fontWeight: FontWeight.w500)),
+                        const SizedBox(height: 6),
+                        Text(
+                          isDanger ? '⚠️ Fall Warning Triggered' : 'Safe',
+                          style: TextStyle(color: isDanger ? Colors.red[900] : const Color(0xFF00B074), fontSize: 20, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Icon(Icons.access_time, color: isDanger ? Colors.red[700] : const Color(0xFF00B074), size: 16),
+                        const SizedBox(width: 6),
+                        Text('Last updated: $_lastUpdatedTime', style: TextStyle(color: isDanger ? Colors.red[700] : const Color(0xFF00B074), fontSize: 13, fontWeight: FontWeight.w500)),
+                      ],
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    Icon(Icons.access_time, color: isDanger ? Colors.red[700] : const Color(0xFF00B074), size: 16),
-                    const SizedBox(width: 6),
-                    Text('Last updated: $_lastUpdatedTime', style: TextStyle(color: isDanger ? Colors.red[700] : const Color(0xFF00B074), fontSize: 13, fontWeight: FontWeight.w500)),
-                  ],
-                ),
+                if (isDanger) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 46,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.redAccent,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      onPressed: _callingEmergencyContact ? null : _callEmergencyContact,
+                      icon: _callingEmergencyContact
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                          : const Icon(Icons.call_rounded, size: 18, color: Colors.white),
+                      label: const Text('Call Emergency Contact', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(height: 28),
-
-          // 3. Grid Metrics Dashboard Row
           LayoutBuilder(
             builder: (context, constraints) {
               double cardWidth = (constraints.maxWidth - 48) / 3;
               if (constraints.maxWidth < 800) cardWidth = constraints.maxWidth;
 
               final cards = [
-                _buildFigmaCard('Heart Rate', '$_heartRate', 'BPM', 'Normal range', const Color(0xFFFF5B5B), const Color(0xFFFFEBEB), Icons.favorite_rounded),
-                _buildFigmaCard('Blood Oxygen', '$_spo2', '%', 'Optimal level', const Color(0xFF8A3FFC), const Color(0xFFF0EDFF), Icons.waves_rounded),
-                _buildFigmaCard('Motion Status', _motionStatus, '', isDanger ? 'Fall alert' : 'No fall detected', const Color(0xFF00D284), const Color(0xFFE2F9EE), Icons.bolt_rounded),
+                _buildFigmaCard('Heart Rate', '${_vitals.heartRate}', 'BPM', 'Normal range', const Color(0xFFFF5B5B), const Color(0xFFFFEBEB), Icons.favorite_rounded),
+                _buildFigmaCard('Blood Oxygen', '${_vitals.spo2}', '%', 'Optimal level', const Color(0xFF8A3FFC), const Color(0xFFF0EDFF), Icons.waves_rounded),
+                _buildFigmaCard('Motion Status', _vitals.motionStatus, '', isDanger ? 'Fall alert' : 'No fall detected', const Color(0xFF00D284), const Color(0xFFE2F9EE), Icons.bolt_rounded),
               ];
 
               return constraints.maxWidth < 800
@@ -266,7 +338,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Custom Metric Card Component mirroring layout parameters explicitly
   Widget _buildFigmaCard(String title, String mainValue, String unit, String bottomLabel, Color accentColor, Color iconBg, IconData icon) {
     return Container(
       padding: const EdgeInsets.all(24),
@@ -314,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- TAB 2: TRENDS SCREEN ---
+  // --- TAB 2: TRENDS SCREEN (real historical data) ---
   int _selectedTrendTab = 0; // 0 for Heart Rate, 1 for SpO2
 
   Widget _buildTrendsTab() {
@@ -333,8 +404,6 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextStyle(color: Color(0xFF6E6A9A), fontSize: 14),
           ),
           const SizedBox(height: 28),
-
-          // Figma Toggle Selector Bar (Heart Rate / Oxygen Level)
           Row(
             children: [
               _buildTrendToggleButton('Heart Rate', 0, Icons.favorite_rounded, const Color(0xFFFF5B5B)),
@@ -343,37 +412,62 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 28),
+          StreamBuilder<List<VitalsHistoryPoint>>(
+            stream: _vitalsService.historyStream(),
+            builder: (context, snapshot) {
+              final points = snapshot.data ?? [];
 
-          // Figma Style Graph Display Card Container
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.01), blurRadius: 12, offset: const Offset(0, 4))],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _selectedTrendTab == 0 ? 'Heart Rate Pattern (Last 6 Hours)' : 'Blood Oxygen Stability Tracking',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E1B4B), fontSize: 16),
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.01), blurRadius: 12, offset: const Offset(0, 4))],
                 ),
-                const SizedBox(height: 32),
-
-                // Line Chart Area using fl_chart
-                SizedBox(
-                  height: 300,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 16.0, left: 0.0),
-                    child: LineChart(
-                      _selectedTrendTab == 0 ? _getHeartRateChartData() : _getOxygenChartData(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _selectedTrendTab == 0 ? 'Heart Rate Pattern' : 'Blood Oxygen Stability Tracking',
+                      style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF1E1B4B), fontSize: 16),
                     ),
-                  ),
+                    const SizedBox(height: 32),
+                    if (points.isEmpty)
+                      SizedBox(
+                        height: 220,
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.show_chart_rounded, color: Colors.grey[300], size: 48),
+                              const SizedBox(height: 12),
+                              Text(
+                                'No historical data yet',
+                                style: TextStyle(color: Colors.grey[500], fontWeight: FontWeight.w600, fontSize: 14),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Trends will appear once your MediWrist device\nstarts sending readings.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 300,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 16.0, left: 0.0),
+                          child: LineChart(_getChartData(points)),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),
@@ -410,77 +504,46 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // Styled Data sets matching your Figma visual line layouts
-  LineChartData _getHeartRateChartData() {
+  LineChartData _getChartData(List<VitalsHistoryPoint> points) {
+    final color = _selectedTrendTab == 0 ? const Color(0xFFFF5B5B) : const Color(0xFF8A3FFC);
+    final spots = points.asMap().entries.map((e) {
+      final value = _selectedTrendTab == 0 ? e.value.heartRate : e.value.spo2;
+      return FlSpot(e.key.toDouble(), value.toDouble());
+    }).toList();
+
     return LineChartData(
       gridData: const FlGridData(show: true, drawVerticalLine: false),
-      titlesData: _getChartTitles(),
-      borderData: FlBorderData(show: false),
-      lineBarsData: [
-        LineChartBarData(
-          spots: const [
-            FlSpot(0, 72), FlSpot(1, 75), FlSpot(2, 88),
-            FlSpot(3, 77), FlSpot(4, 82), FlSpot(5, 79)
-          ],
-          isCurved: true,
-          color: const Color(0xFFFF5B5B),
-          barWidth: 4,
-          isStrokeCapRound: true,
-          dotData: const FlDotData(show: true),
-          belowBarData: BarAreaData(
-              show: true,
-              color: const Color(0xFFFF5B5B).withValues(alpha: 0.1)
+      titlesData: FlTitlesData(
+        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+        bottomTitles: AxisTitles(
+          sideTitles: SideTitles(
+            showTitles: true,
+            getTitlesWidget: (value, meta) {
+              final i = value.toInt();
+              if (i < 0 || i >= points.length) return const Text('');
+              return Text(_formatTime(points[i].timestamp).replaceAll(RegExp(r':\d{2} '), ' '),
+                  style: const TextStyle(color: Color(0xFF8B85B2), fontSize: 10));
+            },
           ),
-        ),
-      ],
-    );
-  }
-
-  LineChartData _getOxygenChartData() {
-    return LineChartData(
-      gridData: const FlGridData(show: true, drawVerticalLine: false),
-      titlesData: _getChartTitles(),
-      borderData: FlBorderData(show: false),
-      lineBarsData: [
-        LineChartBarData(
-          spots: const [
-            FlSpot(0, 98), FlSpot(1, 99), FlSpot(2, 97),
-            FlSpot(3, 98), FlSpot(4, 98), FlSpot(5, 99)
-          ],
-          isCurved: true,
-          color: const Color(0xFF8A3FFC),
-          barWidth: 4,
-          isStrokeCapRound: true,
-          dotData: const FlDotData(show: true),
-          belowBarData: BarAreaData(
-              show: true,
-              color: const Color(0xFF8A3FFC).withValues(alpha: 0.1)
-          ),
-        ),
-      ],
-    );
-  }
-
-  FlTitlesData _getChartTitles() {
-    return FlTitlesData(
-      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      bottomTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: true,
-          getTitlesWidget: (value, meta) {
-            const hours = ['12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM'];
-            if (value.toInt() >= 0 && value.toInt() < hours.length) {
-              return Text(hours[value.toInt()], style: const TextStyle(color: Color(0xFF8B85B2), fontSize: 11));
-            }
-            return const Text('');
-          },
         ),
       ),
+      borderData: FlBorderData(show: false),
+      lineBarsData: [
+        LineChartBarData(
+          spots: spots,
+          isCurved: true,
+          color: color,
+          barWidth: 4,
+          isStrokeCapRound: true,
+          dotData: const FlDotData(show: true),
+          belowBarData: BarAreaData(show: true, color: color.withValues(alpha: 0.1)),
+        ),
+      ],
     );
   }
 
-  // --- TAB 3: ALERTS LOG VIEW (FIGMA SCREEN 5) ---
+  // --- TAB 3: ALERTS LOG VIEW (real Firebase alerts + live fall card) ---
   Widget _buildAlertsTab() {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 32.0),
@@ -497,53 +560,85 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextStyle(color: Color(0xFF6E6A9A), fontSize: 14),
           ),
           const SizedBox(height: 28),
-
-          // Core Notifications List Frame
-          Column(
-            children: [
-              // 1. Critical Fall Notification Card (Conditional Live Simulation Highlight)
-              if (_hasActiveAlert) ...[
-                _buildFigmaNotificationCard(
-                  title: 'Fall Detection Emergency Alert Triggered',
-                  subtitle: 'A high-impact motion profile has been registered by your wristband device accelerometer sensors.',
-                  time: 'Just Now',
-                  isCritical: true,
-                  icon: Icons.report_problem_rounded,
-                  actionLabel: 'Mark Status Safe & Clear Flag',
-                  onAction: _dismissAlert,
+          if (_vitals.isDanger) ...[
+            _buildFigmaNotificationCard(
+              title: 'Fall Detection Emergency Alert Triggered',
+              subtitle: 'A high-impact motion profile has been registered by your wristband device accelerometer sensors.',
+              time: 'Just Now',
+              isCritical: true,
+              icon: Icons.report_problem_rounded,
+              actionLabel: _resettingAlert ? 'Clearing...' : 'Mark Status Safe & Clear Flag',
+              onAction: _resettingAlert ? () {} : _dismissAlert,
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.redAccent,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
                 ),
-                const SizedBox(height: 20),
-              ],
-
-              // 2. Standard Historical Baseline Alerts (From your design layouts)
-              _buildFigmaNotificationCard(
-                title: 'Low Oxygen Saturation Warning Logged',
-                subtitle: 'Vitals tracking monitored a brief drop down to 94% SpO2 blood levels at rest.',
-                time: '11:42 AM',
-                isCritical: false,
-                icon: Icons.bloodtype_rounded,
-                actionLabel: 'Review Trends Log',
-                onAction: () => setState(() => _selectedTrendTab = 1),
+                onPressed: _callingEmergencyContact ? null : _callEmergencyContact,
+                icon: _callingEmergencyContact
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Icon(Icons.call_rounded, size: 18, color: Colors.white),
+                label: const Text('Call Emergency Contact', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
-              const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 20),
+          ],
+          StreamBuilder<List<AlertEntry>>(
+            stream: _vitalsService.alertsStream(),
+            builder: (context, snapshot) {
+              final alerts = snapshot.data ?? [];
 
-              _buildFigmaNotificationCard(
-                title: 'Hardware Synchronization Interrupted',
-                subtitle: 'The BLE mesh loop experienced connection handshake timeout flags during streaming cycles.',
-                time: 'Yesterday',
-                isCritical: false,
-                icon: Icons.bluetooth_disabled_rounded,
-                actionLabel: 'View Device Health Diagnostics',
-                onAction: () => setState(() => _currentIndex = 3),
-              ),
-            ],
+              if (alerts.isEmpty && !_vitals.isDanger) {
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(32),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(Icons.notifications_off_outlined, color: Colors.grey[300], size: 48),
+                      const SizedBox(height: 12),
+                      Text('No alerts yet', style: TextStyle(color: Colors.grey[500], fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                );
+              }
+
+              return Column(
+                children: alerts.map((alert) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: _buildFigmaNotificationCard(
+                      title: alert.title,
+                      subtitle: alert.message,
+                      time: _formatTime(alert.timestamp),
+                      isCritical: alert.type == 'critical',
+                      icon: alert.type == 'critical'
+                          ? Icons.report_problem_rounded
+                          : alert.type == 'warning'
+                          ? Icons.bloodtype_rounded
+                          : Icons.info_outline_rounded,
+                      actionLabel: alert.resolved ? 'Resolved' : 'Acknowledge',
+                      onAction: alert.resolved ? () {} : () => _vitalsService.resolveAlert(alert.id),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  // Pixel-Perfect Reusable Figma Style Notification Component Widget
   Widget _buildFigmaNotificationCard({
     required String title,
     required String subtitle,
@@ -577,7 +672,6 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Icon block container
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -587,8 +681,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Icon(icon, color: primaryThemeColor, size: 24),
               ),
               const SizedBox(width: 16),
-
-              // Text Content Frame Block
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -610,8 +702,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(width: 16),
-
-              // Timestamp layout alignment element
               Text(
                 time,
                 style: const TextStyle(color: Color(0xFF8B85B2), fontSize: 12, fontWeight: FontWeight.w500),
@@ -619,16 +709,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 20),
-
-          // Divider line styling matching your layout structures
           Container(
             width: double.infinity,
             height: 1,
             color: isCritical ? const Color(0xFFFFCDCD).withValues(alpha: 0.6) : const Color(0xFFE8E5FF),
           ),
           const SizedBox(height: 16),
-
-          // Card Action Buttons
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
@@ -649,8 +735,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // --- TAB 4: HARDWARE DEVICE HEALTH VIEW (FIGMA SCREEN 6&7) ---
-  int _batteryPercent = 88;
+  // --- TAB 4: HARDWARE DEVICE HEALTH VIEW (real Firebase stream) ---
   bool _isSyncing = false;
 
   Widget _buildDeviceHealthTab() {
@@ -669,40 +754,62 @@ class _HomeScreenState extends State<HomeScreen> {
             style: TextStyle(color: Color(0xFF6E6A9A), fontSize: 14),
           ),
           const SizedBox(height: 28),
+          StreamBuilder<DeviceHealth>(
+            stream: _vitalsService.deviceHealthStream(),
+            builder: (context, snapshot) {
+              final device = snapshot.data ?? DeviceHealth();
 
-          // Side-by-side Layout Grid for Battery and Signal
-          LayoutBuilder(
-            builder: (context, constraints) {
-              double cardWidth = (constraints.maxWidth - 24) / 2;
-              if (constraints.maxWidth < 650) cardWidth = constraints.maxWidth;
+              if (!device.hasData) {
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(32),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                  child: Column(
+                    children: [
+                      Icon(Icons.watch_outlined, color: Colors.grey[300], size: 48),
+                      const SizedBox(height: 12),
+                      Text('Waiting for device connection', style: TextStyle(color: Colors.grey[600], fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Diagnostics will appear once your MediWrist wristband connects.',
+                        style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                      ),
+                    ],
+                  ),
+                );
+              }
 
-              final hardwareCards = [
-                // Battery Metric Box
-                _buildDiagnosticCard(
-                    'Hardware Power',
-                    '$_batteryPercent%',
-                    Icons.battery_charging_full_rounded,
-                    Colors.blueAccent,
-                    _batteryPercent > 20 ? 'Battery level is good' : 'Low power warning!'
-                ),
-                // Signal Quality Box
-                _buildDiagnosticCard(
-                    'Signal Strength',
-                    'Excellent',
-                    Icons.bluetooth_connected_rounded,
-                    const Color(0xFF00D284),
-                    'Connected via BLE Loop'
-                ),
-              ];
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  double cardWidth = (constraints.maxWidth - 24) / 2;
+                  if (constraints.maxWidth < 650) cardWidth = constraints.maxWidth;
 
-              return constraints.maxWidth < 650
-                  ? Column(children: hardwareCards.map((c) => Padding(padding: const EdgeInsets.only(bottom: 20), child: c)).toList())
-                  : Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: hardwareCards.map((c) => SizedBox(width: cardWidth, child: c)).toList());
+                  final battery = device.batteryPercent ?? 0;
+                  final hardwareCards = [
+                    _buildDiagnosticCard(
+                        'Hardware Power',
+                        '$battery%',
+                        Icons.battery_charging_full_rounded,
+                        Colors.blueAccent,
+                        battery > 20 ? 'Battery level is good' : 'Low power warning!'
+                    ),
+                    _buildDiagnosticCard(
+                        'Signal Strength',
+                        device.signalStrength ?? 'Unknown',
+                        Icons.bluetooth_connected_rounded,
+                        device.connected ? const Color(0xFF00D284) : Colors.grey,
+                        device.connected ? 'Connected via BLE Loop' : 'Not connected'
+                    ),
+                  ];
+
+                  return constraints.maxWidth < 650
+                      ? Column(children: hardwareCards.map((c) => Padding(padding: const EdgeInsets.only(bottom: 20), child: c)).toList())
+                      : Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: hardwareCards.map((c) => SizedBox(width: cardWidth, child: c)).toList());
+                },
+              );
             },
           ),
           const SizedBox(height: 28),
-
-          // Figma Action Panel for Controls & Re-syncing
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(24),
@@ -720,15 +827,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Manually force a diagnostic state sync sequence between your ESP32 board and the live Firebase cloud streaming endpoints.',
+                  'Manually request a diagnostic state sync between your ESP32 board and the live Firebase cloud streaming endpoints.',
                   style: TextStyle(color: Colors.grey[600], fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 24),
-
-                // Re-sync Button Interaction Layer
                 SizedBox(
                   height: 48,
-                  width: 200,
+                  width: 220,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF8A3FFC),
@@ -738,17 +843,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     onPressed: _isSyncing ? null : () async {
                       setState(() => _isSyncing = true);
-                      // Simulating a minor data flash callback loop
-                      await Future.delayed(const Duration(seconds: 2));
-                      setState(() {
-                        _isSyncing = false;
-                        _batteryPercent = 91; // Boost slightly to verify changes live
-                      });
+                      try {
+                        await _vitalsService.requestDeviceSync();
+                      } finally {
+                        if (mounted) setState(() => _isSyncing = false);
+                      }
                     },
                     icon: _isSyncing
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                         : const Icon(Icons.sync_rounded, size: 18),
-                    label: Text(_isSyncing ? 'Synchronizing...' : 'Sync Device State', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    label: Text(_isSyncing ? 'Requesting Sync...' : 'Request Device Sync', style: const TextStyle(fontWeight: FontWeight.bold)),
                   ),
                 ),
               ],

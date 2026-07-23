@@ -1,0 +1,228 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'audit_service.dart';
+
+// ============================================================
+// FIREBASE JSON CONTRACT — this is what your ESP32/wristband
+// hardware (or a Cloud Function relaying it) must write to.
+// ============================================================
+//
+// /patients/{uid}/current_vitals
+//   heartRate     : int      (BPM)
+//   spo2          : int      (%)
+//   motionStatus  : string   "Normal" | "Fall Detected"
+//   deviceStatus  : string   "Safe" | "Danger"
+//   lastUpdated   : int      (ms since epoch — use ServerValue.timestamp)
+//
+// /patients/{uid}/vitals_history/{pushId}
+//   heartRate     : int
+//   spo2          : int
+//   timestamp     : int (ms since epoch)
+//   (hardware/cloud function should push a new child here on every
+//    reading, or at a fixed interval, so Trends has real data)
+//
+// /patients/{uid}/alerts/{pushId}
+//   title         : string
+//   message       : string
+//   type          : string   "critical" | "warning" | "info"
+//   timestamp     : int (ms since epoch)
+//   resolved      : bool
+//
+// /patients/{uid}/device_health
+//   batteryPercent  : int (0-100)
+//   signalStrength  : string  "Excellent" | "Good" | "Poor" | "Offline"
+//   connected       : bool
+//   lastSync        : int (ms since epoch)
+//   syncRequestedAt : int (ms since epoch) — app writes this when the
+//                     user taps "Sync Device State"; hardware/cloud
+//                     function should watch for changes here and
+//                     respond by updating batteryPercent/lastSync.
+//
+// /patients/{uid}/fcm_token
+//   (string) — written by the app itself, read by a Cloud Function
+//   to know where to send push notifications for this patient.
+// ============================================================
+
+class CurrentVitals {
+  final int heartRate;
+  final int spo2;
+  final String motionStatus;
+  final String deviceStatus;
+  final int? lastUpdated;
+
+  CurrentVitals({
+    this.heartRate = 0,
+    this.spo2 = 0,
+    this.motionStatus = 'Normal',
+    this.deviceStatus = 'Safe',
+    this.lastUpdated,
+  });
+
+  bool get isDanger => deviceStatus == 'Danger';
+
+  factory CurrentVitals.fromMap(Map<dynamic, dynamic>? map) {
+    if (map == null) return CurrentVitals();
+    return CurrentVitals(
+      heartRate: (map['heartRate'] as num?)?.toInt() ?? 0,
+      spo2: (map['spo2'] as num?)?.toInt() ?? 0,
+      motionStatus: map['motionStatus'] ?? 'Normal',
+      deviceStatus: map['deviceStatus'] ?? 'Safe',
+      lastUpdated: (map['lastUpdated'] as num?)?.toInt(),
+    );
+  }
+}
+
+class VitalsHistoryPoint {
+  final int heartRate;
+  final int spo2;
+  final int timestamp;
+
+  VitalsHistoryPoint({required this.heartRate, required this.spo2, required this.timestamp});
+
+  factory VitalsHistoryPoint.fromMap(Map<dynamic, dynamic> map) {
+    return VitalsHistoryPoint(
+      heartRate: (map['heartRate'] as num?)?.toInt() ?? 0,
+      spo2: (map['spo2'] as num?)?.toInt() ?? 0,
+      timestamp: (map['timestamp'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class AlertEntry {
+  final String id;
+  final String title;
+  final String message;
+  final String type; // critical | warning | info
+  final int timestamp;
+  final bool resolved;
+
+  AlertEntry({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.type,
+    required this.timestamp,
+    required this.resolved,
+  });
+
+  factory AlertEntry.fromMap(String id, Map<dynamic, dynamic> map) {
+    return AlertEntry(
+      id: id,
+      title: map['title'] ?? 'Alert',
+      message: map['message'] ?? '',
+      type: map['type'] ?? 'info',
+      timestamp: (map['timestamp'] as num?)?.toInt() ?? 0,
+      resolved: map['resolved'] ?? false,
+    );
+  }
+}
+
+class DeviceHealth {
+  final int? batteryPercent;
+  final String? signalStrength;
+  final bool connected;
+  final int? lastSync;
+
+  DeviceHealth({this.batteryPercent, this.signalStrength, this.connected = false, this.lastSync});
+
+  bool get hasData => batteryPercent != null;
+
+  factory DeviceHealth.fromMap(Map<dynamic, dynamic>? map) {
+    if (map == null) return DeviceHealth();
+    return DeviceHealth(
+      batteryPercent: (map['batteryPercent'] as num?)?.toInt(),
+      signalStrength: map['signalStrength'],
+      connected: map['connected'] ?? false,
+      lastSync: (map['lastSync'] as num?)?.toInt(),
+    );
+  }
+}
+
+class VitalsService {
+  // Point this at your actual RTDB URL — same one used in profile_service.dart
+  static const _databaseUrl =
+      'https://mediwrist-f35e9-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  late final DatabaseReference _db = FirebaseDatabase.instanceFor(
+    app: Firebase.app(),
+    databaseURL: _databaseUrl,
+  ).ref();
+
+  String? get uid => _auth.currentUser?.uid;
+
+  DatabaseReference get _vitalsRef => _db.child('patients/$uid/current_vitals');
+  DatabaseReference get _historyRef => _db.child('patients/$uid/vitals_history');
+  DatabaseReference get _alertsRef => _db.child('patients/$uid/alerts');
+  DatabaseReference get _deviceRef => _db.child('patients/$uid/device_health');
+
+  /// Live current vitals — heart rate, SpO2, motion/device status.
+  Stream<CurrentVitals> vitalsStream() {
+    return _vitalsRef.onValue.map((event) {
+      final data = event.snapshot.value as Map<dynamic, dynamic>?;
+      return CurrentVitals.fromMap(data);
+    });
+  }
+
+  /// Last 50 historical readings, oldest first, for the Trends chart.
+  Stream<List<VitalsHistoryPoint>> historyStream() {
+    return _historyRef.orderByChild('timestamp').limitToLast(50).onValue.map((event) {
+      final data = event.snapshot.value as Map<dynamic, dynamic>?;
+      if (data == null) return <VitalsHistoryPoint>[];
+      final points = data.values
+          .whereType<Map<dynamic, dynamic>>()
+          .map((m) => VitalsHistoryPoint.fromMap(m))
+          .toList();
+      points.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+      return points;
+    });
+  }
+
+  /// Last 20 alerts, newest first.
+  Stream<List<AlertEntry>> alertsStream() {
+    return _alertsRef.orderByChild('timestamp').limitToLast(20).onValue.map((event) {
+      final data = event.snapshot.value as Map<dynamic, dynamic>?;
+      if (data == null) return <AlertEntry>[];
+      final entries = data.entries
+          .map((e) => AlertEntry.fromMap(e.key.toString(), e.value as Map<dynamic, dynamic>))
+          .toList();
+      entries.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      return entries;
+    });
+  }
+
+  /// Device battery/signal/connection state.
+  Stream<DeviceHealth> deviceHealthStream() {
+    return _deviceRef.onValue.map((event) {
+      final data = event.snapshot.value as Map<dynamic, dynamic>?;
+      return DeviceHealth.fromMap(data);
+    });
+  }
+
+  /// Writes the safety reset back to Firebase when the user dismisses
+  /// a fall alert. The wristband firmware (or its cloud relay) should
+  /// treat this as the authoritative "cleared" signal.
+  Future<void> resetFallAlert() async {
+    await _vitalsRef.update({
+      'motionStatus': 'Normal',
+      'deviceStatus': 'Safe',
+    });
+    await AuditService().logEvent(type: 'ALERT', message: 'Fall alert cleared and status reset to Safe');
+  }
+
+  /// Requests a device sync. Actual battery/signal refresh must come
+  /// from hardware/a Cloud Function watching this field — the app
+  /// only signals the request here.
+  Future<void> requestDeviceSync() async {
+    await _deviceRef.update({
+      'syncRequestedAt': ServerValue.timestamp,
+    });
+    await AuditService().logEvent(type: 'SYNC', message: 'Device sync requested');
+  }
+
+  /// Marks a historical alert as acknowledged/resolved.
+  Future<void> resolveAlert(String alertId) async {
+    await _alertsRef.child(alertId).update({'resolved': true});
+  }
+}

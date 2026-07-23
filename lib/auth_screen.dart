@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'Admin section/admin_dashboard.dart';
+import 'audit_service.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -13,50 +13,39 @@ class _AuthScreenState extends State<AuthScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLogin = true;
+  bool _submitting = false;
 
   void _submit() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
 
-    // 1. Intercept Admin Credentials immediately
-    if (_isLogin && email == 'admin@mediwrist.com' && password == 'admin123') {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => AdminDashboard(
-            adminEmail: email,
-            onLogout: () {
-              // What happens when the admin clicks logout in the dashboard:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const AuthScreen()),
-              );
-            },
-          ),
-        ),
-      );
-      return; // Return early so it doesn't attempt to run Firebase auth below
-    }
+    setState(() => _submitting = true);
 
-    // 2. Normal User Authentication Flow
     try {
       if (_isLogin) {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: email,
           password: password,
         );
+        await AuditService().logEvent(type: 'AUTH', message: 'User signed in');
       } else {
         await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: email,
           password: password,
         );
+        await AuditService().logEvent(type: 'AUTH', message: 'New account registered');
       }
+      // Nothing else to do here — main.dart's StreamBuilder + _RoleGate
+      // automatically detects the new auth state and routes to either
+      // AdminDashboard or HomeScreen based on /admins/{uid}.
     } catch (e) {
-      if (mounted) { // Best practice check before showing snackbars across async gaps
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
         );
       }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -159,13 +148,19 @@ class _AuthScreenState extends State<AuthScreen> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: _submit,
+                        onPressed: _submitting ? null : _submit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF8A3FFC),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           elevation: 0,
                         ),
-                        child: Text(_isLogin ? 'Sign In' : 'Register Account', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                        child: _submitting
+                            ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                            : Text(_isLogin ? 'Sign In' : 'Register Account', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                       ),
                     ),
                     const SizedBox(height: 16),

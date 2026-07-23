@@ -1,7 +1,15 @@
 import 'package:flutter/material.dart';
+import '../admin_service.dart';
 
-class system_overview extends StatelessWidget {
+class system_overview extends StatefulWidget {
   const system_overview({super.key});
+
+  @override
+  State<system_overview> createState() => _SystemOverviewState();
+}
+
+class _SystemOverviewState extends State<system_overview> {
+  final AdminService _adminService = AdminService();
 
   @override
   Widget build(BuildContext context) {
@@ -10,7 +18,6 @@ class system_overview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Welcome / Title Banner
           const Text(
             'System Overview',
             style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
@@ -21,42 +28,54 @@ class system_overview extends StatelessWidget {
             style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 14),
           ),
           const SizedBox(height: 24),
+          StreamBuilder<List<PatientSummary>>(
+            stream: _adminService.patientsStream(),
+            builder: (context, snapshot) {
+              final patients = snapshot.data ?? [];
+              final totalPatients = patients.length;
+              final onlineDevices = patients.where((p) => p.deviceConnected).length;
+              final unresolvedAlerts = patients.fold<int>(0, (sum, p) => sum + p.unresolvedAlertCount);
 
-          // 1. Grid of Metric Cards
-          GridView.count(
-            crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 1,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
-            childAspectRatio: 1.4,
-            children: [
-              _buildMetricCard(
-                icon: Icons.biotech_rounded,
-                title: 'Active Wearables',
-                value: '1,248',
-                trend: '+12% this week',
-                color: Colors.cyan,
-              ),
-              _buildMetricCard(
-                icon: Icons.cloud_done_rounded,
-                title: 'Firebase Health',
-                value: '99.98%',
-                trend: 'Operational',
-                color: Colors.greenAccent,
-              ),
-              _buildMetricCard(
-                icon: Icons.warning_amber_rounded,
-                title: 'System Alerts',
-                value: '3 Active',
-                trend: 'Requires review',
-                color: Colors.orangeAccent,
-              ),
-            ],
+              return GridView.count(
+                crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 1,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 1.4,
+                children: [
+                  _buildMetricCard(
+                    icon: Icons.biotech_rounded,
+                    title: 'Registered Patients',
+                    value: '$totalPatients',
+                    trend: '$onlineDevices device${onlineDevices == 1 ? '' : 's'} online',
+                    color: Colors.cyan,
+                  ),
+                  StreamBuilder<bool>(
+                    stream: _adminService.connectionStatusStream(),
+                    builder: (context, connSnapshot) {
+                      final connected = connSnapshot.data ?? false;
+                      return _buildMetricCard(
+                        icon: Icons.cloud_done_rounded,
+                        title: 'Firebase Realtime DB',
+                        value: connected ? 'Connected' : 'Connecting...',
+                        trend: connected ? 'Live' : 'Reconnecting',
+                        color: connected ? Colors.greenAccent : Colors.orangeAccent,
+                      );
+                    },
+                  ),
+                  _buildMetricCard(
+                    icon: Icons.warning_amber_rounded,
+                    title: 'Unresolved Alerts',
+                    value: unresolvedAlerts == 0 ? 'None' : '$unresolvedAlerts Active',
+                    trend: unresolvedAlerts == 0 ? 'All clear' : 'Requires review',
+                    color: unresolvedAlerts == 0 ? Colors.greenAccent : Colors.orangeAccent,
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
-
-          // 2. Main System Health Glass Container
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
@@ -79,11 +98,27 @@ class system_overview extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-                _buildStatusRow('API Endpoint Response', '14ms', Colors.greenAccent),
+                StreamBuilder<bool>(
+                  stream: _adminService.connectionStatusStream(),
+                  builder: (context, snapshot) {
+                    final connected = snapshot.data ?? false;
+                    return _buildStatusRow(
+                      'Realtime Database Connection',
+                      connected ? 'Connected' : 'Disconnected',
+                      connected ? Colors.greenAccent : Colors.redAccent,
+                    );
+                  },
+                ),
                 const Divider(color: Colors.white10, height: 24),
-                _buildStatusRow('Database Sync Rate', 'Real-time Stream', Colors.cyanAccent),
+                _buildStatusRow('Data Sync Method', 'Firebase onValue Stream', Colors.cyanAccent),
                 const Divider(color: Colors.white10, height: 24),
-                _buildStatusRow('Memory Utilization', '42%', Colors.white),
+                StreamBuilder<List<PatientSummary>>(
+                  stream: _adminService.patientsStream(),
+                  builder: (context, snapshot) {
+                    final count = (snapshot.data ?? []).length;
+                    return _buildStatusRow('Patients Under Monitoring', '$count', Colors.white);
+                  },
+                ),
               ],
             ),
           ),
@@ -92,7 +127,6 @@ class system_overview extends StatelessWidget {
     );
   }
 
-  // Metric Card Builder Helper
   Widget _buildMetricCard({
     required IconData icon,
     required String title,
@@ -147,7 +181,6 @@ class system_overview extends StatelessWidget {
     );
   }
 
-  // Gateway Status Row Builder Helper
   Widget _buildStatusRow(String label, String value, Color valueColor) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
