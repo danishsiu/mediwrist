@@ -3,11 +3,16 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'profile_screen.dart';
 import 'profile_service.dart';
 import 'vitals_service.dart';
 import 'notification_service.dart';
+import 'audit_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -22,12 +27,13 @@ class _HomeScreenState extends State<HomeScreen> {
   final VitalsService _vitalsService = VitalsService();
   final NotificationService _notificationService = NotificationService();
   final ProfileService _profileService = ProfileService();
-  bool _callingEmergencyContact = false;
+  bool _contactingPatient = false;
 
   StreamSubscription<CurrentVitals>? _vitalsSub;
   CurrentVitals _vitals = CurrentVitals();
   String _lastUpdatedTime = '--:--:--';
   bool _resettingAlert = false;
+  bool _fallDialogShown = false;
 
   @override
   void initState() {
@@ -35,12 +41,26 @@ class _HomeScreenState extends State<HomeScreen> {
 
     _vitalsSub = _vitalsService.vitalsStream().listen((vitals) {
       if (!mounted) return;
+      final wasDanger = _vitals.isDanger;
       setState(() {
         _vitals = vitals;
         if (vitals.lastUpdated != null) {
           _lastUpdatedTime = _formatTime(vitals.lastUpdated!);
         }
       });
+
+      if (vitals.isDanger && !wasDanger && !_fallDialogShown) {
+        // A new fall event just started — show the countdown. Guarded by
+        // _fallDialogShown so it only fires once per danger episode, not
+        // on every subsequent vitals update while still in Danger state.
+        _fallDialogShown = true;
+        _showFallCountdownDialog();
+        _showFallSystemNotification();
+      } else if (!vitals.isDanger) {
+        // Status cleared (either by the user or externally) — allow the
+        // dialog to trigger again if a new fall happens later.
+        _fallDialogShown = false;
+      }
     });
 
     _notificationService.initialize(
@@ -71,22 +91,99 @@ class _HomeScreenState extends State<HomeScreen> {
     return "${hour12.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')} $period";
   }
 
-  Future<void> _callEmergencyContact() async {
-    setState(() => _callingEmergencyContact = true);
+  Future<void> _showFallSystemNotification() async {
     try {
       final profile = await _profileService.fetchProfile();
-      final number = profile.emergencyContactNumber.trim();
+      final uid = _vitalsService.uid;
+      if (uid == null) return;
+      await _notificationService.showFallAlertNotification(
+        uid: uid,
+        patientName: profile.name.isEmpty ? 'Patient' : profile.name,
+        patientNumber: profile.contactNumber.trim(),
+      );
+    } catch (e) {
+      debugPrint('Failed to show fall notification: $e');
+    }
+  }
+
+  Future<void> _showFallCountdownDialog() async {
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return PopScope(
+          canPop: false,
+          child: _FallCountdownDialog(
+            seconds: 30,
+            onExpire: () async {
+              // No response in time — place the call automatically,
+              // without requiring anyone to tap anything.
+              await AuditService().logEvent(
+                type: 'ALERT',
+                message: 'Auto-call triggered: no response to fall alert within 30s — calling patient',
+              );
+              await _contactPatient();
+            },
+            onCancel: () async {
+              // User confirmed they're OK — clear the alert back to Safe.
+              await _dismissAlert();
+            },
+            onCallNow: () async {
+              await _contactPatient();
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _contactPatient() async {
+    setState(() => _contactingPatient = true);
+    try {
+      final profile = await _profileService.fetchProfile();
+      // The caregiver calls the patient's own number directly — this is
+      // NOT a separate third-party emergency contact. This app is used
+      // by a caregiver monitoring a patient wearing the wristband, so
+      // reaching the patient's own phone is the primary response.
+      final number = profile.contactNumber.trim();
 
       if (number.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('No emergency contact number saved. Add one in Profile first.'),
+              content: Text('No patient contact number saved. Add one in Profile first.'),
               backgroundColor: Colors.redAccent,
             ),
           );
         }
         return;
+      }
+
+      // True zero-tap auto-dial is only possible on Android, and only
+      // with the CALL_PHONE permission explicitly granted. iOS never
+      // allows this under any circumstance — Apple restricts it
+      // platform-wide, so tel: (dialer-open, requires a manual tap)
+      // is the ceiling there.
+      if (!kIsWeb && Platform.isAndroid) {
+        final status = await Permission.phone.request();
+        if (status.isGranted) {
+          final placed = await FlutterPhoneDirectCaller.callNumber(number);
+          if (placed == true) {
+            return; // call placed directly, no dialer tap needed
+          }
+        }
+        // Permission denied, or the direct-call plugin failed — fall
+        // through to the dialer-open fallback below so the user still
+        // has a manual path.
+        if (mounted && !status.isGranted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Call permission denied — opening dialer instead. Enable Phone permission in Settings for automatic calling.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
       }
 
       final uri = Uri(scheme: 'tel', path: number);
@@ -100,11 +197,11 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to place call: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Failed to contact patient: $e'), backgroundColor: Colors.redAccent),
         );
       }
     } finally {
-      if (mounted) setState(() => _callingEmergencyContact = false);
+      if (mounted) setState(() => _contactingPatient = false);
     }
   }
 
@@ -305,11 +402,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
-                      onPressed: _callingEmergencyContact ? null : _callEmergencyContact,
-                      icon: _callingEmergencyContact
+                      onPressed: _contactingPatient ? null : _contactPatient,
+                      icon: _contactingPatient
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                           : const Icon(Icons.call_rounded, size: 18, color: Colors.white),
-                      label: const Text('Call Emergency Contact', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      label: const Text('Contact Patient', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
@@ -580,11 +677,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
                 ),
-                onPressed: _callingEmergencyContact ? null : _callEmergencyContact,
-                icon: _callingEmergencyContact
+                onPressed: _contactingPatient ? null : _contactPatient,
+                icon: _contactingPatient
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                     : const Icon(Icons.call_rounded, size: 18, color: Colors.white),
-                label: const Text('Call Emergency Contact', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                label: const Text('Contact Patient', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ),
             const SizedBox(height: 20),
@@ -887,6 +984,114 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(footer, style: TextStyle(color: Colors.grey[500], fontSize: 12, fontWeight: FontWeight.w500)),
         ],
       ),
+    );
+  }
+}
+
+/// Non-dismissible countdown shown the instant a fall is detected.
+/// If nobody cancels it within [seconds], onExpire() fires automatically
+/// — this is what makes emergency calling work even if the wristband
+/// wearer is unconscious and can't tap anything themselves.
+class _FallCountdownDialog extends StatefulWidget {
+  final int seconds;
+  final Future<void> Function() onExpire;
+  final Future<void> Function() onCancel;
+  final Future<void> Function() onCallNow;
+
+  const _FallCountdownDialog({
+    required this.seconds,
+    required this.onExpire,
+    required this.onCancel,
+    required this.onCallNow,
+  });
+
+  @override
+  State<_FallCountdownDialog> createState() => _FallCountdownDialogState();
+}
+
+class _FallCountdownDialogState extends State<_FallCountdownDialog> {
+  late int _secondsLeft;
+  Timer? _timer;
+  bool _resolving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _secondsLeft = widget.seconds;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() => _secondsLeft--);
+      if (_secondsLeft <= 0) {
+        timer.cancel();
+        _finish(widget.onExpire);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _finish(Future<void> Function() action) async {
+    if (_resolving) return;
+    _resolving = true;
+    _timer?.cancel();
+    await action();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: Colors.white,
+      title: Row(
+        children: const [
+          Icon(Icons.report_problem_rounded, color: Colors.redAccent, size: 28),
+          SizedBox(width: 10),
+          Text('Fall Detected', style: TextStyle(color: Color(0xFF800000), fontWeight: FontWeight.bold)),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Contacting the patient automatically in',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey[700], fontSize: 14),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '$_secondsLeft',
+            style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold, color: Colors.redAccent),
+          ),
+          const Text('seconds', style: TextStyle(color: Colors.grey, fontSize: 12)),
+          const SizedBox(height: 16),
+          const Text(
+            'If this was a false alarm, tap "I\'m OK" to cancel.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(0xFF6E6A9A), fontSize: 12),
+          ),
+        ],
+      ),
+      actionsAlignment: MainAxisAlignment.spaceBetween,
+      actions: [
+        TextButton(
+          onPressed: () => _finish(widget.onCancel),
+          child: const Text("I'm OK — Cancel", style: TextStyle(color: Color(0xFF00B074), fontWeight: FontWeight.bold)),
+        ),
+        ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+          onPressed: () => _finish(widget.onCallNow),
+          icon: const Icon(Icons.call_rounded, size: 16, color: Colors.white),
+          label: const Text('Call Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        ),
+      ],
     );
   }
 }

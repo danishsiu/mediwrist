@@ -46,19 +46,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  String? _loadError;
+
   Future<void> _loadData() async {
-    final profile = await _service.fetchProfile();
-    final settings = await _service.fetchSettings();
-    if (!mounted) return;
-    setState(() {
-      _nameController.text = profile.name;
-      _ageController.text = profile.age == 0 ? '' : profile.age.toString();
-      _contactController.text = profile.contactNumber;
-      _emergencyNameController.text = profile.emergencyContactName;
-      _emergencyContactController.text = profile.emergencyContactNumber;
-      _settings = settings;
-      _loading = false;
-    });
+    try {
+      final profile = await _service.fetchProfile();
+      final settings = await _service.fetchSettings();
+      if (!mounted) return;
+      setState(() {
+        _nameController.text = profile.name;
+        _ageController.text = profile.age == 0 ? '' : profile.age.toString();
+        _contactController.text = profile.contactNumber;
+        _emergencyNameController.text = profile.emergencyContactName;
+        _emergencyContactController.text = profile.emergencyContactNumber;
+        _settings = settings;
+        _loading = false;
+        _loadError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = e.toString();
+      });
+    }
   }
 
   Future<void> _savePersonalInfo() async {
@@ -241,6 +252,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return const Center(child: CircularProgressIndicator(color: _kAccent));
     }
 
+    if (_loadError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
+              const SizedBox(height: 16),
+              const Text('Could not load your profile',
+                  style: TextStyle(color: _kDarkText, fontWeight: FontWeight.bold, fontSize: 16)),
+              const SizedBox(height: 8),
+              Text(_loadError!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: _kMutedText, fontSize: 12)),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: _kAccent),
+                onPressed: () {
+                  setState(() => _loading = true);
+                  _loadData();
+                },
+                child: const Text('Retry', style: TextStyle(color: Colors.white)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final initials = _nameController.text.trim().isNotEmpty
         ? _nameController.text.trim()[0].toUpperCase()
         : (_service.email?.substring(0, 1).toUpperCase() ?? '?');
@@ -256,7 +297,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Manage your personal information and app preferences',
+            'Manage the patient\'s information and your app preferences',
             style: TextStyle(color: _kMutedText, fontSize: 14),
           ),
           const SizedBox(height: 28),
@@ -277,8 +318,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _nameController.text.isEmpty ? 'Unnamed Patient' : _nameController.text,
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _kDarkText),
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  _service.email ?? '',
+                  'Caregiver account: ${_service.email ?? ''}',
                   style: const TextStyle(color: _kMutedText, fontSize: 13),
                 ),
               ],
@@ -287,20 +329,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 28),
 
           _sectionCard(
-            title: 'Personal Info',
+            title: 'Patient Information',
             trailing: IconButton(
               icon: Icon(_editingInfo ? Icons.close : Icons.edit_outlined, color: _kAccent),
               onPressed: () => setState(() => _editingInfo = !_editingInfo),
             ),
             children: [
-              _infoField('Name', _nameController, enabled: _editingInfo),
-              _infoField('Age', _ageController, enabled: _editingInfo,
+              _infoField('Patient Name', _nameController, enabled: _editingInfo),
+              _infoField('Patient Age', _ageController, enabled: _editingInfo,
                   keyboardType: TextInputType.number),
-              _infoField('Contact Number', _contactController, enabled: _editingInfo,
+              _infoField('Patient Contact Number (used for auto-call)', _contactController, enabled: _editingInfo,
                   keyboardType: TextInputType.phone),
-              _infoField('Emergency Contact Name', _emergencyNameController,
+              _infoField('Secondary Contact Name', _emergencyNameController,
                   enabled: _editingInfo),
-              _infoField('Emergency Contact Number', _emergencyContactController,
+              _infoField('Secondary Contact Number', _emergencyContactController,
                   enabled: _editingInfo, keyboardType: TextInputType.phone),
               if (_editingInfo)
                 Padding(
