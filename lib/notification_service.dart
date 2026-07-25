@@ -172,8 +172,7 @@ class NotificationService {
       channelDescription: 'Critical fall-detection alerts requiring immediate attention',
       importance: Importance.max,
       priority: Priority.max,
-      category: AndroidNotificationCategory.alarm,
-      fullScreenIntent: true,
+      category: AndroidNotificationCategory.reminder,
       actions: [
         AndroidNotificationAction(
           _kCallPatientActionId,

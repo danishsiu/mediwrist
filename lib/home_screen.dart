@@ -241,74 +241,87 @@ class _HomeScreenState extends State<HomeScreen> {
             end: Alignment.bottomRight,
           ),
         ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-              color: Colors.white.withValues(alpha: 0.6),
-              child: Row(
-                children: [
-                  Image.asset(
-                    'assets/logo.png',
-                    width: 28,
-                    height: 28,
-                    errorBuilder: (context, error, stackTrace) => const Icon(Icons.blur_circular, color: Color(0xFF8A3FFC)),
-                  ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        userEmail,
-                        style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF1E1B4B), fontSize: 14),
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                color: Colors.white.withValues(alpha: 0.6),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.blur_circular, color: Color(0xFF8A3FFC)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            userEmail,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF1E1B4B), fontSize: 14),
+                          ),
+                          const SizedBox(height: 2),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8E5FF),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: const Text(
+                              'Health Monitor',
+                              style: TextStyle(fontSize: 10, color: Color(0xFF8A3FFC), fontWeight: FontWeight.bold),
+                            ),
+                          )
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE8E5FF),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text(
-                          'Health Monitor',
-                          style: TextStyle(fontSize: 10, color: Color(0xFF8A3FFC), fontWeight: FontWeight.bold),
-                        ),
-                      )
-                    ],
-                  ),
-                  const Spacer(),
-                  TextButton.icon(
-                    onPressed: () => FirebaseAuth.instance.signOut(),
-                    icon: const Icon(Icons.logout, size: 16, color: Color(0xFF8A3FFC)),
-                    label: const Text('Logout', style: TextStyle(color: Color(0xFF8A3FFC), fontWeight: FontWeight.bold)),
-                  )
-                ],
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      onPressed: () => FirebaseAuth.instance.signOut(),
+                      icon: const Icon(Icons.logout, size: 16, color: Color(0xFF8A3FFC)),
+                      label: const Text('Logout', style: TextStyle(color: Color(0xFF8A3FFC), fontWeight: FontWeight.bold)),
+                    )
+                  ],
+                ),
               ),
-            ),
-            Expanded(child: pages[_currentIndex]),
-          ],
+              Expanded(child: pages[_currentIndex]),
+            ],
+          ),
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16)],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) => setState(() => _currentIndex = index),
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: const Color(0xFF8A3FFC),
-          unselectedItemColor: const Color(0xFF8B85B2),
-          backgroundColor: Colors.white,
-          selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-          unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.insights_rounded), label: 'Live Monitor'),
-            BottomNavigationBarItem(icon: Icon(Icons.trending_up_rounded), label: 'Trends'),
-            BottomNavigationBarItem(icon: Icon(Icons.notifications_active_outlined), label: 'Alerts'),
-            BottomNavigationBarItem(icon: Icon(Icons.developer_board), label: 'Device Health'),
-            BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profile'),
-          ],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: EdgeInsets.zero,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16)],
+          ),
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) => setState(() => _currentIndex = index),
+            type: BottomNavigationBarType.fixed,
+            selectedItemColor: const Color(0xFF8A3FFC),
+            unselectedItemColor: const Color(0xFF8B85B2),
+            backgroundColor: Colors.white,
+            selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+            unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+            items: const [
+              BottomNavigationBarItem(icon: Icon(Icons.insights_rounded), label: 'Live Monitor'),
+              BottomNavigationBarItem(icon: Icon(Icons.trending_up_rounded), label: 'Trends'),
+              BottomNavigationBarItem(icon: Icon(Icons.notifications_active_outlined), label: 'Alerts'),
+              BottomNavigationBarItem(icon: Icon(Icons.developer_board), label: 'Device Health'),
+              BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profile'),
+            ],
+          ),
         ),
       ),
     );
@@ -319,15 +332,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final bool isDanger = _vitals.isDanger;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 32.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 32.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'Live Vitals Monitor',
@@ -369,11 +385,14 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text('Device Status', style: TextStyle(color: isDanger ? Colors.red[800] : const Color(0xFF00B074), fontSize: 13, fontWeight: FontWeight.w500)),
                         const SizedBox(height: 6),
@@ -384,6 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.access_time, color: isDanger ? Colors.red[700] : const Color(0xFF00B074), size: 16),
                         const SizedBox(width: 6),
@@ -487,7 +507,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildTrendsTab() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 32.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 32.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -503,9 +523,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 28),
           Row(
             children: [
-              _buildTrendToggleButton('Heart Rate', 0, Icons.favorite_rounded, const Color(0xFFFF5B5B)),
-              const SizedBox(width: 16),
-              _buildTrendToggleButton('Oxygen Level', 1, Icons.waves_rounded, const Color(0xFF8A3FFC)),
+              Expanded(child: _buildTrendToggleButton('Heart Rate', 0, Icons.favorite_rounded, const Color(0xFFFF5B5B))),
+              const SizedBox(width: 12),
+              Expanded(child: _buildTrendToggleButton('Oxygen Level', 1, Icons.waves_rounded, const Color(0xFF8A3FFC))),
             ],
           ),
           const SizedBox(height: 28),
@@ -584,6 +604,7 @@ class _HomeScreenState extends State<HomeScreen> {
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 6)],
         ),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: isSelected ? Colors.white : accentColor, size: 18),
             const SizedBox(width: 8),
@@ -643,7 +664,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // --- TAB 3: ALERTS LOG VIEW (real Firebase alerts + live fall card) ---
   Widget _buildAlertsTab() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 32.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 32.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -837,7 +858,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildDeviceHealthTab() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 32.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 32.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
