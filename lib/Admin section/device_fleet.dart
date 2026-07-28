@@ -123,6 +123,12 @@ class _DeviceFleetState extends State<device_fleet> {
                               ),
                             ],
                           ),
+                          const SizedBox(width: 12),
+                          IconButton(
+                            tooltip: 'Unlink Device',
+                            icon: const Icon(Icons.link_off_rounded, color: Colors.redAccent, size: 20),
+                            onPressed: () => _confirmUnlink(context, patient),
+                          ),
                         ],
                       ),
                     );
@@ -134,5 +140,48 @@ class _DeviceFleetState extends State<device_fleet> {
         ],
       ),
     );
+  }
+
+  Future<void> _confirmUnlink(BuildContext context, PatientSummary patient) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Unlink Device?', style: TextStyle(color: Colors.white)),
+        content: Text(
+          'This will disconnect ${patient.displayName}\'s wristband. The device will need to be re-paired to reconnect. This does not delete the patient\'s account or history.',
+          style: const TextStyle(color: Colors.white60),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Unlink', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await _adminService.unlinkDevice(patient.uid);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${patient.displayName}\'s device has been unlinked')),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to unlink device: $e'), backgroundColor: Colors.redAccent),
+          );
+        }
+      }
+    }
   }
 }

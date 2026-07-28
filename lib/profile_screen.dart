@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'profile_service.dart';
+import 'background_service.dart';
 
 // MediWrist palette, matching home_screen.dart / auth_screen.dart
 const _kAccent = Color(0xFF8A3FFC);
@@ -197,6 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // No manual navigation needed — MyApp's StreamBuilder on
     // authStateChanges() swaps to AuthScreen automatically once signed out.
     if (confirmed == true) {
+      await stopMonitoringService();
       await FirebaseAuth.instance.signOut();
     }
   }

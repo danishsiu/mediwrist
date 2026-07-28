@@ -123,7 +123,17 @@ class NotificationService {
     await _initLocalNotifications();
   }
 
-  Future<void> _initLocalNotifications() async {
+  /// Sets up just the local-notifications plugin (channel + action button
+  /// handlers), without FCM permission requests, token saving, or the
+  /// notification permission prompt. Used by the background service
+  /// isolate, which has no foreground Activity — calling
+  /// requestNotificationsPermission() there crashes with a null-context
+  /// error, since that call needs a visible Activity to show its dialog.
+  /// The permission is already granted by the time the service starts,
+  /// since it's requested during normal login in the main isolate.
+  Future<void> initializeLocalNotificationsOnly() => _initLocalNotifications(requestPermission: false);
+
+  Future<void> _initLocalNotifications({bool requestPermission = true}) async {
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
     const initSettings = InitializationSettings(android: androidInit);
 
@@ -146,11 +156,14 @@ class NotificationService {
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(channel);
 
-    // Android 13+ requires this runtime permission separately from
-    // FCM's requestPermission() above.
-    await _localNotifications
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.requestNotificationsPermission();
+    if (requestPermission) {
+      // Android 13+ requires this runtime permission separately from
+      // FCM's requestPermission() above. Only safe to call from the
+      // main isolate, where a foreground Activity actually exists.
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
+    }
   }
 
   /// Shows a system notification with working "Call Patient Now" and

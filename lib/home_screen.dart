@@ -12,6 +12,7 @@ import 'profile_screen.dart';
 import 'profile_service.dart';
 import 'vitals_service.dart';
 import 'notification_service.dart';
+import 'background_service.dart';
 import 'audit_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -76,6 +77,19 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+
+    // Keeps fall detection alive when the app is backgrounded, by
+    // running an independent listener inside a persistent Android
+    // foreground service — otherwise Android's Doze battery-saving
+    // mode can delay or suspend the in-app listener above.
+    initializeBackgroundService().then((_) {
+      return startMonitoringService();
+    }).then((_) {
+      debugPrint('MediWrist: background monitoring service started successfully');
+    }).catchError((e, stack) {
+      debugPrint('MediWrist: background service failed to start: $e');
+      debugPrint('$stack');
+    });
   }
 
   @override
@@ -285,7 +299,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(width: 12),
                     TextButton.icon(
-                      onPressed: () => FirebaseAuth.instance.signOut(),
+                      onPressed: () {
+                        stopMonitoringService();
+                        FirebaseAuth.instance.signOut();
+                      },
                       icon: const Icon(Icons.logout, size: 16, color: Color(0xFF8A3FFC)),
                       label: const Text('Logout', style: TextStyle(color: Color(0xFF8A3FFC), fontWeight: FontWeight.bold)),
                     )

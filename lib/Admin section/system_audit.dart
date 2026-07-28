@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../admin_service.dart';
 import '../audit_service.dart';
 
 class system_audit extends StatefulWidget {
@@ -10,10 +11,51 @@ class system_audit extends StatefulWidget {
 
 class _SystemAuditState extends State<system_audit> {
   final AuditService _auditService = AuditService();
+  final AdminService _adminService = AdminService();
+
+  final _minHrController = TextEditingController();
+  final _maxHrController = TextEditingController();
+  final _minSpo2Controller = TextEditingController();
+
+  bool _loadedThresholds = false;
+  bool _savingThresholds = false;
 
   String _formatTime(int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
     return "${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:${d.second.toString().padLeft(2, '0')}";
+  }
+
+  Future<void> _saveThresholds() async {
+    setState(() => _savingThresholds = true);
+    try {
+      final thresholds = AlertThresholds(
+        minHeartRate: int.tryParse(_minHrController.text) ?? 50,
+        maxHeartRate: int.tryParse(_maxHrController.text) ?? 120,
+        minSpo2: int.tryParse(_minSpo2Controller.text) ?? 92,
+      );
+      await _adminService.saveAlertThresholds(thresholds);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Global alert thresholds updated'), backgroundColor: Colors.cyan),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to save: $e'), backgroundColor: Colors.redAccent),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingThresholds = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _minHrController.dispose();
+    _maxHrController.dispose();
+    _minSpo2Controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -23,10 +65,83 @@ class _SystemAuditState extends State<system_audit> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('System & Audit Logs', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
+          const Text('System & Audit', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
           const SizedBox(height: 4),
-          Text('Real-time system operations trail, sourced live from Firebase.', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 14)),
+          Text('Global alert configuration and real-time operations trail.', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 14)),
           const SizedBox(height: 24),
+
+          // --- Global Alert Thresholds ---
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.03),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            child: StreamBuilder<AlertThresholds>(
+              stream: _adminService.alertThresholdsStream(),
+              builder: (context, snapshot) {
+                final thresholds = snapshot.data ?? AlertThresholds();
+                if (!_loadedThresholds && snapshot.hasData) {
+                  _minHrController.text = thresholds.minHeartRate.toString();
+                  _maxHrController.text = thresholds.maxHeartRate.toString();
+                  _minSpo2Controller.text = thresholds.minSpo2.toString();
+                  _loadedThresholds = true;
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.tune_rounded, color: Colors.cyanAccent, size: 22),
+                        SizedBox(width: 10),
+                        Text('Global Alert Thresholds', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Applies fleet-wide — vitals outside these ranges flag as abnormal for every patient.',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(child: _thresholdField('Min Heart Rate', _minHrController)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _thresholdField('Max Heart Rate', _maxHrController)),
+                        const SizedBox(width: 12),
+                        Expanded(child: _thresholdField('Min SpO2 %', _minSpo2Controller)),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 42,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.cyan.withValues(alpha: 0.15),
+                          foregroundColor: Colors.cyanAccent,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: _savingThresholds ? null : _saveThresholds,
+                        icon: _savingThresholds
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.cyanAccent))
+                            : const Icon(Icons.save_outlined, size: 16),
+                        label: const Text('Save Thresholds', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // --- Audit Log ---
+          const Text('Audit Trail', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -67,6 +182,8 @@ class _SystemAuditState extends State<system_audit> {
                         ? Colors.orangeAccent
                         : log.type == 'SYNC'
                         ? Colors.blueAccent
+                        : log.type == 'SYSTEM'
+                        ? Colors.purpleAccent
                         : Colors.cyanAccent;
 
                     return Padding(
@@ -90,6 +207,23 @@ class _SystemAuditState extends State<system_audit> {
             ),
           )
         ],
+      ),
+    );
+  }
+
+  Widget _thresholdField(String label, TextEditingController controller) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      style: const TextStyle(color: Colors.white),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+        filled: true,
+        fillColor: Colors.white.withValues(alpha: 0.04),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
     );
   }
