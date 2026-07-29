@@ -15,25 +15,69 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isLogin = true;
   bool _submitting = false;
 
+  /// Basic strength check: at least 8 characters, one letter, one number.
+  /// This runs client-side before hitting Firebase — Firebase's own
+  /// minimum is just 6 characters with no complexity requirement, which
+  /// is too weak on its own for a health-monitoring app.
+  String? _passwordStrengthError(String password) {
+    if (password.length < 8) return 'Password must be at least 8 characters';
+    if (!RegExp(r'[A-Za-z]').hasMatch(password)) return 'Password must include at least one letter';
+    if (!RegExp(r'[0-9]').hasMatch(password)) return 'Password must include at least one number';
+    return null;
+  }
+
   void _submit() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
+
+    if (!_isLogin) {
+      final strengthError = _passwordStrengthError(password);
+      if (strengthError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(strengthError), backgroundColor: Colors.orange),
+        );
+        return;
+      }
+    }
 
     setState(() => _submitting = true);
 
     try {
       if (_isLogin) {
-        await FirebaseAuth.instance.signInWithEmailAndPassword(
+        final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
           email: email,
           password: password,
         );
         await AuditService().logEvent(type: 'AUTH', message: 'User signed in');
+
+        // Soft reminder only — not a hard block, so test/admin accounts
+        // registered before this feature existed (or with placeholder
+        // emails) aren't locked out.
+        if (credential.user != null && !credential.user!.emailVerified && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Your email isn\'t verified yet. Check your inbox, or tap to resend.'),
+              backgroundColor: Colors.orange,
+              action: SnackBarAction(
+                label: 'Resend',
+                onPressed: () => credential.user?.sendEmailVerification(),
+              ),
+              duration: const Duration(seconds: 6),
+            ),
+          );
+        }
       } else {
-        await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: email,
           password: password,
         );
+        await credential.user?.sendEmailVerification();
         await AuditService().logEvent(type: 'AUTH', message: 'New account registered');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Verification email sent to $email')),
+          );
+        }
       }
       // Nothing else to do here — main.dart's StreamBuilder + _RoleGate
       // automatically detects the new auth state and routes to either
@@ -156,6 +200,13 @@ class _AuthScreenState extends State<AuthScreen> {
                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2DFFF))),
                       ),
                     ),
+                    if (!_isLogin) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'At least 8 characters, with a letter and a number',
+                        style: TextStyle(color: Colors.grey[500], fontSize: 11),
+                      ),
+                    ],
 
                     if (_isLogin) ...[
                       Align(
