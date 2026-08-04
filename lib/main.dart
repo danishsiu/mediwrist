@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -6,6 +7,7 @@ import 'firebase_options.dart';
 import 'auth_screen.dart';
 import 'home_screen.dart';
 import 'notification_service.dart';
+import 'app_theme.dart';
 import 'Admin section/admin_dashboard.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -29,7 +31,20 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'MediWrist',
-      theme: ThemeData(primarySwatch: Colors.deepPurple),
+      theme: ThemeData(
+        primarySwatch: Colors.deepPurple,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.violet,
+          primary: AppColors.violet,
+        ),
+        // Inter as the app-wide default — every existing Text widget
+        // that doesn't explicitly set its own fontFamily inherits this
+        // automatically, so this one line lifts typography across the
+        // whole app without touching every screen individually.
+        fontFamily: GoogleFonts.inter().fontFamily,
+        textTheme: AppText.theme,
+        scaffoldBackgroundColor: Colors.white,
+      ),
       // StreamBuilder listens live to Firebase auth state. If a user logs
       // in, it switches screens instantly. The actual Admin-vs-Patient
       // routing decision happens inside _RoleGate below, once per signed-in

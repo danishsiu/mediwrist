@@ -1,14 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'profile_service.dart';
 import 'background_service.dart';
-
-// MediWrist palette, matching home_screen.dart / auth_screen.dart
-const _kAccent = Color(0xFF8A3FFC);
-const _kAccentBg = Color(0xFFF0EDFF);
-const _kDarkText = Color(0xFF1E1B4B);
-const _kMutedText = Color(0xFF6E6A9A);
-const _kBorder = Color(0xFFC6BFFF);
+import 'app_theme.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -30,6 +25,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _loading = true;
   bool _editingInfo = false;
   bool _saving = false;
+  String? _loadError;
 
   @override
   void initState() {
@@ -46,8 +42,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _emergencyContactController.dispose();
     super.dispose();
   }
-
-  String? _loadError;
 
   Future<void> _loadData() async {
     try {
@@ -73,7 +67,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// Returns an error message if the form has invalid input, or null if
+  /// everything looks reasonable. Keeps validation logic separate from
+  /// the save flow so it's easy to extend.
+  String? _validateProfileInput() {
+    final name = _nameController.text.trim();
+    final ageText = _ageController.text.trim();
+    final contact = _contactController.text.trim();
+
+    if (name.isEmpty) return 'Patient name is required';
+    if (name.length > 60) return 'Patient name is too long';
+
+    if (ageText.isNotEmpty) {
+      final age = int.tryParse(ageText);
+      if (age == null) return 'Age must be a number';
+      if (age < 0 || age > 120) return 'Age must be between 0 and 120';
+    }
+
+    // Loose but real check: digits, spaces, +, -, ( ) only, and at
+    // least 7 digits — catches obvious garbage without being overly
+    // strict about international formats.
+    final phonePattern = RegExp(r'^[0-9+\-\s()]+$');
+    if (contact.isNotEmpty) {
+      final digitCount = contact.replaceAll(RegExp(r'[^0-9]'), '').length;
+      if (!phonePattern.hasMatch(contact) || digitCount < 7) {
+        return 'Enter a valid patient contact number';
+      }
+    }
+
+    final emergencyContact = _emergencyContactController.text.trim();
+    if (emergencyContact.isNotEmpty) {
+      final digitCount = emergencyContact.replaceAll(RegExp(r'[^0-9]'), '').length;
+      if (!phonePattern.hasMatch(emergencyContact) || digitCount < 7) {
+        return 'Enter a valid secondary contact number';
+      }
+    }
+
+    return null;
+  }
+
   Future<void> _savePersonalInfo() async {
+    final validationError = _validateProfileInput();
+    if (validationError != null) {
+      _showSnack(validationError, isError: true);
+      return;
+    }
+
     setState(() => _saving = true);
     final profile = ProfileData(
       name: _nameController.text.trim(),
@@ -111,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.redAccent : _kAccent,
+        backgroundColor: isError ? Colors.redAccent : AppColors.violet,
       ),
     );
   }
@@ -124,8 +163,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Change Password', style: TextStyle(color: _kDarkText)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Change Password', style: TextStyle(color: AppColors.midnight)),
         content: Form(
           key: formKey,
           child: Column(
@@ -153,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _kAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               try {
@@ -179,8 +218,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Log out?', style: TextStyle(color: _kDarkText)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Log out?', style: TextStyle(color: AppColors.midnight)),
         content: const Text('You will need to sign in again to view your vitals.'),
         actions: [
           TextButton(
@@ -188,7 +227,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _kAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Log out', style: TextStyle(color: Colors.white)),
           ),
@@ -208,8 +247,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete account', style: TextStyle(color: _kDarkText)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Delete account', style: TextStyle(color: AppColors.midnight)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -230,7 +269,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete', style: TextStyle(color: Colors.white)),
           ),
@@ -251,7 +290,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: _kAccent));
+      return const Center(child: CircularProgressIndicator(color: AppColors.violet));
     }
 
     if (_loadError != null) {
@@ -263,15 +302,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
               const SizedBox(height: 16),
-              const Text('Could not load your profile',
-                  style: TextStyle(color: _kDarkText, fontWeight: FontWeight.bold, fontSize: 16)),
+              Text('Could not load your profile',
+                  style: TextStyle(color: AppColors.midnight, fontWeight: FontWeight.bold, fontSize: 16)),
               const SizedBox(height: 8),
               Text(_loadError!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: _kMutedText, fontSize: 12)),
+                  style: TextStyle(color: AppColors.slate, fontSize: 12)),
               const SizedBox(height: 20),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: _kAccent),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () {
                   setState(() => _loading = true);
                   _loadData();
@@ -289,179 +328,255 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : (_service.email?.substring(0, 1).toUpperCase() ?? '?');
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 32.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Text(
-            'Profile',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: _kDarkText),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Manage the patient\'s information and your app preferences',
-            style: TextStyle(color: _kMutedText, fontSize: 14),
-          ),
-          const SizedBox(height: 28),
+          Text('Profile', style: AppText.theme.headlineMedium),
+          const SizedBox(height: 20),
 
-          Center(
-            child: Column(
+          // Identity card — horizontal layout: avatar, then name/email.
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [BoxShadow(color: AppColors.midnight.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))],
+            ),
+            child: Row(
               children: [
-                CircleAvatar(
-                  radius: 40,
-                  backgroundColor: _kAccentBg,
-                  child: Text(
-                    initials,
-                    style: const TextStyle(fontSize: 28, color: _kAccent, fontWeight: FontWeight.bold),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(colors: [AppColors.violet, Color(0xFF6D28D9)]),
+                  ),
+                  child: CircleAvatar(
+                    radius: 28,
+                    backgroundColor: Colors.white,
+                    child: Text(
+                      initials,
+                      style: GoogleFonts.sora(fontSize: 20, color: AppColors.violet, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  _nameController.text.isEmpty ? 'Unnamed Patient' : _nameController.text,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: _kDarkText),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Caregiver account: ${_service.email ?? ''}',
-                  style: const TextStyle(color: _kMutedText, fontSize: 13),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _nameController.text.isEmpty ? 'Unnamed Patient' : _nameController.text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.midnight),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _service.email ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: AppColors.slate, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
 
-          _sectionCard(
-            title: 'Patient Information',
+          _sectionLabel(
+            'Patient Information',
             trailing: IconButton(
-              icon: Icon(_editingInfo ? Icons.close : Icons.edit_outlined, color: _kAccent),
+              icon: Icon(_editingInfo ? Icons.close : Icons.edit_outlined, color: AppColors.violet, size: 20),
               onPressed: () => setState(() => _editingInfo = !_editingInfo),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
             ),
-            children: [
-              _infoField('Patient Name', _nameController, enabled: _editingInfo),
-              _infoField('Patient Age', _ageController, enabled: _editingInfo,
-                  keyboardType: TextInputType.number),
-              _infoField('Patient Contact Number (used for auto-call)', _contactController, enabled: _editingInfo,
-                  keyboardType: TextInputType.phone),
-              _infoField('Secondary Contact Name', _emergencyNameController,
-                  enabled: _editingInfo),
-              _infoField('Secondary Contact Number', _emergencyContactController,
-                  enabled: _editingInfo, keyboardType: TextInputType.phone),
-              if (_editingInfo)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _kAccent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          const SizedBox(height: 10),
+          _groupedCard([
+            _infoField('Patient Name', _nameController, enabled: _editingInfo),
+            _infoField('Patient Age', _ageController, enabled: _editingInfo, keyboardType: TextInputType.number),
+            _infoField('Patient Contact Number (used for auto-call)', _contactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
+            _infoField('Secondary Contact Name', _emergencyNameController, enabled: _editingInfo),
+            _infoField('Secondary Contact Number', _emergencyContactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
+            if (_editingInfo)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(colors: [AppColors.violet, Color(0xFF6D28D9)]),
+                      boxShadow: [BoxShadow(color: AppColors.violet.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 8))],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: _saving ? null : _savePersonalInfo,
+                        child: Center(
+                          child: _saving
+                              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : Text('Save Changes', style: GoogleFonts.sora(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+                        ),
                       ),
-                      onPressed: _saving ? null : _savePersonalInfo,
-                      child: _saving
-                          ? const SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                          : const Text('Save Changes',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ]),
+          const SizedBox(height: 20),
 
-          _sectionCard(
-            title: 'Privacy',
-            children: [
-              SwitchListTile(
-                activeColor: _kAccent,
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Share vitals with admin dashboard',
-                    style: TextStyle(color: _kDarkText, fontSize: 14, fontWeight: FontWeight.w600)),
-                subtitle: const Text('Required for care team monitoring',
-                    style: TextStyle(color: _kMutedText, fontSize: 12)),
-                value: _settings.shareDataWithAdmin,
-                onChanged: (v) => _updateSettings(
-                  SettingsData(
-                    themeMode: _settings.themeMode,
-                    shareDataWithAdmin: v,
-                    requireLoginOnOpen: _settings.requireLoginOnOpen,
-                  ),
+          _sectionLabel('Privacy'),
+          const SizedBox(height: 10),
+          _groupedCard([
+            _switchRow(
+              icon: Icons.visibility_outlined,
+              label: 'Share vitals with admin',
+              value: _settings.shareDataWithAdmin,
+              onChanged: (v) => _updateSettings(
+                SettingsData(
+                  themeMode: _settings.themeMode,
+                  shareDataWithAdmin: v,
+                  requireLoginOnOpen: _settings.requireLoginOnOpen,
                 ),
               ),
-              SwitchListTile(
-                activeColor: _kAccent,
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Require login every time app opens',
-                    style: TextStyle(color: _kDarkText, fontSize: 14, fontWeight: FontWeight.w600)),
-                value: _settings.requireLoginOnOpen,
-                onChanged: (v) => _updateSettings(
-                  SettingsData(
-                    themeMode: _settings.themeMode,
-                    shareDataWithAdmin: _settings.shareDataWithAdmin,
-                    requireLoginOnOpen: v,
-                  ),
+            ),
+            _divider(),
+            _switchRow(
+              icon: Icons.lock_clock_outlined,
+              label: 'Require login on app open',
+              value: _settings.requireLoginOnOpen,
+              onChanged: (v) => _updateSettings(
+                SettingsData(
+                  themeMode: _settings.themeMode,
+                  shareDataWithAdmin: _settings.shareDataWithAdmin,
+                  requireLoginOnOpen: v,
                 ),
               ),
-            ],
-          ),
+            ),
+          ]),
+          const SizedBox(height: 20),
 
-          _sectionCard(
-            title: 'Account',
-            children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.lock_outline_rounded, color: _kAccent),
-                title: const Text('Change Password', style: TextStyle(color: _kDarkText, fontWeight: FontWeight.w600)),
-                onTap: _showChangePasswordDialog,
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.logout_rounded, color: _kAccent),
-                title: const Text('Log out', style: TextStyle(color: _kDarkText, fontWeight: FontWeight.w600)),
-                onTap: _confirmLogout,
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                title: const Text('Delete Account',
-                    style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w600)),
-                onTap: _confirmDeleteAccount,
-              ),
-            ],
-          ),
+          _sectionLabel('Account'),
+          const SizedBox(height: 10),
+          _groupedCard([
+            _navRow(Icons.lock_outline_rounded, 'Change Password', AppColors.violet, _showChangePasswordDialog),
+            _divider(),
+            _navRow(Icons.logout_rounded, 'Log out', AppColors.violet, _confirmLogout),
+            _divider(),
+            _navRow(Icons.delete_outline_rounded, 'Delete Account', Colors.redAccent, _confirmDeleteAccount),
+          ]),
         ],
       ),
     );
   }
 
-  Widget _sectionCard({
-    required String title,
-    required List<Widget> children,
-    Widget? trailing,
-  }) {
+  /// Small gray caption sitting above a grouped card — matches the
+  /// reference's "ACCOUNT" / "PREFERENCES" style section labels,
+  /// instead of the old bold title living inside the card itself.
+  Widget _sectionLabel(String text, {Widget? trailing}) {
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: AppColors.slate, fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
+        if (trailing != null) ...[const Spacer(), trailing],
+      ],
+    );
+  }
+
+  /// Plain white rounded card holding a set of rows — no header inside,
+  /// since the section label now lives above it.
+  Widget _groupedCard(List<Widget> children) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(20),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.01), blurRadius: 12, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: AppColors.midnight.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+    );
+  }
+
+  Widget _divider() => Divider(height: 1, color: AppColors.violetMist.withValues(alpha: 0.6));
+
+  /// Navigation-style row: icon circle, label, trailing chevron — the
+  /// reference's core repeated pattern for tappable settings rows.
+  Widget _navRow(IconData icon, String label, Color color, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: Icon(icon, color: color, size: 17),
+            ),
+            const SizedBox(width: 14),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: color == Colors.redAccent ? Colors.redAccent : AppColors.midnight, fontWeight: FontWeight.w600, fontSize: 14),
+              ),
+            ),
+            const Spacer(),
+            Icon(Icons.arrow_forward_ios_rounded, color: AppColors.slateLight, size: 14),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Same row shape as _navRow, but with a Switch instead of a chevron
+  /// — used for the two boolean Privacy settings.
+  Widget _switchRow({
+    required IconData icon,
+    required String label,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: _kDarkText)),
-              if (trailing != null) trailing,
-            ],
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: AppColors.violetSoft, shape: BoxShape.circle),
+            child: Icon(icon, color: AppColors.violet, size: 17),
           ),
-          const Divider(height: 24, color: Color(0xFFE8E5FF)),
-          ...children,
+          const SizedBox(width: 14),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.midnight, fontWeight: FontWeight.w600, fontSize: 13.5),
+            ),
+          ),
+          const Spacer(),
+          Switch(value: value, onChanged: onChanged, activeThumbColor: AppColors.violet),
         ],
       ),
     );
@@ -479,15 +594,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         controller: controller,
         enabled: enabled,
         keyboardType: keyboardType,
-        style: const TextStyle(color: _kDarkText),
+        style: TextStyle(color: AppColors.midnight, fontSize: 14),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(color: _kMutedText, fontSize: 13),
+          labelStyle: TextStyle(color: AppColors.slate, fontSize: 12.5),
           filled: true,
-          fillColor: enabled ? const Color(0xFFFBFBFF) : const Color(0xFFF7F6FF),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _kBorder)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2DFFF))),
-          disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2DFFF))),
+          fillColor: enabled ? const Color(0xFFFBFAFF) : const Color(0xFFF7F6FF),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.violetMist)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.violet, width: 1.5)),
+          disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.violetMist)),
           isDense: true,
         ),
       ),
