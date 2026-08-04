@@ -139,6 +139,27 @@ class DeviceHealth {
   }
 }
 
+class VitalThresholds {
+  final int minHeartRate;
+  final int maxHeartRate;
+  final int minSpo2;
+
+  VitalThresholds({
+    this.minHeartRate = 50,
+    this.maxHeartRate = 120,
+    this.minSpo2 = 92,
+  });
+
+  factory VitalThresholds.fromMap(Map<dynamic, dynamic>? map) {
+    if (map == null) return VitalThresholds();
+    return VitalThresholds(
+      minHeartRate: (map['minHeartRate'] as num?)?.toInt() ?? 50,
+      maxHeartRate: (map['maxHeartRate'] as num?)?.toInt() ?? 120,
+      minSpo2: (map['minSpo2'] as num?)?.toInt() ?? 92,
+    );
+  }
+}
+
 class VitalsService {
   // Point this at your actual RTDB URL — same one used in profile_service.dart
   static const _databaseUrl =
@@ -156,6 +177,7 @@ class VitalsService {
   DatabaseReference get _historyRef => _db.child('patients/$uid/vitals_history');
   DatabaseReference get _alertsRef => _db.child('patients/$uid/alerts');
   DatabaseReference get _deviceRef => _db.child('patients/$uid/device_health');
+  DatabaseReference get _thresholdsRef => _db.child('system_config/alert_thresholds');
 
   /// Live current vitals — heart rate, SpO2, motion/device status.
   Stream<CurrentVitals> vitalsStream() {
@@ -224,5 +246,25 @@ class VitalsService {
   /// Marks a historical alert as acknowledged/resolved.
   Future<void> resolveAlert(String alertId) async {
     await _alertsRef.child(alertId).update({'resolved': true});
+  }
+
+  /// Live global thresholds set by an admin. Any authenticated user can
+  /// read this (per RTDB rules) — only admins can change it.
+  Stream<VitalThresholds> thresholdsStream() {
+    return _thresholdsRef.onValue.map((event) {
+      return VitalThresholds.fromMap(event.snapshot.value as Map<dynamic, dynamic>?);
+    });
+  }
+
+  /// Writes a real alert entry when a vitals reading crosses into
+  /// abnormal range, per the current global thresholds.
+  Future<void> pushThresholdAlert({required String title, required String message}) async {
+    await _alertsRef.push().set({
+      'title': title,
+      'message': message,
+      'type': 'warning',
+      'timestamp': ServerValue.timestamp,
+      'resolved': false,
+    });
   }
 }

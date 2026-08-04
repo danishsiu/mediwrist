@@ -31,6 +31,10 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _contactingPatient = false;
 
   StreamSubscription<CurrentVitals>? _vitalsSub;
+  StreamSubscription<VitalThresholds>? _thresholdsSub;
+  VitalThresholds _thresholds = VitalThresholds();
+  bool _hrAlertActive = false;
+  bool _spo2AlertActive = false;
   CurrentVitals _vitals = CurrentVitals();
   String _lastUpdatedTime = '--:--:--';
   bool _resettingAlert = false;
@@ -39,6 +43,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+
+    _thresholdsSub = _vitalsService.thresholdsStream().listen((thresholds) {
+      if (!mounted) return;
+      _thresholds = thresholds;
+    });
 
     _vitalsSub = _vitalsService.vitalsStream().listen((vitals) {
       if (!mounted) return;
@@ -62,6 +71,8 @@ class _HomeScreenState extends State<HomeScreen> {
         // dialog to trigger again if a new fall happens later.
         _fallDialogShown = false;
       }
+
+      _checkThresholdBreach(vitals);
     });
 
     _notificationService.initialize(
@@ -95,6 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _vitalsSub?.cancel();
+    _thresholdsSub?.cancel();
     super.dispose();
   }
 
@@ -103,6 +115,36 @@ class _HomeScreenState extends State<HomeScreen> {
     String period = now.hour >= 12 ? 'PM' : 'AM';
     int hour12 = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
     return "${hour12.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')} $period";
+  }
+
+  void _checkThresholdBreach(CurrentVitals vitals) {
+    if (vitals.heartRate == 0 && vitals.spo2 == 0) {
+      // No real reading yet (e.g. before hardware/test data exists) —
+      // avoid flagging the default zero values as abnormal.
+      return;
+    }
+
+    final hrAbnormal = vitals.heartRate < _thresholds.minHeartRate || vitals.heartRate > _thresholds.maxHeartRate;
+    if (hrAbnormal && !_hrAlertActive) {
+      _hrAlertActive = true;
+      _vitalsService.pushThresholdAlert(
+        title: 'Abnormal Heart Rate Detected',
+        message: 'Heart rate reading of ${vitals.heartRate} BPM is outside the configured safe range (${_thresholds.minHeartRate}-${_thresholds.maxHeartRate} BPM).',
+      );
+    } else if (!hrAbnormal) {
+      _hrAlertActive = false;
+    }
+
+    final spo2Abnormal = vitals.spo2 < _thresholds.minSpo2;
+    if (spo2Abnormal && !_spo2AlertActive) {
+      _spo2AlertActive = true;
+      _vitalsService.pushThresholdAlert(
+        title: 'Low Blood Oxygen Detected',
+        message: 'SpO2 reading of ${vitals.spo2}% is below the configured safe minimum (${_thresholds.minSpo2}%).',
+      );
+    } else if (!spo2Abnormal) {
+      _spo2AlertActive = false;
+    }
   }
 
   Future<void> _showFallSystemNotification() async {
