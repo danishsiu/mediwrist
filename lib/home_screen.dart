@@ -16,6 +16,7 @@ import 'vitals_service.dart';
 import 'notification_service.dart';
 import 'background_service.dart';
 import 'app_theme.dart';
+import 'lantern_button.dart';
 import 'audit_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -529,22 +530,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         gradient: const LinearGradient(colors: [AppColors.danger, Color(0xFFDC2626)]),
                         boxShadow: [BoxShadow(color: AppColors.danger.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 8))],
                       ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: _contactingPatient ? null : _contactPatient,
-                          child: Center(
-                            child: _contactingPatient
-                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                                : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.call_rounded, size: 18, color: Colors.white),
-                                const SizedBox(width: 8),
-                                Text('Contact Patient', style: GoogleFonts.sora(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
-                              ],
-                            ),
+                      child: LanternButton(
+                        borderRadius: BorderRadius.circular(14),
+                        glowColor: Colors.white,
+                        onTap: _contactingPatient ? null : _contactPatient,
+                        child: Center(
+                          child: _contactingPatient
+                              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                              : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.call_rounded, size: 18, color: Colors.white),
+                              const SizedBox(width: 8),
+                              Text('Contact Patient', style: GoogleFonts.sora(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
+                            ],
                           ),
                         ),
                       ),
@@ -849,22 +848,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   gradient: const LinearGradient(colors: [AppColors.danger, Color(0xFFDC2626)]),
                   boxShadow: [BoxShadow(color: AppColors.danger.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 8))],
                 ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: _contactingPatient ? null : _contactPatient,
-                    child: Center(
-                      child: _contactingPatient
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                          : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.call_rounded, size: 18, color: Colors.white),
-                          const SizedBox(width: 8),
-                          Text('Contact Patient', style: GoogleFonts.sora(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
-                        ],
-                      ),
+                child: LanternButton(
+                  borderRadius: BorderRadius.circular(14),
+                  glowColor: Colors.white,
+                  onTap: _contactingPatient ? null : _contactPatient,
+                  child: Center(
+                    child: _contactingPatient
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.call_rounded, size: 18, color: Colors.white),
+                        const SizedBox(width: 8),
+                        Text('Contact Patient', style: GoogleFonts.sora(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
+                      ],
                     ),
                   ),
                 ),
@@ -1157,29 +1154,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       gradient: const LinearGradient(colors: [AppColors.violet, Color(0xFF6D28D9)]),
                       boxShadow: [BoxShadow(color: AppColors.violet.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 8))],
                     ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(15),
-                        onTap: _isSyncing ? null : () async {
-                          setState(() => _isSyncing = true);
-                          try {
-                            await _vitalsService.requestDeviceSync();
-                          } finally {
-                            if (mounted) setState(() => _isSyncing = false);
-                          }
-                        },
-                        child: Center(
-                          child: _isSyncing
-                              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                              : Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.sync_rounded, size: 18, color: Colors.white),
-                              const SizedBox(width: 8),
-                              Text('Request Device Sync', style: GoogleFonts.sora(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
-                            ],
-                          ),
+                    child: LanternButton(
+                      borderRadius: BorderRadius.circular(15),
+                      onTap: _isSyncing ? null : () async {
+                        setState(() => _isSyncing = true);
+                        try {
+                          await _vitalsService.requestDeviceSync();
+                        } finally {
+                          if (mounted) setState(() => _isSyncing = false);
+                        }
+                      },
+                      child: Center(
+                        child: _isSyncing
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.sync_rounded, size: 18, color: Colors.white),
+                            const SizedBox(width: 8),
+                            Text('Request Device Sync', style: GoogleFonts.sora(fontWeight: FontWeight.w700, color: Colors.white, fontSize: 14)),
+                          ],
                         ),
                       ),
                     ),
