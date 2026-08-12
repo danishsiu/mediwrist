@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../admin_service.dart';
+import '../app_theme.dart';
 
 class device_fleet extends StatefulWidget {
   const device_fleet({super.key});
@@ -18,9 +19,9 @@ class _DeviceFleetState extends State<device_fleet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Device Fleet', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
+          Text('Device Fleet', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text('Manage and monitor hardware terminal statuses.', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 14)),
+          Text('Manage and monitor hardware terminal statuses.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
           const SizedBox(height: 24),
           StreamBuilder<List<PatientSummary>>(
             stream: _adminService.patientsStream(),
@@ -28,7 +29,7 @@ class _DeviceFleetState extends State<device_fleet> {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator(color: Colors.cyanAccent)),
+                  child: Center(child: CircularProgressIndicator(color: AppColors.violet)),
                 );
               }
 
@@ -36,11 +37,11 @@ class _DeviceFleetState extends State<device_fleet> {
                 return Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.03),
+                    color: AppColors.adminSurface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+                    border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
                   ),
-                  child: Text('Failed to load devices: ${snapshot.error}', style: const TextStyle(color: Colors.redAccent)),
+                  child: Text('Failed to load devices: ${snapshot.error}', style: const TextStyle(color: AppColors.danger)),
                 );
               }
 
@@ -50,27 +51,27 @@ class _DeviceFleetState extends State<device_fleet> {
                 return Container(
                   padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.03),
+                    color: AppColors.adminSurface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                    border: Border.all(color: AppColors.adminBorder),
                   ),
-                  child: const Center(
-                    child: Text('No devices registered yet', style: TextStyle(color: Colors.white38)),
+                  child: Center(
+                    child: Text('No devices registered yet', style: TextStyle(color: AppColors.adminTextSecondary)),
                   ),
                 );
               }
 
               return Container(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.03),
+                  color: AppColors.adminSurface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                  border: Border.all(color: AppColors.adminBorder),
                 ),
                 child: ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: patients.length,
-                  separatorBuilder: (context, index) => const Divider(color: Colors.white10, height: 1),
+                  separatorBuilder: (context, index) => Divider(color: AppColors.adminBorder, height: 1),
                   itemBuilder: (context, index) {
                     final patient = patients[index];
                     final isOnline = patient.deviceConnected;
@@ -83,21 +84,21 @@ class _DeviceFleetState extends State<device_fleet> {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.cyan.withValues(alpha: 0.1),
+                              color: AppColors.violet.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.watch_rounded, color: Colors.cyan, size: 24),
+                            child: const Icon(Icons.watch_rounded, color: AppColors.violet, size: 24),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(patient.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                                Text(patient.displayName, style: const TextStyle(color: AppColors.adminTextPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
                                 const SizedBox(height: 2),
                                 Text(
                                   patient.uid.length > 12 ? '${patient.uid.substring(0, 12)}...' : patient.uid,
-                                  style: const TextStyle(color: Colors.white38, fontSize: 12),
+                                  style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
                                 ),
                               ],
                             ),
@@ -110,23 +111,23 @@ class _DeviceFleetState extends State<device_fleet> {
                                   Container(
                                     width: 8,
                                     height: 8,
-                                    decoration: BoxDecoration(shape: BoxShape.circle, color: isOnline ? Colors.greenAccent : Colors.redAccent),
+                                    decoration: BoxDecoration(shape: BoxShape.circle, color: isOnline ? AppColors.safe : AppColors.danger),
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(isOnline ? 'Online' : 'Offline', style: TextStyle(color: isOnline ? Colors.greenAccent : Colors.white38, fontSize: 13, fontWeight: FontWeight.w500)),
+                                  Text(isOnline ? 'Online' : 'Offline', style: TextStyle(color: isOnline ? AppColors.safe : AppColors.adminTextSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
                                 ],
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 hasBattery ? '🔋 ${patient.batteryPercent}%' : 'No battery data',
-                                style: const TextStyle(color: Colors.white60, fontSize: 11),
+                                style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 11),
                               ),
                             ],
                           ),
                           const SizedBox(width: 12),
                           IconButton(
                             tooltip: 'Unlink Device',
-                            icon: const Icon(Icons.link_off_rounded, color: Colors.redAccent, size: 20),
+                            icon: const Icon(Icons.link_off_rounded, color: AppColors.danger, size: 20),
                             onPressed: () => _confirmUnlink(context, patient),
                           ),
                         ],
@@ -146,20 +147,20 @@ class _DeviceFleetState extends State<device_fleet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: AppColors.adminSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Unlink Device?', style: TextStyle(color: Colors.white)),
+        title: const Text('Unlink Device?', style: TextStyle(color: AppColors.adminTextPrimary)),
         content: Text(
           'This will disconnect ${patient.displayName}\'s wristband. The device will need to be re-paired to reconnect. This does not delete the patient\'s account or history.',
-          style: const TextStyle(color: Colors.white60),
+          style: TextStyle(color: AppColors.adminTextSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+            child: Text('Cancel', style: TextStyle(color: AppColors.adminTextSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Unlink', style: TextStyle(color: Colors.white)),
           ),
@@ -178,7 +179,7 @@ class _DeviceFleetState extends State<device_fleet> {
       } catch (e) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to unlink device: $e'), backgroundColor: Colors.redAccent),
+            SnackBar(content: Text('Failed to unlink device: $e'), backgroundColor: AppColors.danger),
           );
         }
       }

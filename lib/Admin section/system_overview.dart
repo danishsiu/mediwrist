@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../admin_service.dart';
+import '../app_theme.dart';
 
 class system_overview extends StatefulWidget {
   const system_overview({super.key});
@@ -18,86 +19,101 @@ class _SystemOverviewState extends State<system_overview> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'System Overview',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white),
-          ),
+          Text('System Overview', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text(
-            'Real-time metrics and system operational status.',
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 14),
-          ),
-          const SizedBox(height: 24),
-          StreamBuilder<List<PatientSummary>>(
-            stream: _adminService.patientsStream(),
-            builder: (context, snapshot) {
-              final patients = snapshot.data ?? [];
-              final totalPatients = patients.length;
-              final onlineDevices = patients.where((p) => p.deviceConnected).length;
-              final unresolvedAlerts = patients.fold<int>(0, (sum, p) => sum + p.unresolvedAlertCount);
+          Text('Real-time metrics and system operational status.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
+          const SizedBox(height: 16),
 
-              return GridView.count(
-                crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 1,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                childAspectRatio: 1.4,
-                children: [
-                  _buildMetricCard(
+          // A single compact strip instead of three tall cards — same
+          // three numbers, a fraction of the vertical space.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.adminSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.adminBorder),
+            ),
+            child: StreamBuilder<List<PatientSummary>>(
+              stream: _adminService.patientsStream(),
+              builder: (context, snapshot) {
+                final patients = snapshot.data ?? [];
+                final totalPatients = patients.length;
+                final onlineDevices = patients.where((p) => p.deviceConnected).length;
+                final unresolvedAlerts = patients.fold<int>(0, (sum, p) => sum + p.unresolvedAlertCount);
+                final narrow = MediaQuery.of(context).size.width < 600;
+
+                final tiles = [
+                  _buildMetricTile(
                     icon: Icons.biotech_rounded,
-                    title: 'Registered Patients',
+                    label: 'Patients',
                     value: '$totalPatients',
-                    trend: '$onlineDevices device${onlineDevices == 1 ? '' : 's'} online',
-                    color: Colors.cyan,
+                    sub: '$onlineDevices online',
+                    color: AppColors.violet,
                   ),
                   StreamBuilder<bool>(
                     stream: _adminService.connectionStatusStream(),
                     builder: (context, connSnapshot) {
                       final connected = connSnapshot.data ?? false;
-                      return _buildMetricCard(
+                      return _buildMetricTile(
                         icon: Icons.cloud_done_rounded,
-                        title: 'Firebase Realtime DB',
-                        value: connected ? 'Connected' : 'Connecting...',
-                        trend: connected ? 'Live' : 'Reconnecting',
-                        color: connected ? Colors.greenAccent : Colors.orangeAccent,
+                        label: 'Realtime DB',
+                        value: connected ? 'Live' : 'Connecting',
+                        sub: connected ? 'Connected' : 'Reconnecting',
+                        color: connected ? AppColors.safe : AppColors.warning,
                       );
                     },
                   ),
-                  _buildMetricCard(
+                  _buildMetricTile(
                     icon: Icons.warning_amber_rounded,
-                    title: 'Unresolved Alerts',
-                    value: unresolvedAlerts == 0 ? 'None' : '$unresolvedAlerts Active',
-                    trend: unresolvedAlerts == 0 ? 'All clear' : 'Requires review',
-                    color: unresolvedAlerts == 0 ? Colors.greenAccent : Colors.orangeAccent,
+                    label: 'Alerts',
+                    value: unresolvedAlerts == 0 ? 'None' : '$unresolvedAlerts',
+                    sub: unresolvedAlerts == 0 ? 'All clear' : 'Needs review',
+                    color: unresolvedAlerts == 0 ? AppColors.safe : AppColors.warning,
                   ),
-                ],
-              );
-            },
+                ];
+
+                if (narrow) {
+                  return Column(
+                    children: [
+                      for (int i = 0; i < tiles.length; i++) ...[
+                        tiles[i],
+                        if (i != tiles.length - 1) Divider(color: AppColors.adminBorder, height: 1),
+                      ],
+                    ],
+                  );
+                }
+
+                return Row(
+                  children: [
+                    for (int i = 0; i < tiles.length; i++) ...[
+                      Expanded(child: tiles[i]),
+                      if (i != tiles.length - 1) Container(width: 1, height: 40, color: AppColors.adminBorder),
+                    ],
+                  ],
+                );
+              },
+            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.03),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              color: AppColors.adminSurface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.adminBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.analytics_outlined, color: Colors.cyanAccent, size: 22),
-                    SizedBox(width: 10),
-                    Text(
-                      'Live Gateway Server Status',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
+                    const Icon(Icons.analytics_outlined, color: AppColors.violet, size: 18),
+                    const SizedBox(width: 8),
+                    Text('Live Gateway Server Status', style: AppText.theme.titleLarge?.copyWith(fontSize: 14, color: AppColors.adminTextPrimary)),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 StreamBuilder<bool>(
                   stream: _adminService.connectionStatusStream(),
                   builder: (context, snapshot) {
@@ -105,18 +121,18 @@ class _SystemOverviewState extends State<system_overview> {
                     return _buildStatusRow(
                       'Realtime Database Connection',
                       connected ? 'Connected' : 'Disconnected',
-                      connected ? Colors.greenAccent : Colors.redAccent,
+                      connected ? AppColors.safe : AppColors.danger,
                     );
                   },
                 ),
-                const Divider(color: Colors.white10, height: 24),
-                _buildStatusRow('Data Sync Method', 'Firebase onValue Stream', Colors.cyanAccent),
-                const Divider(color: Colors.white10, height: 24),
+                Divider(color: AppColors.adminBorder, height: 20),
+                _buildStatusRow('Data Sync Method', 'Firebase onValue Stream', AppColors.violet),
+                Divider(color: AppColors.adminBorder, height: 20),
                 StreamBuilder<List<PatientSummary>>(
                   stream: _adminService.patientsStream(),
                   builder: (context, snapshot) {
                     final count = (snapshot.data ?? []).length;
-                    return _buildStatusRow('Patients Under Monitoring', '$count', Colors.white);
+                    return _buildStatusRow('Patients Under Monitoring', '$count', AppColors.adminTextPrimary);
                   },
                 ),
               ],
@@ -127,55 +143,44 @@ class _SystemOverviewState extends State<system_overview> {
     );
   }
 
-  Widget _buildMetricCard({
+  Widget _buildMetricTile({
     required IconData icon,
-    required String title,
+    required String label,
     required String value,
-    required String trend,
+    required String sub,
     required Color color,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: color, size: 20),
-              ),
-              Text(
-                trend,
-                style: TextStyle(color: color.withValues(alpha: 0.8), fontSize: 11, fontWeight: FontWeight.w500),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(icon, color: color, size: 16),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                title,
-                style: const TextStyle(fontSize: 12, color: Colors.white38),
-              ),
-            ],
-          )
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  value,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.adminTextPrimary),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '$label · $sub',
+                  style: const TextStyle(fontSize: 11, color: AppColors.adminTextSecondary),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -185,10 +190,10 @@ class _SystemOverviewState extends State<system_overview> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 14)),
+        Text(label, style: const TextStyle(color: AppColors.adminTextSecondary, fontSize: 13)),
         Text(
           value,
-          style: TextStyle(color: valueColor, fontWeight: FontWeight.bold, fontSize: 14),
+          style: TextStyle(color: valueColor, fontWeight: FontWeight.bold, fontSize: 13),
         ),
       ],
     );

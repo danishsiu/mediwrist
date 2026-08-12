@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../admin_service.dart';
 import '../audit_service.dart';
+import '../app_theme.dart';
 
 class system_audit extends StatefulWidget {
   const system_audit({super.key});
@@ -49,7 +50,7 @@ class _SystemAuditState extends State<system_audit> {
 
     if (minHr == null || maxHr == null || minSpo2 == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter valid numbers for all fields'), backgroundColor: Colors.redAccent),
+        const SnackBar(content: Text('Please enter valid numbers for all fields'), backgroundColor: AppColors.danger),
       );
       return;
     }
@@ -57,7 +58,7 @@ class _SystemAuditState extends State<system_audit> {
     final validationError = _validateThresholds(minHr, maxHr, minSpo2);
     if (validationError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(validationError), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text(validationError), backgroundColor: AppColors.danger),
       );
       return;
     }
@@ -72,13 +73,13 @@ class _SystemAuditState extends State<system_audit> {
       await _adminService.saveAlertThresholds(thresholds);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Global alert thresholds updated'), backgroundColor: Colors.cyan),
+          const SnackBar(content: Text('Global alert thresholds updated'), backgroundColor: AppColors.violet),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to save: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Failed to save: $e'), backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -102,9 +103,9 @@ class _SystemAuditState extends State<system_audit> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('System & Audit', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
+          Text('System & Audit', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text('Global alert configuration and real-time operations trail.', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 14)),
+          Text('Global alert configuration and real-time operations trail.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
           const SizedBox(height: 24),
 
           // --- Global Alert Thresholds ---
@@ -112,9 +113,9 @@ class _SystemAuditState extends State<system_audit> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.03),
+              color: AppColors.adminSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              border: Border.all(color: AppColors.adminBorder),
             ),
             child: StreamBuilder<AlertThresholds>(
               stream: _adminService.alertThresholdsStream(),
@@ -130,17 +131,17 @@ class _SystemAuditState extends State<system_audit> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.tune_rounded, color: Colors.cyanAccent, size: 22),
-                        SizedBox(width: 10),
-                        Text('Global Alert Thresholds', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                        const Icon(Icons.tune_rounded, color: AppColors.violet, size: 22),
+                        const SizedBox(width: 10),
+                        Text('Global Alert Thresholds', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.adminTextPrimary)),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Applies fleet-wide — vitals outside these ranges flag as abnormal for every patient.',
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
+                      style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
                     ),
                     const SizedBox(height: 16),
                     Row(
@@ -157,14 +158,14 @@ class _SystemAuditState extends State<system_audit> {
                       height: 42,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.cyan.withValues(alpha: 0.15),
-                          foregroundColor: Colors.cyanAccent,
+                          backgroundColor: AppColors.violet.withValues(alpha: 0.15),
+                          foregroundColor: AppColors.violet,
                           elevation: 0,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         onPressed: _savingThresholds ? null : _saveThresholds,
                         icon: _savingThresholds
-                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.cyanAccent))
+                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.violet))
                             : const Icon(Icons.save_outlined, size: 16),
                         label: const Text('Save Thresholds', style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
@@ -177,30 +178,30 @@ class _SystemAuditState extends State<system_audit> {
           const SizedBox(height: 24),
 
           // --- Audit Log ---
-          const Text('Audit Trail', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+          Text('Audit Trail', style: AppText.theme.titleLarge?.copyWith(fontSize: 16, color: AppColors.adminTextPrimary)),
           const SizedBox(height: 12),
 
           // UC 7.0 Alternative Flow: search/filter input to narrow logs by
           // specific user action keywords (e.g. "unpair", "threshold", "grant").
           TextField(
             controller: _auditSearchController,
-            style: const TextStyle(color: Colors.white, fontSize: 13),
+            style: const TextStyle(color: AppColors.adminTextPrimary, fontSize: 13),
             onChanged: (value) => setState(() => _auditQuery = value.trim().toLowerCase()),
             decoration: InputDecoration(
               hintText: 'Search audit log (e.g. unlink, threshold, admin)',
-              hintStyle: const TextStyle(color: Colors.white24, fontSize: 13),
-              prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18),
+              hintStyle: TextStyle(color: AppColors.adminTextMuted, fontSize: 13),
+              prefixIcon: Icon(Icons.search, color: AppColors.adminTextMuted, size: 18),
               suffixIcon: _auditQuery.isEmpty
                   ? null
                   : IconButton(
-                icon: const Icon(Icons.clear, color: Colors.white38, size: 18),
+                icon: Icon(Icons.clear, color: AppColors.adminTextMuted, size: 18),
                 onPressed: () {
                   _auditSearchController.clear();
                   setState(() => _auditQuery = '');
                 },
               ),
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.04),
+              fillColor: AppColors.adminSurfaceAlt,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -211,9 +212,9 @@ class _SystemAuditState extends State<system_audit> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF020617).withValues(alpha: 0.6),
+              color: AppColors.adminSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white10),
+              border: Border.all(color: AppColors.adminBorder),
             ),
             child: StreamBuilder<List<AuditEntry>>(
               stream: _auditService.auditStream(),
@@ -221,12 +222,12 @@ class _SystemAuditState extends State<system_audit> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: CircularProgressIndicator(color: Colors.cyanAccent)),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.violet)),
                   );
                 }
 
                 if (snapshot.hasError) {
-                  return Text('Failed to load audit log: ${snapshot.error}', style: const TextStyle(color: Colors.redAccent));
+                  return Text('Failed to load audit log: ${snapshot.error}', style: const TextStyle(color: AppColors.danger));
                 }
 
                 final logs = snapshot.data ?? [];
@@ -238,16 +239,16 @@ class _SystemAuditState extends State<system_audit> {
                 }).toList();
 
                 if (logs.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text('No audit events logged yet.', style: TextStyle(color: Colors.white38)),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text('No audit events logged yet.', style: TextStyle(color: AppColors.adminTextSecondary)),
                   );
                 }
 
                 if (filteredLogs.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Text('No audit events match your search.', style: TextStyle(color: Colors.white38)),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text('No audit events match your search.', style: TextStyle(color: AppColors.adminTextSecondary)),
                   );
                 }
 
@@ -258,24 +259,24 @@ class _SystemAuditState extends State<system_audit> {
                   itemBuilder: (context, index) {
                     final log = filteredLogs[index];
                     Color typeColor = log.type == 'ALERT'
-                        ? Colors.orangeAccent
+                        ? AppColors.warning
                         : log.type == 'SYNC'
-                        ? Colors.blueAccent
+                        ? AppColors.violet
                         : log.type == 'SYSTEM'
-                        ? Colors.purpleAccent
-                        : Colors.cyanAccent;
+                        ? const Color(0xFF9333EA)
+                        : AppColors.adminTextSecondary;
 
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8.0),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('[${_formatTime(log.timestamp)}]', style: const TextStyle(fontFamily: 'Courier', color: Colors.white38)),
+                          Text('[${_formatTime(log.timestamp)}]', style: TextStyle(color: AppColors.adminTextMuted)),
                           const SizedBox(width: 10),
-                          Text('[${log.type}]', style: TextStyle(fontFamily: 'Courier', color: typeColor, fontWeight: FontWeight.bold)),
+                          Text('[${log.type}]', style: TextStyle(color: typeColor, fontWeight: FontWeight.bold)),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(log.message, style: const TextStyle(fontFamily: 'Courier', color: Colors.white38, fontSize: 13)),
+                            child: Text(log.message, style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 13)),
                           ),
                         ],
                       ),
@@ -294,12 +295,12 @@ class _SystemAuditState extends State<system_audit> {
     return TextField(
       controller: controller,
       keyboardType: TextInputType.number,
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: AppColors.adminTextPrimary),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.white38, fontSize: 12),
+        labelStyle: TextStyle(color: AppColors.adminTextMuted, fontSize: 12),
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.04),
+        fillColor: AppColors.adminSurfaceAlt,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

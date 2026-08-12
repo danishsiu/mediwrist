@@ -21,9 +21,16 @@ class AppColors {
   static const dangerSoft = Color(0xFFFFEBEB);
   static const warning = Color(0xFFFFA53E);
 
-  // Admin dark surface — now paired with violet instead of cyan.
-  static const adminBg = Color(0xFF0F172A);
-  static const adminSurface = Color(0xFF1E293B);
+  // Admin dashboard dark surface tokens — scoped to the admin section
+  // only; the patient app keeps the light violet theme above.
+  static const adminBg = Color(0xFF0D0B1A);
+  static const adminBgAlt = Color(0xFF171331);
+  static const adminSurface = Color(0xFF1C1836);
+  static const adminSurfaceAlt = Color(0xFF262047);
+  static const adminBorder = Color(0xFF322C5C);
+  static const adminTextPrimary = Color(0xFFF3F1FF);
+  static const adminTextSecondary = Color(0xFFA7A0D6);
+  static const adminTextMuted = Color(0xFF716B9E);
 }
 
 class AppText {

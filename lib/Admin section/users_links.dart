@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../admin_service.dart';
+import '../app_theme.dart';
 
 class users_links extends StatefulWidget {
   const users_links({super.key});
@@ -28,7 +29,7 @@ class _UsersLinksState extends State<users_links> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('You cannot revoke your own admin access — this would lock you out.'),
-          backgroundColor: Colors.redAccent,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -37,19 +38,19 @@ class _UsersLinksState extends State<users_links> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: AppColors.adminSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(makeAdmin ? 'Grant Admin Access?' : 'Revoke Admin Access?', style: const TextStyle(color: Colors.white)),
+        title: Text(makeAdmin ? 'Grant Admin Access?' : 'Revoke Admin Access?', style: const TextStyle(color: AppColors.adminTextPrimary)),
         content: Text(
           makeAdmin
               ? 'This user will gain full access to every patient\'s data and system controls.'
               : 'This user will lose admin access and return to a normal patient account.',
-          style: const TextStyle(color: Colors.white60),
+          style: TextStyle(color: AppColors.adminTextSecondary),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: makeAdmin ? Colors.cyan : Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: makeAdmin ? AppColors.violet : AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(makeAdmin ? 'Grant' : 'Revoke', style: const TextStyle(color: Colors.white)),
           ),
@@ -62,13 +63,13 @@ class _UsersLinksState extends State<users_links> {
         await _adminService.setAdminStatus(uid, makeAdmin);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(makeAdmin ? 'Admin access granted' : 'Admin access revoked'), backgroundColor: Colors.cyan),
+            SnackBar(content: Text(makeAdmin ? 'Admin access granted' : 'Admin access revoked'), backgroundColor: AppColors.violet),
           );
         }
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.redAccent),
+            SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.danger),
           );
         }
       }
@@ -83,14 +84,14 @@ class _UsersLinksState extends State<users_links> {
       await _adminService.setAdminStatus(uid, true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Admin access granted'), backgroundColor: Colors.cyan),
+          const SnackBar(content: Text('Admin access granted'), backgroundColor: AppColors.violet),
         );
         _uidController.clear();
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -107,9 +108,9 @@ class _UsersLinksState extends State<users_links> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Users & Links', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Colors.white)),
+          Text('Users & Links', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text('Manage user accounts, device links, and admin access permissions.', style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 14)),
+          Text('Manage user accounts, device links, and admin access permissions.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
           const SizedBox(height: 24),
 
           // --- Grant admin by UID (covers users not yet showing below) ---
@@ -117,24 +118,24 @@ class _UsersLinksState extends State<users_links> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.03),
+              color: AppColors.adminSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              border: Border.all(color: AppColors.adminBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.admin_panel_settings_outlined, color: Colors.cyanAccent, size: 20),
-                    SizedBox(width: 8),
-                    Text('Grant Admin by User UID', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                    const Icon(Icons.admin_panel_settings_outlined, color: AppColors.violet, size: 20),
+                    const SizedBox(width: 8),
+                    Text('Grant Admin by User UID', style: TextStyle(color: AppColors.adminTextPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'For accounts that haven\'t used the patient app yet (so they don\'t appear in the list below). Find their UID under Authentication in the Firebase Console.',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 12),
+                  style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -142,12 +143,12 @@ class _UsersLinksState extends State<users_links> {
                     Expanded(
                       child: TextField(
                         controller: _uidController,
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        style: const TextStyle(color: AppColors.adminTextPrimary, fontSize: 13),
                         decoration: InputDecoration(
                           hintText: 'Paste user UID here',
-                          hintStyle: const TextStyle(color: Colors.white24),
+                          hintStyle: TextStyle(color: AppColors.adminTextMuted),
                           filled: true,
-                          fillColor: Colors.white.withValues(alpha: 0.04),
+                          fillColor: AppColors.adminSurfaceAlt,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -156,10 +157,10 @@ class _UsersLinksState extends State<users_links> {
                     ),
                     const SizedBox(width: 10),
                     ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.cyan.withValues(alpha: 0.15), foregroundColor: Colors.cyanAccent, elevation: 0),
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet.withValues(alpha: 0.15), foregroundColor: AppColors.violet, elevation: 0),
                       onPressed: _grantingByUid ? null : _grantByUid,
                       child: _grantingByUid
-                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.cyanAccent))
+                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.violet))
                           : const Text('Grant'),
                     ),
                   ],
@@ -175,7 +176,7 @@ class _UsersLinksState extends State<users_links> {
               if (patientSnapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator(color: Colors.cyanAccent)),
+                  child: Center(child: CircularProgressIndicator(color: AppColors.violet)),
                 );
               }
 
@@ -183,11 +184,11 @@ class _UsersLinksState extends State<users_links> {
                 return Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.03),
+                    color: AppColors.adminSurface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+                    border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
                   ),
-                  child: Text('Failed to load patients: ${patientSnapshot.error}', style: const TextStyle(color: Colors.redAccent)),
+                  child: Text('Failed to load patients: ${patientSnapshot.error}', style: const TextStyle(color: AppColors.danger)),
                 );
               }
 
@@ -197,12 +198,12 @@ class _UsersLinksState extends State<users_links> {
                 return Container(
                   padding: const EdgeInsets.all(32),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.03),
+                    color: AppColors.adminSurface,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                    border: Border.all(color: AppColors.adminBorder),
                   ),
-                  child: const Center(
-                    child: Text('No registered patients yet', style: TextStyle(color: Colors.white38)),
+                  child: Center(
+                    child: Text('No registered patients yet', style: TextStyle(color: AppColors.adminTextSecondary)),
                   ),
                 );
               }
@@ -214,15 +215,15 @@ class _UsersLinksState extends State<users_links> {
 
                   return Container(
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.03),
+                      color: AppColors.adminSurface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                      border: Border.all(color: AppColors.adminBorder),
                     ),
                     child: ListView.separated(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: patients.length,
-                      separatorBuilder: (context, index) => const Divider(color: Colors.white10, height: 1),
+                      separatorBuilder: (context, index) => Divider(color: AppColors.adminBorder, height: 1),
                       itemBuilder: (context, index) {
                         final patient = patients[index];
                         final hasDevice = patient.deviceConnected;
@@ -234,10 +235,10 @@ class _UsersLinksState extends State<users_links> {
                           child: Row(
                             children: [
                               CircleAvatar(
-                                backgroundColor: const Color(0xFF8A3FFC).withValues(alpha: 0.15),
+                                backgroundColor: AppColors.violet.withValues(alpha: 0.15),
                                 child: Text(
                                   patient.displayName.isNotEmpty ? patient.displayName[0].toUpperCase() : '?',
-                                  style: const TextStyle(color: Color(0xFFC6BFFF), fontWeight: FontWeight.bold),
+                                  style: const TextStyle(color: AppColors.violet, fontWeight: FontWeight.bold),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -247,23 +248,23 @@ class _UsersLinksState extends State<users_links> {
                                   children: [
                                     Row(
                                       children: [
-                                        Text(patient.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                        Text(patient.displayName, style: const TextStyle(color: AppColors.adminTextPrimary, fontWeight: FontWeight.bold)),
                                         if (isSelf) ...[
                                           const SizedBox(width: 6),
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                             decoration: BoxDecoration(
-                                              color: Colors.cyan.withValues(alpha: 0.15),
+                                              color: AppColors.violet.withValues(alpha: 0.12),
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: const Text('You', style: TextStyle(color: Colors.cyanAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                                            child: const Text('You', style: TextStyle(color: AppColors.violet, fontSize: 10, fontWeight: FontWeight.bold)),
                                           ),
                                         ],
                                       ],
                                     ),
                                     Text(
                                       patient.contactNumber.isEmpty ? 'No contact number on file' : patient.contactNumber,
-                                      style: const TextStyle(color: Colors.white38, fontSize: 12),
+                                      style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
                                     ),
                                   ],
                                 ),
@@ -272,12 +273,12 @@ class _UsersLinksState extends State<users_links> {
                                 margin: const EdgeInsets.only(right: 8),
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
-                                  color: hasDevice ? Colors.cyan.withValues(alpha: 0.1) : Colors.white10,
+                                  color: hasDevice ? AppColors.violet.withValues(alpha: 0.15) : AppColors.adminSurfaceAlt,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
                                   hasDevice ? 'Linked' : 'No Link',
-                                  style: TextStyle(color: hasDevice ? Colors.cyanAccent : Colors.white60, fontSize: 11, fontWeight: FontWeight.w500),
+                                  style: TextStyle(color: hasDevice ? AppColors.violet : AppColors.adminTextSecondary, fontSize: 11, fontWeight: FontWeight.w500),
                                 ),
                               ),
                               Tooltip(
@@ -285,15 +286,15 @@ class _UsersLinksState extends State<users_links> {
                                 child: TextButton(
                                   onPressed: (isSelf && isAdmin) ? null : () => _toggleAdmin(patient.uid, !isAdmin),
                                   style: TextButton.styleFrom(
-                                    backgroundColor: isAdmin ? Colors.redAccent.withValues(alpha: 0.1) : Colors.white.withValues(alpha: 0.06),
+                                    backgroundColor: isAdmin ? AppColors.danger.withValues(alpha: 0.15) : AppColors.adminSurfaceAlt,
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                    disabledBackgroundColor: Colors.white.withValues(alpha: 0.03),
+                                    disabledBackgroundColor: AppColors.adminSurfaceAlt.withValues(alpha: 0.5),
                                   ),
                                   child: Text(
                                     isAdmin ? 'Revoke Admin' : 'Make Admin',
                                     style: TextStyle(
-                                      color: (isSelf && isAdmin) ? Colors.white24 : (isAdmin ? Colors.redAccent : Colors.white60),
+                                      color: (isSelf && isAdmin) ? AppColors.adminTextMuted : (isAdmin ? AppColors.danger : AppColors.adminTextSecondary),
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
                                     ),

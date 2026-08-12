@@ -18,6 +18,7 @@ import 'background_service.dart';
 import 'app_theme.dart';
 import 'lantern_button.dart';
 import 'audit_service.dart';
+import 'floating_nav_bar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -413,15 +414,15 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: SafeArea(
         top: false,
         minimum: EdgeInsets.zero,
-        child: _FloatingNavBar(
+        child: FloatingNavBar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
           items: const [
-            _NavItem(Icons.insights_rounded, 'Monitor'),
-            _NavItem(Icons.trending_up_rounded, 'Trends'),
-            _NavItem(Icons.notifications_active_outlined, 'Alerts'),
-            _NavItem(Icons.developer_board, 'Device'),
-            _NavItem(Icons.person_outline_rounded, 'Profile'),
+            NavItem(Icons.insights_rounded, 'Monitor'),
+            NavItem(Icons.trending_up_rounded, 'Trends'),
+            NavItem(Icons.notifications_active_outlined, 'Alerts'),
+            NavItem(Icons.developer_board, 'Device'),
+            NavItem(Icons.person_outline_rounded, 'Profile'),
           ],
         ),
       ),
@@ -777,12 +778,26 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Bare HH:mm for the chart axis — the live-vitals timestamp format
+  /// (seconds + AM/PM) is too wide to repeat several times across a
+  /// narrow mobile chart without labels colliding.
+  String _formatChartTime(int ms) {
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    return "${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}";
+  }
+
   LineChartData _getChartData(List<VitalsHistoryPoint> points) {
     final color = _selectedTrendTab == 0 ? const Color(0xFFFF5B5B) : const Color(0xFF8A3FFC);
     final spots = points.asMap().entries.map((e) {
       final value = _selectedTrendTab == 0 ? e.value.heartRate : e.value.spo2;
       return FlSpot(e.key.toDouble(), value.toDouble());
     }).toList();
+
+    // Cap the bottom axis to ~5 labels regardless of point count (up to
+    // 50 points come back from historyStream()) — labelling every point
+    // packed them tightly enough to overlap on a phone-width chart.
+    final labelStep = (points.length / 5).ceil().clamp(1, points.length);
+    final lastIndex = points.length - 1;
 
     return LineChartData(
       gridData: const FlGridData(show: true, drawVerticalLine: false),
@@ -792,10 +807,13 @@ class _HomeScreenState extends State<HomeScreen> {
         bottomTitles: AxisTitles(
           sideTitles: SideTitles(
             showTitles: true,
+            interval: 1,
+            reservedSize: 24,
             getTitlesWidget: (value, meta) {
               final i = value.toInt();
-              if (i < 0 || i >= points.length) return const Text('');
-              return Text(_formatTime(points[i].timestamp).replaceAll(RegExp(r':\d{2} '), ' '),
+              if (i < 0 || i >= points.length) return const SizedBox.shrink();
+              if (i % labelStep != 0 && i != lastIndex) return const SizedBox.shrink();
+              return Text(_formatChartTime(points[i].timestamp),
                   style: const TextStyle(color: Color(0xFF8B85B2), fontSize: 10));
             },
           ),
@@ -1335,110 +1353,6 @@ class _FallCountdownDialogState extends State<_FallCountdownDialog> {
           label: const Text('Call Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
         ),
       ],
-    );
-  }
-}
-
-class _NavItem {
-  final IconData icon;
-  final String label;
-  const _NavItem(this.icon, this.label);
-}
-
-/// The nav bar's signature look: a floating rounded pill, lifted off
-/// the screen edge, with a soft violet indicator that slides behind
-/// the active icon instead of just swapping color instantly.
-class _FloatingNavBar extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-  final List<_NavItem> items;
-
-  const _FloatingNavBar({
-    required this.currentIndex,
-    required this.onTap,
-    required this.items,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Container(
-        height: 64,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.midnight.withValues(alpha: 0.10),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final slotWidth = constraints.maxWidth / items.length;
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  left: slotWidth * currentIndex + 8,
-                  top: 8,
-                  width: slotWidth - 16,
-                  height: 48,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.violetSoft,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: List.generate(items.length, (index) {
-                    final item = items[index];
-                    final isSelected = index == currentIndex;
-                    return Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(20),
-                        onTap: () => onTap(index),
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 200),
-                          style: TextStyle(
-                            fontSize: isSelected ? 10.5 : 0,
-                            height: isSelected ? 1.2 : 0.01,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.violet,
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AnimatedScale(
-                                duration: const Duration(milliseconds: 250),
-                                curve: Curves.easeOutBack,
-                                scale: isSelected ? 1.08 : 1.0,
-                                child: Icon(
-                                  item.icon,
-                                  size: 22,
-                                  color: isSelected ? AppColors.violet : AppColors.slateLight,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(item.label, maxLines: 1, overflow: TextOverflow.clip),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
     );
   }
 }

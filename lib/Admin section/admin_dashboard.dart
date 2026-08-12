@@ -4,6 +4,8 @@ import 'system_overview.dart';
 import 'device_fleet.dart';
 import 'users_links.dart';
 import 'system_audit.dart';
+import '../app_theme.dart';
+import '../floating_nav_bar.dart';
 
 
 class AdminDashboard extends StatefulWidget {
@@ -24,13 +26,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Definition matching navItems
+  // Definition matching navItems — full labels for the desktop sidebar
+  // and mobile drawer.
   final List<Map<String, dynamic>> _navItems = [
     {'label': 'Overview', 'icon': Icons.dashboard_customize_outlined},
     {'label': 'Device Fleet', 'icon': Icons.memory_outlined},
     {'label': 'Users & Links', 'icon': Icons.people_outline},
     {'label': 'System & Audit', 'icon': Icons.shield_outlined},
   ];
+
+  // Shortened labels for the floating mobile nav bar, where space is tight.
+  List<NavItem> get _mobileNavItems => _navItems
+      .map((item) => NavItem(item['icon'] as IconData, item['label'].toString().split(' ')[0]))
+      .toList();
 
   Widget _renderView() {
     switch (_currentIndex) {
@@ -49,7 +57,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: const Color(0xFF0F172A), // Tailwinds dark deep slate slate-900
+      backgroundColor: Colors.transparent,
 
       // Mobile Drawer menu (Sidebar Overlay)
       drawer: !isDesktop ? _buildDrawer() : null,
@@ -57,29 +65,29 @@ class _AdminDashboardState extends State<AdminDashboard> {
       // Mobile Top Header App Bar
       appBar: !isDesktop
           ? AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.05),
+        backgroundColor: AppColors.adminSurface.withValues(alpha: 0.75),
         elevation: 0,
         flexibleSpace: ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), child: Container(color: Colors.transparent))),
         title: Row(
           children: [
-            Image.asset('assets/images/logo.jpeg', width: 32, height: 32, errorBuilder: (_, __, ___) => const Icon(Icons.favorite, color: Colors.cyan)),
+            Image.asset('assets/images/logo.jpeg', width: 32, height: 32, errorBuilder: (_, __, ___) => const Icon(Icons.favorite, color: AppColors.violet)),
             const SizedBox(width: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('MediWrist', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white)),
-                Text('Admin Console', style: TextStyle(fontSize: 10, color: Theme.of(context).primaryColor)),
+                Text('MediWrist', style: AppText.theme.titleLarge?.copyWith(fontSize: 14, color: AppColors.adminTextPrimary)),
+                Text('Admin Console', style: TextStyle(fontSize: 10, color: AppColors.violet.withValues(alpha: 0.9), fontWeight: FontWeight.w600)),
               ],
             )
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.redAccent, size: 20),
+            icon: const Icon(Icons.logout, color: AppColors.danger, size: 20),
             onPressed: widget.onLogout,
           ),
           IconButton(
-            icon: const Icon(Icons.menu, color: Colors.white70),
+            icon: const Icon(Icons.menu, color: AppColors.adminTextSecondary),
             onPressed: () => _scaffoldKey.currentState?.openDrawer(),
           ),
         ],
@@ -88,8 +96,25 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
       body: Stack(
         children: [
+          // Dark shell — keeps the violet brand accent but on a deep,
+          // near-black ground so the admin console reads distinctly from
+          // the light patient app.
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.adminBgAlt,
+                  AppColors.adminBg,
+                  Color(0xFF080612),
+                ],
+                stops: [0.0, 0.45, 1.0],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+          ),
+
           // 1. Background decorative blur blobs
-          // Top Right Blur Blob
           Positioned(
             top: -100,
             right: -100,
@@ -100,13 +125,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 height: 500,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.06),
+                  color: AppColors.violet.withValues(alpha: 0.16),
                 ),
               ),
             ),
           ),
 
-          // Bottom Left Blur Blob
           Positioned(
             bottom: -100,
             left: -100,
@@ -117,7 +141,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 height: 400,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.blue.withValues(alpha: 0.06),
+                  color: const Color(0xFF4FD1C5).withValues(alpha: 0.08),
                 ),
               ),
             ),
@@ -143,28 +167,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ],
       ),
 
-      // Mobile Bottom Tab Bar View Navigation
+      // Mobile Bottom Nav — shared floating pill nav, same as the patient app.
       bottomNavigationBar: !isDesktop
-          ? Container(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.1), width: 0.5)),
-          color: const Color(0xFF1E293B).withValues(alpha: 0.8), // slate-800
-        ),
-        child: BottomNavigationBar(
+          ? SafeArea(
+        top: false,
+        minimum: EdgeInsets.zero,
+        child: FloatingNavBar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
-          type: BottomNavigationBarType.fixed,
-          backgroundColor: Colors.transparent,
-          selectedItemColor: Colors.cyanAccent,
-          unselectedItemColor: Colors.white38,
-          selectedLabelStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
-          unselectedLabelStyle: const TextStyle(fontSize: 10),
-          items: _navItems.map((item) {
-            return BottomNavigationBarItem(
-              icon: Icon(item['icon'] as IconData, size: 20),
-              label: item['label'].toString().split(' ')[0], // Truncates labels down nicely for mobile rows
-            );
-          }).toList(),
+          items: _mobileNavItems,
+          darkMode: true,
         ),
       )
           : null,
@@ -176,8 +188,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return Container(
       width: 260,
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B).withValues(alpha: 0.4), // glass slate mix
-        border: Border(right: BorderSide(color: Colors.white.withValues(alpha: 0.1), width: 0.5)),
+        color: AppColors.adminSurface.withValues(alpha: 0.85),
+        border: Border(right: BorderSide(color: AppColors.adminBorder, width: 0.5)),
       ),
       child: Column(
         children: [
@@ -185,19 +197,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
             padding: const EdgeInsets.all(24.0),
             child: Row(
               children: [
-                Image.asset('assets/images/logo.jpeg', width: 44, height: 44, errorBuilder: (_, __, ___) => const Icon(Icons.favorite, color: Colors.cyan, size: 40)),
+                Image.asset('assets/images/logo.jpeg', width: 44, height: 44, errorBuilder: (_, __, ___) => const Icon(Icons.favorite, color: AppColors.violet, size: 40)),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('MediWrist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-                    Text('Admin Console', style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.38))),
+                    Text('MediWrist', style: AppText.theme.titleLarge?.copyWith(color: AppColors.adminTextPrimary)),
+                    Text('Admin Console', style: AppText.theme.labelSmall?.copyWith(color: AppColors.adminTextSecondary)),
                   ],
                 )
               ],
             ),
           ),
-          Divider(color: Colors.white.withValues(alpha: 0.1), height: 1),
+          Divider(color: AppColors.adminBorder, height: 1),
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
@@ -214,18 +226,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         gradient: isActive
-                            ? const LinearGradient(colors: [Colors.cyan, Colors.blue])
+                            ? const LinearGradient(colors: [AppColors.violet, Color(0xFF6D28D9)])
                             : null,
                         color: isActive ? null : Colors.transparent,
                       ),
                       child: Row(
                         children: [
-                          Icon(_navItems[index]['icon'] as IconData, color: isActive ? Colors.black87 : Colors.white60, size: 20),
+                          Icon(_navItems[index]['icon'] as IconData, color: isActive ? Colors.white : AppColors.adminTextSecondary, size: 20),
                           const SizedBox(width: 12),
                           Text(
                             _navItems[index]['label'].toString(),
                             style: TextStyle(
-                                color: isActive ? Colors.black87 : Colors.white60,
+                                color: isActive ? Colors.white : AppColors.adminTextSecondary,
                                 fontWeight: isActive ? FontWeight.bold : FontWeight.normal
                             ),
                           ),
@@ -246,21 +258,21 @@ class _AdminDashboardState extends State<AdminDashboard> {
   // Mobile Drawer Component
   Widget _buildDrawer() {
     return Drawer(
-      backgroundColor: const Color(0xFF1E293B),
+      backgroundColor: AppColors.adminSurface,
       child: Column(
         children: [
           DrawerHeader(
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.1)))),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.adminBorder))),
             child: Row(
               children: [
-                Image.asset('assets/images/logo.jpeg', width: 40, height: 40, errorBuilder: (_, __, ___) => const Icon(Icons.favorite, color: Colors.cyan)),
+                Image.asset('assets/images/logo.jpeg', width: 40, height: 40, errorBuilder: (_, __, ___) => const Icon(Icons.favorite, color: AppColors.violet)),
                 const SizedBox(width: 12),
-                const Column(
+                Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('MediWrist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-                    Text('Admin Console', style: TextStyle(fontSize: 12, color: Colors.white38)),
+                    Text('MediWrist', style: AppText.theme.titleLarge?.copyWith(color: AppColors.adminTextPrimary)),
+                    Text('Admin Console', style: AppText.theme.labelSmall?.copyWith(color: AppColors.adminTextSecondary)),
                   ],
                 )
               ],
@@ -273,11 +285,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
               itemBuilder: (context, index) {
                 bool isActive = _currentIndex == index;
                 return ListTile(
-                  leading: Icon(_navItems[index]['icon'] as IconData, color: isActive ? Colors.cyanAccent : Colors.white60),
-                  title: Text(_navItems[index]['label'], style: TextStyle(color: isActive ? Colors.white : Colors.white60)),
+                  leading: Icon(_navItems[index]['icon'] as IconData, color: isActive ? AppColors.violet : AppColors.adminTextSecondary),
+                  title: Text(_navItems[index]['label'], style: TextStyle(color: isActive ? AppColors.adminTextPrimary : AppColors.adminTextSecondary)),
                   selected: isActive,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  selectedTileColor: Colors.white.withValues(alpha: 0.05),
+                  selectedTileColor: AppColors.violet.withValues(alpha: 0.15),
                   onTap: () {
                     setState(() => _currentIndex = index);
                     Navigator.pop(context); // Auto-closes mobile drawer safely
@@ -301,14 +313,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.03), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white10)),
+            decoration: BoxDecoration(color: AppColors.adminSurfaceAlt, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.adminBorder)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Logged in as', style: TextStyle(fontSize: 10, color: Colors.white38)),
-                Text(widget.adminEmail, style: const TextStyle(fontSize: 13, color: Colors.white, fontWeight: FontWeight.w500, overflow: TextOverflow.ellipsis)),
+                Text('Logged in as', style: AppText.theme.labelSmall?.copyWith(color: AppColors.adminTextSecondary)),
+                Text(widget.adminEmail, style: TextStyle(fontSize: 13, color: AppColors.adminTextPrimary, fontWeight: FontWeight.w500, overflow: TextOverflow.ellipsis)),
                 const SizedBox(height: 4),
-                const Text('Super Admin', style: TextStyle(fontSize: 11, color: Colors.cyan, fontWeight: FontWeight.bold)),
+                const Text('Super Admin', style: TextStyle(fontSize: 11, color: AppColors.violet, fontWeight: FontWeight.bold)),
               ],
             ),
           ),
@@ -316,7 +328,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent.withValues(alpha: 0.1), foregroundColor: Colors.redAccent, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger.withValues(alpha: 0.1), foregroundColor: AppColors.danger, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
               icon: const Icon(Icons.logout, size: 16),
               label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
               onPressed: widget.onLogout,
