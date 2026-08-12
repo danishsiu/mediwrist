@@ -18,6 +18,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _passwordController = TextEditingController();
   bool _isLogin = true;
   bool _submitting = false;
+  bool _obscurePassword = true;
 
   /// Basic strength check: at least 8 characters, one letter, one number.
   /// This runs client-side before hitting Firebase — Firebase's own
@@ -232,7 +233,20 @@ class _AuthScreenState extends State<AuthScreen> {
                           controller: _passwordController,
                           hint: 'Enter your password',
                           icon: Icons.lock_outline_rounded,
-                          obscure: true,
+                          obscure: _obscurePassword,
+                          suffixIcon: GestureDetector(
+                            onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                            onLongPressStart: (_) => setState(() => _obscurePassword = false),
+                            onLongPressEnd: (_) => setState(() => _obscurePassword = true),
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 12),
+                              child: Icon(
+                                _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                                color: AppColors.slate,
+                                size: 20,
+                              ),
+                            ),
+                          ),
                         ),
                         if (!_isLogin) ...[
                           const SizedBox(height: 8),
@@ -325,6 +339,7 @@ class _AuthScreenState extends State<AuthScreen> {
     required String hint,
     required IconData icon,
     bool obscure = false,
+    Widget? suffixIcon,
   }) {
     return TextField(
       controller: controller,
@@ -341,6 +356,8 @@ class _AuthScreenState extends State<AuthScreen> {
             child: Icon(icon, color: AppColors.violet, size: 16),
           ),
         ),
+        suffixIcon: suffixIcon,
+        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.7),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../admin_service.dart';
 
 class users_links extends StatefulWidget {
@@ -20,6 +21,19 @@ class _UsersLinksState extends State<users_links> {
   }
 
   Future<void> _toggleAdmin(String uid, bool makeAdmin) async {
+    // UC 10.0 Alternative Flow: block an admin from revoking their own
+    // structural admin rights, to prevent an account lockout.
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (!makeAdmin && uid == currentUid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('You cannot revoke your own admin access — this would lock you out.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -86,6 +100,8 @@ class _UsersLinksState extends State<users_links> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Column(
@@ -211,6 +227,7 @@ class _UsersLinksState extends State<users_links> {
                         final patient = patients[index];
                         final hasDevice = patient.deviceConnected;
                         final isAdmin = admins[patient.uid] == true;
+                        final isSelf = patient.uid == currentUid;
 
                         return Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -228,7 +245,22 @@ class _UsersLinksState extends State<users_links> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(patient.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                    Row(
+                                      children: [
+                                        Text(patient.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                        if (isSelf) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: Colors.cyan.withValues(alpha: 0.15),
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: const Text('You', style: TextStyle(color: Colors.cyanAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                                     Text(
                                       patient.contactNumber.isEmpty ? 'No contact number on file' : patient.contactNumber,
                                       style: const TextStyle(color: Colors.white38, fontSize: 12),
@@ -248,16 +280,24 @@ class _UsersLinksState extends State<users_links> {
                                   style: TextStyle(color: hasDevice ? Colors.cyanAccent : Colors.white60, fontSize: 11, fontWeight: FontWeight.w500),
                                 ),
                               ),
-                              TextButton(
-                                onPressed: () => _toggleAdmin(patient.uid, !isAdmin),
-                                style: TextButton.styleFrom(
-                                  backgroundColor: isAdmin ? Colors.redAccent.withValues(alpha: 0.1) : Colors.white.withValues(alpha: 0.06),
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                ),
-                                child: Text(
-                                  isAdmin ? 'Revoke Admin' : 'Make Admin',
-                                  style: TextStyle(color: isAdmin ? Colors.redAccent : Colors.white60, fontSize: 11, fontWeight: FontWeight.w600),
+                              Tooltip(
+                                message: isSelf && isAdmin ? 'You cannot revoke your own admin access' : '',
+                                child: TextButton(
+                                  onPressed: (isSelf && isAdmin) ? null : () => _toggleAdmin(patient.uid, !isAdmin),
+                                  style: TextButton.styleFrom(
+                                    backgroundColor: isAdmin ? Colors.redAccent.withValues(alpha: 0.1) : Colors.white.withValues(alpha: 0.06),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    disabledBackgroundColor: Colors.white.withValues(alpha: 0.03),
+                                  ),
+                                  child: Text(
+                                    isAdmin ? 'Revoke Admin' : 'Make Admin',
+                                    style: TextStyle(
+                                      color: (isSelf && isAdmin) ? Colors.white24 : (isAdmin ? Colors.redAccent : Colors.white60),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],

@@ -16,22 +16,58 @@ class _SystemAuditState extends State<system_audit> {
   final _minHrController = TextEditingController();
   final _maxHrController = TextEditingController();
   final _minSpo2Controller = TextEditingController();
+  final _auditSearchController = TextEditingController();
 
   bool _loadedThresholds = false;
   bool _savingThresholds = false;
+  String _auditQuery = '';
 
   String _formatTime(int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
     return "${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:${d.second.toString().padLeft(2, '0')}";
   }
 
+  // UC 6.0 Alternative Flow: reject illogical ranges (e.g. min threshold
+  // higher than max) with a validation error instead of committing them.
+  String? _validateThresholds(int minHr, int maxHr, int minSpo2) {
+    if (minHr >= maxHr) {
+      return 'Min Heart Rate must be lower than Max Heart Rate.';
+    }
+    if (minHr < 0 || maxHr > 300) {
+      return 'Heart rate values must be within a realistic range (0-300 BPM).';
+    }
+    if (minSpo2 < 0 || minSpo2 > 100) {
+      return 'Min SpO2 must be between 0 and 100%.';
+    }
+    return null;
+  }
+
   Future<void> _saveThresholds() async {
+    final minHr = int.tryParse(_minHrController.text);
+    final maxHr = int.tryParse(_maxHrController.text);
+    final minSpo2 = int.tryParse(_minSpo2Controller.text);
+
+    if (minHr == null || maxHr == null || minSpo2 == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter valid numbers for all fields'), backgroundColor: Colors.redAccent),
+      );
+      return;
+    }
+
+    final validationError = _validateThresholds(minHr, maxHr, minSpo2);
+    if (validationError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(validationError), backgroundColor: Colors.redAccent),
+      );
+      return;
+    }
+
     setState(() => _savingThresholds = true);
     try {
       final thresholds = AlertThresholds(
-        minHeartRate: int.tryParse(_minHrController.text) ?? 50,
-        maxHeartRate: int.tryParse(_maxHrController.text) ?? 120,
-        minSpo2: int.tryParse(_minSpo2Controller.text) ?? 92,
+        minHeartRate: minHr,
+        maxHeartRate: maxHr,
+        minSpo2: minSpo2,
       );
       await _adminService.saveAlertThresholds(thresholds);
       if (mounted) {
@@ -55,6 +91,7 @@ class _SystemAuditState extends State<system_audit> {
     _minHrController.dispose();
     _maxHrController.dispose();
     _minSpo2Controller.dispose();
+    _auditSearchController.dispose();
     super.dispose();
   }
 
@@ -142,6 +179,35 @@ class _SystemAuditState extends State<system_audit> {
           // --- Audit Log ---
           const Text('Audit Trail', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
           const SizedBox(height: 12),
+
+          // UC 7.0 Alternative Flow: search/filter input to narrow logs by
+          // specific user action keywords (e.g. "unpair", "threshold", "grant").
+          TextField(
+            controller: _auditSearchController,
+            style: const TextStyle(color: Colors.white, fontSize: 13),
+            onChanged: (value) => setState(() => _auditQuery = value.trim().toLowerCase()),
+            decoration: InputDecoration(
+              hintText: 'Search audit log (e.g. unlink, threshold, admin)',
+              hintStyle: const TextStyle(color: Colors.white24, fontSize: 13),
+              prefixIcon: const Icon(Icons.search, color: Colors.white38, size: 18),
+              suffixIcon: _auditQuery.isEmpty
+                  ? null
+                  : IconButton(
+                icon: const Icon(Icons.clear, color: Colors.white38, size: 18),
+                onPressed: () {
+                  _auditSearchController.clear();
+                  setState(() => _auditQuery = '');
+                },
+              ),
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.04),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            ),
+          ),
+          const SizedBox(height: 12),
+
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -164,6 +230,12 @@ class _SystemAuditState extends State<system_audit> {
                 }
 
                 final logs = snapshot.data ?? [];
+                final filteredLogs = _auditQuery.isEmpty
+                    ? logs
+                    : logs.where((log) {
+                  return log.type.toLowerCase().contains(_auditQuery) ||
+                      log.message.toLowerCase().contains(_auditQuery);
+                }).toList();
 
                 if (logs.isEmpty) {
                   return const Padding(
@@ -172,12 +244,19 @@ class _SystemAuditState extends State<system_audit> {
                   );
                 }
 
+                if (filteredLogs.isEmpty) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Text('No audit events match your search.', style: TextStyle(color: Colors.white38)),
+                  );
+                }
+
                 return ListView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: logs.length,
+                  itemCount: filteredLogs.length,
                   itemBuilder: (context, index) {
-                    final log = logs[index];
+                    final log = filteredLogs[index];
                     Color typeColor = log.type == 'ALERT'
                         ? Colors.orangeAccent
                         : log.type == 'SYNC'
