@@ -37,6 +37,10 @@ lib/
   admin_service.dart         # Shared data access for admin screens
   audit_service.dart         # Writes/reads audit_log
   app_theme.dart             # Colors, typography (AppColors, AppText)
+  theme_palette.dart         # AppPalette/AppPalettes: 4 hues x light/dark
+  theme_controller.dart      # Selected hue + brightness mode, AppThemeScope
+  glass_card.dart            # GlassCard/GlassDialog frosted surfaces
+  floating_nav_bar.dart      # Shared patient/admin bottom nav pill
   lantern_button.dart        # Custom glow/lantern-effect button widget
   Admin section/
     admin_dashboard.dart     # Admin shell/nav
@@ -76,13 +80,17 @@ Firebase config lives in `firebase.json` / `.firebaserc` (project `mediwrist-f35
 - **Role gating**: admin vs. patient is decided once per sign-in in `_RoleGate` (`main.dart`) by checking `/admins/{uid}` in RTDB — don't duplicate this check elsewhere; extend it there if routing logic changes.
 - **Use-case references**: some validation/business logic is annotated with `UC n.0` comments (e.g. `system_audit.dart`, `users_links.dart`) tying code to a formal use-case spec (FYP documentation) — preserve these comments when editing that logic, and add them for new use-case-driven validation.
 - **Fall alerting has two independent paths**: the Flutter background service (app installed, backgrounded/killed-but-serviced) and the Cloud Function `notifyOnFallDetected` (server-side, fires regardless of app/device state). Changes to alert behavior usually need to be considered on both sides.
+- **Light and dark are structurally different, on purpose.** Light builds depth from translucency and blur over an ambient gradient; dark uses opaque elevation steps (`glassSurface` → `raisedSurface`) on a near-neutral base, with the hue carried by the accent alone. Don't "unify" them by inverting light's treatment — a white veil over a dark ground flattens the hierarchy and is what made dark look generic before. Gate decoration on `palette.usesBlur` / `palette.usesAmbientGlow`, and use `palette.buttonShadow()` rather than a hand-rolled colored glow.
+- **Theming (patient side)**: never hardcode a color in a patient screen — read it off the `AppPalette` from `AppThemeScope.of(context)`. Hue and brightness are independent axes (`themeMode` + `brightnessMode` in `patients/{uid}/settings`), and every hue must work in both. Two traps the palette exists to prevent: shadows must use `palette.shadow()` (tinting one with `foreground` paints a white halo in dark mode), and tinted icon fills must use `palette.iconWash(accent)` rather than a literal pastel. Semantic status colors (danger/safe/warning) stay recognisable across every theme so alert meaning never shifts with the brand color. `AppColors` is the *admin* section's palette and is deliberately not theme-aware.
+- **Patient navigation**: five flat tabs, no nested stacks. The shared header in `home_screen.dart` names the current tab from `_pageTitles`/`_pageSubtitles` (indexed by tab), so tab bodies must *not* repeat their own page heading. Nav labels stay visible for every tab — don't reintroduce selected-only labels. `attentionIndexes` on `FloatingNavBar` surfaces an alert from any tab; it's currently wired to `_vitals.isDanger` only, not to unresolved entries in `alertsStream`.
+- **Contrast**: `test/theme_contrast_test.dart` asserts WCAG AA (4.5:1 body, 3:1 large/graphical) for every hue in both modes against the surface text is actually painted on. Adding a hue or retuning a text tone means running it — several tones already had to be darkened to pass.
 - **Audit log**: prefer writing through `audit_service.dart` client-side, or `admin.database()` + `ServerValue.TIMESTAMP` server-side (as in `functions/index.js`), so entries stay consistent.
 - Comments in this codebase generally explain *why*, not *what* — match that style; don't add narration comments.
 - No CI config currently in the repo — verify changes locally via `flutter analyze` / `flutter test` before considering a change done.
 
 ## Known issues / rough edges
 
-- `test/widget_test.dart` is still the Flutter starter test — real test coverage for services/screens doesn't exist yet.
+- `test/widget_test.dart` is still the Flutter starter test (counter smoke test) and fails — it predates the real app and was never updated. `test/theme_contrast_test.dart` is the only meaningful coverage; services and screens still have none.
 - `crash_log.txt` and `flutter_01.png` at repo root look like stray debug artifacts, not intentional project files — confirm with the user before deleting.
 - Working tree may carry uncommitted in-progress changes; check `git status` / `git diff` rather than assuming the last commit reflects current state.
 

@@ -75,6 +75,26 @@ class AppText {
     ),
   );
 
+  /// The same type scale as [theme], recolored for a given appearance.
+  /// Used for the app-wide MaterialApp textTheme so that any Text widget
+  /// which *doesn't* set its own color still lands on a readable tone in
+  /// dark mode, instead of inheriting the light theme's near-black.
+  static TextTheme themeFor({
+    required Color foreground,
+    required Color slate,
+    required Color slateLight,
+  }) {
+    final base = theme;
+    return base.copyWith(
+      headlineLarge: base.headlineLarge!.copyWith(color: foreground),
+      headlineMedium: base.headlineMedium!.copyWith(color: foreground),
+      titleLarge: base.titleLarge!.copyWith(color: foreground),
+      bodyLarge: base.bodyLarge!.copyWith(color: foreground),
+      bodyMedium: base.bodyMedium!.copyWith(color: slate),
+      labelSmall: base.labelSmall!.copyWith(color: slateLight),
+    );
+  }
+
   /// Big live numbers (heart rate, SpO2, etc.) — Sora with tabular
   /// figures so digits don't shift width as values update in real time.
   static TextStyle vitalNumber({Color color = AppColors.midnight, double size = 36}) {

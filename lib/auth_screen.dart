@@ -1,10 +1,13 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'audit_service.dart';
 import 'app_theme.dart';
 import 'lantern_button.dart';
+import 'theme_palette.dart';
+import 'glass_card.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -110,7 +113,7 @@ class _AuthScreenState extends State<AuthScreen> {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Password reset link sent to $email'), backgroundColor: AppColors.violet),
+          SnackBar(content: Text('Password reset link sent to $email'), backgroundColor: _palette.primary),
         );
       }
     } catch (e) {
@@ -122,72 +125,72 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  /// The sign-in screen runs before any account (and therefore any saved
+  /// appearance preference) is available, so it follows the device's own
+  /// light/dark setting on the app's default hue. Reading brightness off
+  /// MediaQuery means it also re-renders live if the device flips mode.
+  AppPalette get _palette => AppPalettes.resolve(
+        AppPalettes.defaultHueId,
+        isDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+      );
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          // Same fresh ambient background as the rest of the app —
-          // this is the very first screen someone sees, so it should
-          // set the tone immediately.
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFF7F5FF), Color(0xFFEDEAFF), Color(0xFFDDD7FF)],
-                stops: [0.0, 0.45, 1.0],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-            ),
-          ),
-          Positioned(
-            top: -100,
-            left: -80,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
-              child: Container(
-                width: 280,
-                height: 280,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.violet.withValues(alpha: 0.18)),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -120,
-            right: -80,
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 100, sigmaY: 100),
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF4FD1C5).withValues(alpha: 0.12)),
-              ),
-            ),
-          ),
+    final palette = _palette;
 
-          Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              child: Container(
-                width: 400,
-                margin: const EdgeInsets.symmetric(horizontal: 20),
-                padding: const EdgeInsets.all(32.0),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.midnight.withValues(alpha: 0.10),
-                      blurRadius: 40,
-                      offset: const Offset(0, 16),
-                    ),
-                  ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: palette.isDark
+          ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
+          : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // Same fresh ambient background as the rest of the app —
+            // this is the very first screen someone sees, so it should
+            // set the tone immediately.
+            Container(decoration: BoxDecoration(gradient: palette.backgroundGradient)),
+            // Light mode only — see usesAmbientGlow in theme_palette.dart.
+            if (palette.usesAmbientGlow) ...[
+              Positioned(
+                top: -100,
+                left: -80,
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
+                  child: Container(
+                    width: 280,
+                    height: 280,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: palette.blobPrimary),
+                  ),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              ),
+              Positioned(
+                bottom: -120,
+                right: -80,
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 100, sigmaY: 100),
+                  child: Container(
+                    width: 300,
+                    height: 300,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: palette.blobSecondary),
+                  ),
+                ),
+              ),
+            ],
+
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Container(
+                  width: 400,
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                  child: GlassCard(
+                    palette: palette,
+                    padding: const EdgeInsets.all(32.0),
+                    borderRadius: BorderRadius.circular(28),
+                    blur: 20,
+                    // Denser than a plain content card: form fields need to
+                    // stay legible over whatever the ambient blobs do behind.
+                    tint: palette.isDark ? palette.glassSurface : Colors.white.withValues(alpha: 0.85),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -196,40 +199,36 @@ class _AuthScreenState extends State<AuthScreen> {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [AppColors.violet, Color(0xFF6D28D9)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            gradient: palette.primaryGradient,
                             borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(color: AppColors.violet.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10)),
-                            ],
+                            boxShadow: palette.buttonShadow(palette.primary),
                           ),
                           child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 32),
                         ),
                         const SizedBox(height: 24),
-                        Text('MediWrist', style: AppText.theme.headlineMedium),
+                        Text('MediWrist', style: AppText.theme.headlineMedium!.copyWith(color: palette.foreground)),
                         const SizedBox(height: 4),
                         Text(
                           _isLogin ? 'Sign in to monitor your patient\'s vitals' : 'Create a caregiver account to get started',
                           textAlign: TextAlign.center,
-                          style: AppText.theme.bodyMedium,
+                          style: AppText.theme.bodyMedium!.copyWith(color: palette.slate),
                         ),
                         const SizedBox(height: 32),
 
-                        _fieldLabel('Email Address'),
+                        _fieldLabel(palette, 'Email Address'),
                         const SizedBox(height: 8),
                         _modernField(
+                          palette: palette,
                           controller: _emailController,
                           hint: 'your.email@example.com',
                           icon: Icons.mail_outline_rounded,
                         ),
                         const SizedBox(height: 18),
 
-                        _fieldLabel('Password'),
+                        _fieldLabel(palette, 'Password'),
                         const SizedBox(height: 8),
                         _modernField(
+                          palette: palette,
                           controller: _passwordController,
                           hint: 'Enter your password',
                           icon: Icons.lock_outline_rounded,
@@ -242,7 +241,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               padding: const EdgeInsets.only(right: 12),
                               child: Icon(
                                 _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                                color: AppColors.slate,
+                                color: palette.slate,
                                 size: 20,
                               ),
                             ),
@@ -254,7 +253,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               'At least 8 characters, with a letter and a number',
-                              style: TextStyle(color: AppColors.slate, fontSize: 11.5),
+                              style: TextStyle(color: palette.slate, fontSize: 11.5),
                             ),
                           ),
                         ],
@@ -265,7 +264,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             child: TextButton(
                               onPressed: _forgotPassword,
                               style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
-                              child: Text('Forgot Password?', style: TextStyle(color: AppColors.violet, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                              child: Text('Forgot Password?', style: TextStyle(color: palette.primary, fontSize: 12.5, fontWeight: FontWeight.w600)),
                             ),
                           ),
                         ] else
@@ -279,14 +278,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
-                              gradient: const LinearGradient(
-                                colors: [AppColors.violet, Color(0xFF6D28D9)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
-                              boxShadow: [
-                                BoxShadow(color: AppColors.violet.withValues(alpha: 0.35), blurRadius: 20, offset: const Offset(0, 10)),
-                              ],
+                              gradient: palette.primaryGradient,
+                              boxShadow: palette.buttonShadow(palette.primary),
                             ),
                             child: LanternButton(
                               borderRadius: BorderRadius.circular(16),
@@ -294,14 +287,14 @@ class _AuthScreenState extends State<AuthScreen> {
                               child: Center(
                                 child: _submitting
                                     ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
                                     : Text(
-                                  _isLogin ? 'Sign In' : 'Register Account',
-                                  style: GoogleFonts.sora(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white),
-                                ),
+                                        _isLogin ? 'Sign In' : 'Register Account',
+                                        style: GoogleFonts.sora(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white),
+                                      ),
                               ),
                             ),
                           ),
@@ -312,7 +305,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           onPressed: () => setState(() => _isLogin = !_isLogin),
                           child: Text(
                             _isLogin ? "Don't have an account? Register" : "Already have an account? Sign In",
-                            style: TextStyle(color: AppColors.violet, fontSize: 13, fontWeight: FontWeight.w600),
+                            style: TextStyle(color: palette.primary, fontSize: 13, fontWeight: FontWeight.w600),
                           ),
                         ),
                       ],
@@ -321,20 +314,21 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _fieldLabel(String text) {
+  Widget _fieldLabel(AppPalette palette, String text) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.midnight, fontSize: 13.5)),
+      child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: palette.foreground, fontSize: 13.5)),
     );
   }
 
   Widget _modernField({
+    required AppPalette palette,
     required TextEditingController controller,
     required String hint,
     required IconData icon,
@@ -344,25 +338,25 @@ class _AuthScreenState extends State<AuthScreen> {
     return TextField(
       controller: controller,
       obscureText: obscure,
-      style: TextStyle(color: AppColors.midnight, fontSize: 14.5),
+      style: TextStyle(color: palette.foreground, fontSize: 14.5),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: AppColors.slateLight.withValues(alpha: 0.7)),
+        hintStyle: TextStyle(color: palette.slateLight.withValues(alpha: 0.8)),
         prefixIcon: Padding(
           padding: const EdgeInsets.all(12),
           child: Container(
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(color: AppColors.violetSoft, borderRadius: BorderRadius.circular(8)),
-            child: Icon(icon, color: AppColors.violet, size: 16),
+            decoration: BoxDecoration(color: palette.primarySoft, borderRadius: BorderRadius.circular(8)),
+            child: Icon(icon, color: palette.primary, size: 16),
           ),
         ),
         suffixIcon: suffixIcon,
         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.7),
+        fillColor: palette.isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.7),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.8))),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.violet, width: 1.5)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.glassBorder)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primary, width: 1.5)),
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
       ),
     );

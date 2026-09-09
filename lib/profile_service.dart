@@ -43,12 +43,23 @@ class ProfileData {
 
 /// Appearance + privacy preferences, synced so they persist across devices.
 class SettingsData {
-  String themeMode; // 'light' | 'dark' | 'system'
+  /// One of the patient-side color theme ids: 'violet' | 'haiti' | 'sky' |
+  /// 'ruby' (see AppPalettes in theme_palette.dart). Any other/legacy value
+  /// (e.g. old 'ocean'/'midnight'/'light'/'dark'/'system') falls back to
+  /// 'violet' via AppPalettes.resolve, so no migration is needed.
+  String themeMode;
+
+  /// Light/dark appearance, independent of [themeMode]: 'system' | 'light'
+  /// | 'dark'. Absent for accounts created before dark mode existed, which
+  /// AppBrightnessMode.fromId reads as 'system'.
+  String brightnessMode;
+
   bool shareDataWithAdmin;
   bool requireLoginOnOpen;
 
   SettingsData({
-    this.themeMode = 'system',
+    this.themeMode = 'violet',
+    this.brightnessMode = 'system',
     this.shareDataWithAdmin = true,
     this.requireLoginOnOpen = false,
   });
@@ -56,15 +67,34 @@ class SettingsData {
   factory SettingsData.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return SettingsData();
     return SettingsData(
-      themeMode: map['themeMode'] ?? 'system',
+      themeMode: map['themeMode'] ?? 'violet',
+      brightnessMode: map['brightnessMode'] ?? 'system',
       shareDataWithAdmin: map['shareDataWithAdmin'] ?? true,
       requireLoginOnOpen: map['requireLoginOnOpen'] ?? false,
+    );
+  }
+
+  /// Returns a copy with the given fields replaced — lets the Profile
+  /// screen change one setting without restating the other three, which
+  /// previously made it easy to silently reset a value by omission.
+  SettingsData copyWith({
+    String? themeMode,
+    String? brightnessMode,
+    bool? shareDataWithAdmin,
+    bool? requireLoginOnOpen,
+  }) {
+    return SettingsData(
+      themeMode: themeMode ?? this.themeMode,
+      brightnessMode: brightnessMode ?? this.brightnessMode,
+      shareDataWithAdmin: shareDataWithAdmin ?? this.shareDataWithAdmin,
+      requireLoginOnOpen: requireLoginOnOpen ?? this.requireLoginOnOpen,
     );
   }
 
   Map<String, dynamic> toMap() {
     return {
       'themeMode': themeMode,
+      'brightnessMode': brightnessMode,
       'shareDataWithAdmin': shareDataWithAdmin,
       'requireLoginOnOpen': requireLoginOnOpen,
     };

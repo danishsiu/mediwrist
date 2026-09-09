@@ -8,6 +8,8 @@ import 'auth_screen.dart';
 import 'home_screen.dart';
 import 'notification_service.dart';
 import 'app_theme.dart';
+import 'theme_controller.dart';
+import 'theme_palette.dart';
 import 'Admin section/admin_dashboard.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -24,42 +26,107 @@ void main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MediWrist',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        primarySwatch: Colors.deepPurple,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.violet,
-          primary: AppColors.violet,
-        ),
-        // Inter as the app-wide default — every existing Text widget
-        // that doesn't explicitly set its own fontFamily inherits this
-        // automatically, so this one line lifts typography across the
-        // whole app without touching every screen individually.
-        fontFamily: GoogleFonts.inter().fontFamily,
-        textTheme: AppText.theme,
-        scaffoldBackgroundColor: Colors.white,
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
+  /// The theme lives above MaterialApp rather than inside HomeScreen so
+  /// that Flutter's own Material defaults — switch tracks, dialog and
+  /// menu surfaces, text selection handles, the ripple color — resolve
+  /// against the *selected* appearance. Held here, they can't disagree
+  /// with the palette the screens paint themselves with.
+  final ThemeController _themeController = ThemeController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _themeController.setPlatformBrightness(
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _themeController.dispose();
+    super.dispose();
+  }
+
+  /// Keeps the "System" appearance option honest — without this, flipping
+  /// the device to dark mode would only take effect on the next cold start.
+  @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    _themeController.setPlatformBrightness(
+      WidgetsBinding.instance.platformDispatcher.platformBrightness,
+    );
+  }
+
+  ThemeData _buildTheme(AppPalette palette) {
+    final brightness = palette.isDark ? Brightness.dark : Brightness.light;
+    return ThemeData(
+      brightness: brightness,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: palette.primary,
+        brightness: brightness,
+      ).copyWith(
+        primary: palette.primary,
+        surface: palette.bgMid,
+        error: AppColors.danger,
       ),
-      // StreamBuilder listens live to Firebase auth state. If a user logs
-      // in, it switches screens instantly. The actual Admin-vs-Patient
-      // routing decision happens inside _RoleGate below, once per signed-in
-      // user — doing it here (rather than inside AuthScreen) avoids a race
-      // condition where AuthScreen gets unmounted the instant this
-      // StreamBuilder reacts to the new auth state, before any post-login
-      // logic in AuthScreen could finish running.
-      home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            return _RoleGate(user: snapshot.data!);
-          }
-          return const AuthScreen(); // Logged out? Show Login page.
+      // Inter as the app-wide default — every existing Text widget
+      // that doesn't explicitly set its own fontFamily inherits this
+      // automatically, so this one line lifts typography across the
+      // whole app without touching every screen individually.
+      fontFamily: GoogleFonts.inter().fontFamily,
+      textTheme: AppText.themeFor(
+        foreground: palette.foreground,
+        slate: palette.slate,
+        slateLight: palette.slateLight,
+      ),
+      scaffoldBackgroundColor: palette.bgMid,
+      // Patient screens paint their own frosted surfaces over an ambient
+      // gradient, so the stock opaque card/divider fills would only ever
+      // show through as seams.
+      dividerColor: palette.primaryMist,
+      splashFactory: InkSparkle.splashFactory,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppThemeScope(
+      controller: _themeController,
+      child: ListenableBuilder(
+        listenable: _themeController,
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'MediWrist',
+            debugShowCheckedModeBanner: false,
+            theme: _buildTheme(_themeController.palette),
+            // StreamBuilder listens live to Firebase auth state. If a user
+            // logs in, it switches screens instantly. The actual
+            // Admin-vs-Patient routing decision happens inside _RoleGate
+            // below, once per signed-in user — doing it here (rather than
+            // inside AuthScreen) avoids a race condition where AuthScreen
+            // gets unmounted the instant this StreamBuilder reacts to the
+            // new auth state, before any post-login logic in AuthScreen
+            // could finish running.
+            home: StreamBuilder<User?>(
+              stream: FirebaseAuth.instance.authStateChanges(),
+              builder: (context, snapshot) {
+                if (snapshot.hasData) {
+                  return _RoleGate(user: snapshot.data!);
+                }
+                return const AuthScreen(); // Logged out? Show Login page.
+              },
+            ),
+          );
         },
       ),
     );

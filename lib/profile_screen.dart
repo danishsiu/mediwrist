@@ -3,7 +3,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'profile_service.dart';
 import 'background_service.dart';
-import 'app_theme.dart';
+import 'theme_controller.dart';
+import 'theme_palette.dart';
+import 'glass_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -147,91 +149,128 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showSnack(String message, {bool isError = false}) {
     if (!mounted) return;
+    final palette = AppThemeScope.of(context).palette;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.redAccent : AppColors.violet,
+        backgroundColor: isError ? Colors.redAccent : palette.primary,
       ),
     );
   }
 
+  /// Shared field styling for dialog text inputs — mirrors _infoField's
+  /// palette wiring so dialog content stays as legible as the rest of the
+  /// glass-styled UI.
+  InputDecoration _dialogFieldDecoration(AppPalette palette, String label) {
+    return InputDecoration(
+      labelText: label,
+      labelStyle: TextStyle(color: palette.slate),
+      floatingLabelStyle: TextStyle(color: palette.primary),
+      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.primaryMist)),
+      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.primary, width: 1.5)),
+    );
+  }
+
   Future<void> _showChangePasswordDialog() async {
+    final palette = AppThemeScope.of(context).palette;
     final currentController = TextEditingController();
     final newController = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Change Password', style: TextStyle(color: AppColors.midnight)),
-        content: Form(
+      builder: (ctx) => GlassDialog(
+        palette: palette,
+        child: Form(
           key: formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text('Change Password', style: TextStyle(color: palette.foreground, fontSize: 18, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 18),
               TextFormField(
                 controller: currentController,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'Current password'),
+                style: TextStyle(color: palette.foreground),
+                decoration: _dialogFieldDecoration(palette, 'Current password'),
                 validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
               ),
               TextFormField(
                 controller: newController,
                 obscureText: true,
-                decoration: const InputDecoration(labelText: 'New password'),
+                style: TextStyle(color: palette.foreground),
+                decoration: _dialogFieldDecoration(palette, 'New password'),
                 validator: (v) =>
                 (v == null || v.length < 6) ? 'Minimum 6 characters' : null,
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text('Cancel', style: TextStyle(color: palette.slate)),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: palette.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    onPressed: () async {
+                      if (!formKey.currentState!.validate()) return;
+                      try {
+                        await _service.changePassword(
+                          currentPassword: currentController.text,
+                          newPassword: newController.text,
+                        );
+                        if (!ctx.mounted) return;
+                        Navigator.pop(ctx);
+                        _showSnack('Password changed successfully');
+                      } catch (e) {
+                        _showSnack('Failed: $e', isError: true);
+                      }
+                    },
+                    child: const Text('Update', style: TextStyle(color: Colors.white)),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              try {
-                await _service.changePassword(
-                  currentPassword: currentController.text,
-                  newPassword: newController.text,
-                );
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                _showSnack('Password changed successfully');
-              } catch (e) {
-                _showSnack('Failed: $e', isError: true);
-              }
-            },
-            child: const Text('Update', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
     );
   }
 
   Future<void> _confirmLogout() async {
+    final palette = AppThemeScope.of(context).palette;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Log out?', style: TextStyle(color: AppColors.midnight)),
-        content: const Text('You will need to sign in again to view your vitals.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Log out', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+      builder: (ctx) => GlassDialog(
+        palette: palette,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Log out?', style: TextStyle(color: palette.foreground, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Text('You will need to sign in again to view your vitals.', style: TextStyle(color: palette.slate)),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text('Cancel', style: TextStyle(color: palette.slate)),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: palette.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Log out', style: TextStyle(color: Colors.white)),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
     // No manual navigation needed — MyApp's StreamBuilder on
@@ -244,36 +283,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _confirmDeleteAccount() async {
     final currentController = TextEditingController();
+    final palette = AppThemeScope.of(context).palette;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text('Delete account', style: TextStyle(color: AppColors.midnight)),
-        content: Column(
+      builder: (ctx) => GlassDialog(
+        palette: palette,
+        child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text('Delete account', style: TextStyle(color: palette.foreground, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 12),
+            Text(
               'This permanently deletes your account and all vitals history. This cannot be undone.',
+              style: TextStyle(color: palette.slate),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: currentController,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Confirm password'),
+              style: TextStyle(color: palette.foreground),
+              decoration: _dialogFieldDecoration(palette, 'Confirm password'),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text('Cancel', style: TextStyle(color: palette.slate)),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Delete', style: TextStyle(color: Colors.white)),
+                ),
+              ],
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
     );
     if (confirmed == true) {
@@ -289,8 +338,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeController = AppThemeScope.of(context);
+    final palette = themeController.palette;
+
     if (_loading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.violet));
+      return Center(child: CircularProgressIndicator(color: palette.primary));
     }
 
     if (_loadError != null) {
@@ -303,14 +355,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
               const SizedBox(height: 16),
               Text('Could not load your profile',
-                  style: TextStyle(color: AppColors.midnight, fontWeight: FontWeight.bold, fontSize: 16)),
+                  style: TextStyle(color: palette.foreground, fontWeight: FontWeight.bold, fontSize: 16)),
               const SizedBox(height: 8),
               Text(_loadError!,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.slate, fontSize: 12)),
+                  style: TextStyle(color: palette.slate, fontSize: 12)),
               const SizedBox(height: 20),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                style: ElevatedButton.styleFrom(backgroundColor: palette.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                 onPressed: () {
                   setState(() => _loading = true);
                   _loadData();
@@ -328,36 +380,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
         : (_service.email?.substring(0, 1).toUpperCase() ?? '?');
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
+      // Matches the other tabs; the page title now lives in the shared
+      // header rather than being repeated at the top of each scroll body.
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text('Profile', style: AppText.theme.headlineMedium),
-          const SizedBox(height: 20),
-
           // Identity card — horizontal layout: avatar, then name/email.
-          Container(
-            width: double.infinity,
+          GlassCard(
+            palette: palette,
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: AppColors.midnight.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))],
-            ),
+            borderRadius: BorderRadius.circular(20),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(colors: [AppColors.violet, Color(0xFF6D28D9)]),
+                    gradient: palette.primaryGradient,
                   ),
                   child: CircleAvatar(
                     radius: 28,
-                    backgroundColor: Colors.white,
+                    // Punches back to the page's own background so the ring
+                    // above reads as a gradient outline, not a white disc
+                    // floating on a dark card.
+                    backgroundColor: palette.isDark ? palette.bgMid : Colors.white,
                     child: Text(
                       initials,
-                      style: GoogleFonts.sora(fontSize: 20, color: AppColors.violet, fontWeight: FontWeight.w700),
+                      style: GoogleFonts.sora(fontSize: 20, color: palette.primary, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -370,14 +420,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _nameController.text.isEmpty ? 'Unnamed Patient' : _nameController.text,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.midnight),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: palette.foreground),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _service.email ?? '',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: AppColors.slate, fontSize: 12.5),
+                        style: TextStyle(color: palette.slate, fontSize: 12.5),
                       ),
                     ],
                   ),
@@ -387,22 +437,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           const SizedBox(height: 24),
 
+          _sectionLabel(palette, 'Appearance'),
+          const SizedBox(height: 10),
+          _brightnessSelector(palette, themeController),
+          const SizedBox(height: 12),
+          _themeSwatchGrid(palette, themeController),
+          const SizedBox(height: 20),
+
           _sectionLabel(
+            palette,
             'Patient Information',
             trailing: IconButton(
-              icon: Icon(_editingInfo ? Icons.close : Icons.edit_outlined, color: AppColors.violet, size: 20),
+              icon: Icon(_editingInfo ? Icons.close : Icons.edit_outlined, color: palette.primary, size: 20),
               onPressed: () => setState(() => _editingInfo = !_editingInfo),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
           ),
           const SizedBox(height: 10),
-          _groupedCard([
-            _infoField('Patient Name', _nameController, enabled: _editingInfo),
-            _infoField('Patient Age', _ageController, enabled: _editingInfo, keyboardType: TextInputType.number),
-            _infoField('Patient Contact Number (used for auto-call)', _contactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
-            _infoField('Secondary Contact Name', _emergencyNameController, enabled: _editingInfo),
-            _infoField('Secondary Contact Number', _emergencyContactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
+          _groupedCard(palette, [
+            _infoField(palette, 'Patient Name', _nameController, enabled: _editingInfo),
+            _infoField(palette, 'Patient Age', _ageController, enabled: _editingInfo, keyboardType: TextInputType.number),
+            _infoField(palette, 'Patient Contact Number (used for auto-call)', _contactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
+            _infoField(palette, 'Secondary Contact Name', _emergencyNameController, enabled: _editingInfo),
+            _infoField(palette, 'Secondary Contact Number', _emergencyContactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
             if (_editingInfo)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -412,8 +470,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(colors: [AppColors.violet, Color(0xFF6D28D9)]),
-                      boxShadow: [BoxShadow(color: AppColors.violet.withValues(alpha: 0.3), blurRadius: 16, offset: const Offset(0, 8))],
+                      gradient: palette.primaryGradient,
+                      boxShadow: palette.buttonShadow(palette.primary),
                     ),
                     child: Material(
                       color: Colors.transparent,
@@ -433,55 +491,191 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ]),
           const SizedBox(height: 20),
 
-          _sectionLabel('Privacy'),
+          _sectionLabel(palette, 'Privacy'),
           const SizedBox(height: 10),
-          _groupedCard([
+          _groupedCard(palette, [
             _switchRow(
+              palette,
               icon: Icons.visibility_outlined,
               label: 'Share vitals with admin',
               value: _settings.shareDataWithAdmin,
-              onChanged: (v) => _updateSettings(
-                SettingsData(
-                  themeMode: _settings.themeMode,
-                  shareDataWithAdmin: v,
-                  requireLoginOnOpen: _settings.requireLoginOnOpen,
-                ),
-              ),
+              onChanged: (v) => _updateSettings(_settings.copyWith(shareDataWithAdmin: v)),
             ),
-            _divider(),
+            _divider(palette),
             _switchRow(
+              palette,
               icon: Icons.lock_clock_outlined,
               label: 'Require login on app open',
               value: _settings.requireLoginOnOpen,
-              onChanged: (v) => _updateSettings(
-                SettingsData(
-                  themeMode: _settings.themeMode,
-                  shareDataWithAdmin: _settings.shareDataWithAdmin,
-                  requireLoginOnOpen: v,
-                ),
-              ),
+              onChanged: (v) => _updateSettings(_settings.copyWith(requireLoginOnOpen: v)),
             ),
           ]),
           const SizedBox(height: 20),
 
-          _sectionLabel('Account'),
+          _sectionLabel(palette, 'Account'),
           const SizedBox(height: 10),
-          _groupedCard([
-            _navRow(Icons.lock_outline_rounded, 'Change Password', AppColors.violet, _showChangePasswordDialog),
-            _divider(),
-            _navRow(Icons.logout_rounded, 'Log out', AppColors.violet, _confirmLogout),
-            _divider(),
-            _navRow(Icons.delete_outline_rounded, 'Delete Account', Colors.redAccent, _confirmDeleteAccount),
+          _groupedCard(palette, [
+            _navRow(palette, Icons.lock_outline_rounded, 'Change Password', palette.primary, _showChangePasswordDialog),
+            _divider(palette),
+            _navRow(palette, Icons.logout_rounded, 'Log out', palette.primary, _confirmLogout),
+            _divider(palette),
+            _navRow(palette, Icons.delete_outline_rounded, 'Delete Account', Colors.redAccent, _confirmDeleteAccount),
           ]),
         ],
       ),
     );
   }
 
+  /// Called when the user taps a theme swatch — applies it immediately
+  /// across the whole app (via [ThemeController.setTheme]) and persists
+  /// the choice through the existing settings sync path.
+  void _selectTheme(ThemeController themeController, String id) {
+    themeController.setTheme(id);
+    _updateSettings(_settings.copyWith(themeMode: id));
+  }
+
+  void _selectBrightness(ThemeController themeController, AppBrightnessMode mode) {
+    themeController.setBrightnessMode(mode);
+    _updateSettings(_settings.copyWith(brightnessMode: mode.id));
+  }
+
+  /// Light / Dark / System selector. Brightness is a separate axis from
+  /// the color theme below, so switching to Dark keeps whichever hue the
+  /// patient already chose.
+  Widget _brightnessSelector(AppPalette palette, ThemeController themeController) {
+    final selected = themeController.brightnessMode;
+
+    return GlassCard(
+      palette: palette,
+      padding: const EdgeInsets.all(5),
+      borderRadius: BorderRadius.circular(18),
+      blur: 12,
+      child: SizedBox(
+        height: 62,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            const modes = AppBrightnessMode.values;
+            final slotWidth = constraints.maxWidth / modes.length;
+            return Stack(
+              alignment: Alignment.center,
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  left: slotWidth * modes.indexOf(selected),
+                  width: slotWidth,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: palette.primaryGradient,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: palette.buttonShadow(palette.primary),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: modes.map((mode) {
+                    final isSelected = mode == selected;
+                    return Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => _selectBrightness(themeController, mode),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              mode.icon,
+                              size: 19,
+                              color: isSelected ? Colors.white : palette.slate,
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              mode.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: isSelected ? Colors.white : palette.foreground,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// 2-column grid of selectable theme swatches shown in the Appearance
+  /// section — each is a small gradient preview + label, with the active
+  /// one highlighted. Previews resolve at the current brightness, so a
+  /// swatch shows the theme as it will actually look once applied.
+  Widget _themeSwatchGrid(AppPalette palette, ThemeController themeController) {
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 2.4,
+      children: AppPalettes.allFor(isDark: palette.isDark).map((p) {
+        final isSelected = themeController.themeId == p.id;
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _selectTheme(themeController, p.id),
+          child: GlassCard(
+            palette: palette,
+            padding: const EdgeInsets.all(12),
+            borderRadius: BorderRadius.circular(16),
+            blur: 10,
+            borderColor: isSelected ? p.primary : palette.glassBorder,
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: p.primaryGradient,
+                    border: isSelected ? Border.all(color: palette.foreground.withValues(alpha: 0.5), width: 2) : null,
+                  ),
+                  child: isSelected
+                      ? const Icon(Icons.check_rounded, color: Colors.white, size: 16)
+                      : null,
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    p.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isSelected ? p.primary : palette.foreground,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
   /// Small gray caption sitting above a grouped card — matches the
   /// reference's "ACCOUNT" / "PREFERENCES" style section labels,
   /// instead of the old bold title living inside the card itself.
-  Widget _sectionLabel(String text, {Widget? trailing}) {
+  Widget _sectionLabel(AppPalette palette, String text, {Widget? trailing}) {
     return Row(
       children: [
         Flexible(
@@ -489,7 +683,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.slate, fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(color: palette.slate, fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ),
         if (trailing != null) ...[const Spacer(), trailing],
@@ -497,26 +691,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Plain white rounded card holding a set of rows — no header inside,
-  /// since the section label now lives above it.
-  Widget _groupedCard(List<Widget> children) {
-    return Container(
-      width: double.infinity,
+  /// Frosted-glass card holding a set of rows — no header inside, since
+  /// the section label now lives above it.
+  Widget _groupedCard(AppPalette palette, List<Widget> children) {
+    return GlassCard(
+      palette: palette,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: AppColors.midnight.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))],
-      ),
+      borderRadius: BorderRadius.circular(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
   }
 
-  Widget _divider() => Divider(height: 1, color: AppColors.violetMist.withValues(alpha: 0.6));
+  Widget _divider(AppPalette palette) => Divider(height: 1, color: palette.primaryMist.withValues(alpha: 0.6));
 
   /// Navigation-style row: icon circle, label, trailing chevron — the
   /// reference's core repeated pattern for tappable settings rows.
-  Widget _navRow(IconData icon, String label, Color color, VoidCallback onTap) {
+  Widget _navRow(AppPalette palette, IconData icon, String label, Color color, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -536,11 +726,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: color == Colors.redAccent ? Colors.redAccent : AppColors.midnight, fontWeight: FontWeight.w600, fontSize: 14),
+                style: TextStyle(color: color == Colors.redAccent ? Colors.redAccent : palette.foreground, fontWeight: FontWeight.w600, fontSize: 14),
               ),
             ),
             const Spacer(),
-            Icon(Icons.arrow_forward_ios_rounded, color: AppColors.slateLight, size: 14),
+            Icon(Icons.arrow_forward_ios_rounded, color: palette.slateLight, size: 14),
           ],
         ),
       ),
@@ -549,7 +739,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Same row shape as _navRow, but with a Switch instead of a chevron
   /// — used for the two boolean Privacy settings.
-  Widget _switchRow({
+  Widget _switchRow(
+    AppPalette palette, {
     required IconData icon,
     required String label,
     required bool value,
@@ -563,8 +754,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             width: 34,
             height: 34,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: AppColors.violetSoft, shape: BoxShape.circle),
-            child: Icon(icon, color: AppColors.violet, size: 17),
+            decoration: BoxDecoration(color: palette.primarySoft, shape: BoxShape.circle),
+            child: Icon(icon, color: palette.primary, size: 17),
           ),
           const SizedBox(width: 14),
           Flexible(
@@ -572,17 +763,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: AppColors.midnight, fontWeight: FontWeight.w600, fontSize: 13.5),
+              style: TextStyle(color: palette.foreground, fontWeight: FontWeight.w600, fontSize: 13.5),
             ),
           ),
           const Spacer(),
-          Switch(value: value, onChanged: onChanged, activeThumbColor: AppColors.violet),
+          Switch(value: value, onChanged: onChanged, activeThumbColor: palette.primary),
         ],
       ),
     );
   }
 
   Widget _infoField(
+      AppPalette palette,
       String label,
       TextEditingController controller, {
         required bool enabled,
@@ -594,16 +786,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         controller: controller,
         enabled: enabled,
         keyboardType: keyboardType,
-        style: TextStyle(color: AppColors.midnight, fontSize: 14),
+        style: TextStyle(color: palette.foreground, fontSize: 14),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(color: AppColors.slate, fontSize: 12.5),
+          labelStyle: TextStyle(color: palette.slate, fontSize: 12.5),
           filled: true,
-          fillColor: enabled ? const Color(0xFFFBFAFF) : const Color(0xFFF7F6FF),
+          fillColor: enabled ? palette.glassSurface : palette.glassSurface.withValues(alpha: palette.isDark ? 0.03 : 0.35),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.violetMist)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AppColors.violet, width: 1.5)),
-          disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: AppColors.violetMist)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primaryMist)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primary, width: 1.5)),
+          disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primaryMist)),
           isDense: true,
         ),
       ),
