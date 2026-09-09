@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'profile_service.dart';
 import 'background_service.dart';
+import 'app_theme.dart';
 import 'theme_controller.dart';
 import 'theme_palette.dart';
 import 'glass_card.dart';
@@ -153,7 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? Colors.redAccent : palette.primary,
+        backgroundColor: isError ? AppColors.danger : palette.primary,
       ),
     );
   }
@@ -315,7 +316,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: () => Navigator.pop(ctx, true),
                   child: const Text('Delete', style: TextStyle(color: Colors.white)),
                 ),
@@ -352,7 +353,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
+              const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 48),
               const SizedBox(height: 16),
               Text('Could not load your profile',
                   style: TextStyle(color: palette.foreground, fontWeight: FontWeight.bold, fontSize: 16)),
@@ -449,9 +450,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'Patient Information',
             trailing: IconButton(
               icon: Icon(_editingInfo ? Icons.close : Icons.edit_outlined, color: palette.primary, size: 20),
+              tooltip: _editingInfo ? 'Cancel editing' : 'Edit patient information',
               onPressed: () => setState(() => _editingInfo = !_editingInfo),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             ),
           ),
           const SizedBox(height: 10),
@@ -519,7 +521,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _divider(palette),
             _navRow(palette, Icons.logout_rounded, 'Log out', palette.primary, _confirmLogout),
             _divider(palette),
-            _navRow(palette, Icons.delete_outline_rounded, 'Delete Account', Colors.redAccent, _confirmDeleteAccount),
+            _navRow(palette, Icons.delete_outline_rounded, 'Delete Account', AppColors.danger, _confirmDeleteAccount),
           ]),
         ],
       ),
@@ -721,15 +723,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Icon(icon, color: color, size: 17),
             ),
             const SizedBox(width: 14),
-            Flexible(
+            Expanded(
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: color == Colors.redAccent ? Colors.redAccent : palette.foreground, fontWeight: FontWeight.w600, fontSize: 14),
+                style: TextStyle(color: color == AppColors.danger ? AppColors.danger : palette.foreground, fontWeight: FontWeight.w600, fontSize: 14),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             Icon(Icons.arrow_forward_ios_rounded, color: palette.slateLight, size: 14),
           ],
         ),
@@ -758,7 +760,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Icon(icon, color: palette.primary, size: 17),
           ),
           const SizedBox(width: 14),
-          Flexible(
+          Expanded(
             child: Text(
               label,
               maxLines: 2,
@@ -766,7 +768,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               style: TextStyle(color: palette.foreground, fontWeight: FontWeight.w600, fontSize: 13.5),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           Switch(value: value, onChanged: onChanged, activeThumbColor: palette.primary),
         ],
       ),

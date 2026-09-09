@@ -8,6 +8,7 @@ import 'app_theme.dart';
 import 'lantern_button.dart';
 import 'theme_palette.dart';
 import 'glass_card.dart';
+import 'mediwrist_logo.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -42,7 +43,7 @@ class _AuthScreenState extends State<AuthScreen> {
       final strengthError = _passwordStrengthError(password);
       if (strengthError != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(strengthError), backgroundColor: Colors.orange),
+          SnackBar(content: Text(strengthError), backgroundColor: AppColors.warning),
         );
         return;
       }
@@ -65,7 +66,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: const Text('Your email isn\'t verified yet. Check your inbox, or tap to resend.'),
-              backgroundColor: Colors.orange,
+              backgroundColor: AppColors.warning,
               action: SnackBarAction(
                 label: 'Resend',
                 onPressed: () => credential.user?.sendEmailVerification(),
@@ -87,13 +88,17 @@ class _AuthScreenState extends State<AuthScreen> {
           );
         }
       }
-      // Nothing else to do here — main.dart's StreamBuilder + _RoleGate
-      // automatically detects the new auth state and routes to either
-      // AdminDashboard or HomeScreen based on /admins/{uid}.
+      // Nothing else to do here — main.dart's StreamBuilder + _AuthGate
+      // automatically detect the new auth state. _AuthGate blocks access
+      // behind EmailVerificationScreen until the account is verified —
+      // Firebase signs a newly-created account in immediately, but that
+      // gate is what stops registering from dropping straight into the
+      // app, rather than this screen forcing a separate sign-out/sign-in
+      // round trip.
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -105,7 +110,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter your email above first, then tap "Forgot Password?"'), backgroundColor: Colors.orange),
+        const SnackBar(content: Text('Enter your email above first, then tap "Forgot Password?"'), backgroundColor: AppColors.warning),
       );
       return;
     }
@@ -119,7 +124,7 @@ class _AuthScreenState extends State<AuthScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send reset email: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Failed to send reset email: $e'), backgroundColor: AppColors.danger),
         );
       }
     }
@@ -194,17 +199,9 @@ class _AuthScreenState extends State<AuthScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Logo mark — soft gradient tile with a subtle
-                        // glow shadow, instead of a flat icon-in-a-box.
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            gradient: palette.primaryGradient,
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: palette.buttonShadow(palette.primary),
-                          ),
-                          child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 32),
-                        ),
+                        // Brand mark — fixed-violet wristband glyph, drawn
+                        // with CustomPaint (no asset/SVG dependency).
+                        const MediWristTile(size: 56),
                         const SizedBox(height: 24),
                         Text('MediWrist', style: AppText.theme.headlineMedium!.copyWith(color: palette.foreground)),
                         const SizedBox(height: 4),
@@ -234,15 +231,19 @@ class _AuthScreenState extends State<AuthScreen> {
                           icon: Icons.lock_outline_rounded,
                           obscure: _obscurePassword,
                           suffixIcon: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: () => setState(() => _obscurePassword = !_obscurePassword),
                             onLongPressStart: (_) => setState(() => _obscurePassword = false),
                             onLongPressEnd: (_) => setState(() => _obscurePassword = true),
-                            child: Padding(
-                              padding: const EdgeInsets.only(right: 12),
-                              child: Icon(
-                                _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                                color: palette.slate,
-                                size: 20,
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: Icon(
+                                  _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                                  color: palette.slate,
+                                  size: 20,
+                                ),
                               ),
                             ),
                           ),
@@ -351,7 +352,7 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
         suffixIcon: suffixIcon,
-        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+        suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
         filled: true,
         fillColor: palette.isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.7),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),

@@ -118,10 +118,16 @@ class _DeviceFleetState extends State<device_fleet> {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                hasBattery ? '🔋 ${patient.batteryPercent}%' : 'No battery data',
-                                style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 11),
-                              ),
+                              hasBattery
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.battery_full_rounded, color: AppColors.adminTextSecondary, size: 13),
+                                        const SizedBox(width: 3),
+                                        Text('${patient.batteryPercent}%', style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 11)),
+                                      ],
+                                    )
+                                  : Text('No battery data', style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 11)),
                             ],
                           ),
                           const SizedBox(width: 12),

@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'firebase_options.dart';
 import 'auth_screen.dart';
+import 'email_verification_screen.dart';
 import 'home_screen.dart';
 import 'notification_service.dart';
 import 'app_theme.dart';
@@ -121,7 +122,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
               stream: FirebaseAuth.instance.authStateChanges(),
               builder: (context, snapshot) {
                 if (snapshot.hasData) {
-                  return _RoleGate(user: snapshot.data!);
+                  return _AuthGate(user: snapshot.data!);
                 }
                 return const AuthScreen(); // Logged out? Show Login page.
               },
@@ -133,29 +134,85 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 }
 
+// Same database URL used everywhere else in the app.
+const _databaseUrl = 'https://mediwrist-f35e9-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+Future<bool> _checkIsAdmin(String uid) async {
+  final db = FirebaseDatabase.instanceFor(
+    app: Firebase.app(),
+    databaseURL: _databaseUrl,
+  ).ref();
+  final snapshot = await db.child('admins/$uid').get();
+  return snapshot.exists && snapshot.value == true;
+}
+
+/// Sits between sign-in and the real app: blocks access until the
+/// account's email is verified, so a made-up address can't be used to
+/// register and immediately reach patient data.
+///
+/// Admin accounts are exempt from the check — becoming an admin already
+/// requires a trusted grant (another admin, or the Firebase console for
+/// the first one), so the fake-email risk this guards against doesn't
+/// apply to them, and gating them here would risk locking an admin out
+/// with no way back in if their account predates this requirement.
+///
+/// TEMPORARY: test@mediwrist.com is also exempt — it's a demo account
+/// with pre-seeded vitals/history data, used with an unverifiable email.
+/// Remove this once the demo no longer needs it.
+///
+/// _verified is seeded once from this User's emailVerified value each
+/// time the auth stream emits (i.e. on every sign-in) and never flipped
+/// locally — EmailVerificationScreen signs the account back out the
+/// moment it detects verification, rather than continuing straight in,
+/// so the next thing that happens is always a fresh _AuthGate built from
+/// a brand new sign-in event, not a local state change on this one.
+class _AuthGate extends StatefulWidget {
+  final User user;
+  const _AuthGate({required this.user});
+
+  static const _demoExemptEmail = 'test@mediwrist.com';
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  late final bool _verified = widget.user.emailVerified;
+  late final Future<bool> _isAdminFuture = _checkIsAdmin(widget.user.uid);
+
+  bool get _isDemoExempt =>
+      widget.user.email?.toLowerCase() == _AuthGate._demoExemptEmail;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_verified || _isDemoExempt) {
+      return _RoleGate(user: widget.user);
+    }
+    return FutureBuilder<bool>(
+      future: _isAdminFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        if (snapshot.data == true) {
+          return _RoleGate(user: widget.user);
+        }
+        return EmailVerificationScreen(user: widget.user);
+      },
+    );
+  }
+}
+
 /// Decides whether a signed-in user should see the Admin Dashboard or
 /// the normal patient Home Screen, based on /admins/{uid} in Firebase.
 class _RoleGate extends StatelessWidget {
   final User user;
   const _RoleGate({required this.user});
 
-  // Same database URL used everywhere else in the app.
-  static const _databaseUrl =
-      'https://mediwrist-f35e9-default-rtdb.asia-southeast1.firebasedatabase.app';
-
-  Future<bool> _checkIsAdmin() async {
-    final db = FirebaseDatabase.instanceFor(
-      app: Firebase.app(),
-      databaseURL: _databaseUrl,
-    ).ref();
-    final snapshot = await db.child('admins/${user.uid}').get();
-    return snapshot.exists && snapshot.value == true;
-  }
-
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<bool>(
-      future: _checkIsAdmin(),
+      future: _checkIsAdmin(user.uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(

@@ -23,6 +23,7 @@ import 'floating_nav_bar.dart';
 import 'theme_controller.dart';
 import 'theme_palette.dart';
 import 'glass_card.dart';
+import 'mediwrist_logo.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -57,14 +58,6 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Shared scroll padding for every tab. The bottom value clears the
   /// floating nav bar so the last card isn't tucked under it.
   static const EdgeInsets _tabPadding = EdgeInsets.fromLTRB(20, 20, 20, 28);
-
-  static const List<String> _pageSubtitles = [
-    'Real-time readings from your wristband',
-    'Historical metrics and pattern tracking',
-    'Emergency warnings and threshold flags',
-    'Wearable diagnostics and connectivity',
-    'Your details, appearance and account',
-  ];
 
   StreamSubscription<CurrentVitals>? _vitalsSub;
   StreamSubscription<VitalThresholds>? _thresholdsSub;
@@ -119,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(body.isEmpty ? title : '$title — $body'),
-            backgroundColor: Colors.redAccent,
+            backgroundColor: AppColors.danger,
           ),
         );
       },
@@ -276,7 +269,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('No patient contact number saved. Add one in Profile first.'),
-              backgroundColor: Colors.redAccent,
+              backgroundColor: AppColors.danger,
             ),
           );
         }
@@ -303,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Call permission denied — opening dialer instead. Enable Phone permission in Settings for automatic calling.'),
-              backgroundColor: Colors.orange,
+              backgroundColor: AppColors.warning,
             ),
           );
         }
@@ -314,13 +307,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open dialer for $number'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Could not open dialer for $number'), backgroundColor: AppColors.danger),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to contact patient: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Failed to contact patient: $e'), backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -335,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to reset alert: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('Failed to reset alert: $e'), backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -345,7 +338,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final userEmail = FirebaseAuth.instance.currentUser?.email ?? "nukman.muslim@student.gmi.edu.my";
     final palette = _palette;
 
     // The status bar sits directly on the app's own gradient, so its
@@ -417,24 +409,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: palette.glassSurface,
                       child: Row(
                         children: [
-                          // The avatar doubles as a shortcut to Profile —
+                          // The brand mark doubles as a shortcut to Profile —
                           // the tab furthest from the thumb on a 5-tab bar.
                           Tooltip(
                             message: 'Go to Profile',
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(22),
                               onTap: () => setState(() => _currentIndex = 4),
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(shape: BoxShape.circle, gradient: palette.primaryGradient),
-                                child: CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: palette.isDark ? palette.bgMid : Colors.white,
-                                  child: Text(
-                                    userEmail.isEmpty ? '?' : userEmail[0].toUpperCase(),
-                                    style: GoogleFonts.sora(fontSize: 13.5, fontWeight: FontWeight.w700, color: palette.primary),
-                                  ),
-                                ),
+                              child: const SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Center(child: MediWristMark(size: 26)),
                               ),
                             ),
                           ),
@@ -454,13 +439,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                     fontSize: 17,
                                     letterSpacing: -0.2,
                                   ),
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  _pageSubtitles[_currentIndex],
-                                  overflow: TextOverflow.ellipsis,
-                                  maxLines: 1,
-                                  style: TextStyle(color: palette.slate, fontSize: 11.5),
                                 ),
                               ],
                             ),
@@ -644,9 +622,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text('Device Status', style: TextStyle(color: isDanger ? AppColors.danger : palette.safe, fontSize: 12.5, fontWeight: FontWeight.w600, letterSpacing: 0.2)),
                         const SizedBox(height: 6),
-                        Text(
-                          isDanger ? '⚠️ Fall Warning Triggered' : 'All Clear',
-                          style: GoogleFonts.sora(fontSize: 21, fontWeight: FontWeight.w700, color: isDanger ? palette.dangerStrong : palette.safeStrong),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isDanger) ...[
+                              Icon(Icons.report_problem_rounded, color: palette.dangerStrong, size: 20),
+                              const SizedBox(width: 6),
+                            ],
+                            Text(
+                              isDanger ? 'Fall Warning Triggered' : 'All Clear',
+                              style: GoogleFonts.sora(fontSize: 21, fontWeight: FontWeight.w700, color: isDanger ? palette.dangerStrong : palette.safeStrong),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -1486,7 +1473,7 @@ class _FallCountdownDialogState extends State<_FallCountdownDialog> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.report_problem_rounded, color: Colors.redAccent, size: 28),
+              const Icon(Icons.report_problem_rounded, color: AppColors.danger, size: 28),
               const SizedBox(width: 10),
               Text('Fall Detected', style: TextStyle(color: palette.dangerStrong, fontWeight: FontWeight.bold, fontSize: 18)),
             ],
@@ -1500,7 +1487,7 @@ class _FallCountdownDialogState extends State<_FallCountdownDialog> {
           const SizedBox(height: 12),
           Text(
             '$_secondsLeft',
-            style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold, color: Colors.redAccent),
+            style: const TextStyle(fontSize: 48, fontWeight: FontWeight.bold, color: AppColors.danger),
           ),
           Text('seconds', style: TextStyle(color: palette.slateLight, fontSize: 12)),
           const SizedBox(height: 16),
@@ -1518,7 +1505,7 @@ class _FallCountdownDialogState extends State<_FallCountdownDialog> {
                 child: Text("I'm OK — Cancel", style: TextStyle(color: palette.safeStrong, fontWeight: FontWeight.bold)),
               ),
               ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
                 onPressed: () => _finish(widget.onCallNow),
                 icon: const Icon(Icons.call_rounded, size: 16, color: Colors.white),
                 label: const Text('Call Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),

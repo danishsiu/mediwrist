@@ -83,10 +83,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ),
         actions: [
           IconButton(
+            tooltip: 'Log out',
             icon: const Icon(Icons.logout, color: AppColors.danger, size: 20),
             onPressed: widget.onLogout,
           ),
           IconButton(
+            tooltip: 'Open menu',
             icon: const Icon(Icons.menu, color: AppColors.adminTextSecondary),
             onPressed: () => _scaffoldKey.currentState?.openDrawer(),
           ),
