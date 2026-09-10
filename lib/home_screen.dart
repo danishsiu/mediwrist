@@ -629,9 +629,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               Icon(Icons.report_problem_rounded, color: palette.dangerStrong, size: 20),
                               const SizedBox(width: 6),
                             ],
-                            Text(
-                              isDanger ? 'Fall Warning Triggered' : 'All Clear',
-                              style: GoogleFonts.sora(fontSize: 21, fontWeight: FontWeight.w700, color: isDanger ? palette.dangerStrong : palette.safeStrong),
+                            Flexible(
+                              child: Text(
+                                isDanger ? 'Fall Warning Triggered' : 'All Clear',
+                                style: GoogleFonts.sora(fontSize: 21, fontWeight: FontWeight.w700, color: isDanger ? palette.dangerStrong : palette.safeStrong),
+                              ),
                             ),
                           ],
                         ),
@@ -684,9 +686,42 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 24),
           LayoutBuilder(
             builder: (context, constraints) {
-              final heartRate = _buildFigmaCard(palette, 'Heart Rate', '${_vitals.heartRate}', 'BPM', 'Normal range', AppColors.danger, Icons.favorite_rounded);
-              final oxygen = _buildFigmaCard(palette, 'Blood Oxygen', '${_vitals.spo2}', '%', 'Optimal level', palette.primary, Icons.waves_rounded);
-              final motion = _buildFigmaCard(palette, 'Motion Status', _vitals.motionStatus, '', isDanger ? 'Fall alert' : 'No fall detected', palette.safe, Icons.bolt_rounded);
+              // Same comparisons _checkThresholdBreach uses to fire alerts — these
+              // cards used to show a hardcoded "Normal range"/"Optimal level" label
+              // no matter the reading, so a value already flagged abnormal on the
+              // Alerts page still looked fine here.
+              final hrAbnormal = _vitals.heartRate < _thresholds.minHeartRate || _vitals.heartRate > _thresholds.maxHeartRate;
+              final spo2Abnormal = _vitals.spo2 < _thresholds.minSpo2;
+              final heartRate = _buildFigmaCard(
+                palette,
+                'Heart Rate',
+                '${_vitals.heartRate}',
+                'BPM',
+                hrAbnormal ? 'Outside safe range' : 'Normal range',
+                hrAbnormal ? AppColors.danger : palette.safe,
+                Icons.favorite_rounded,
+              );
+              final oxygen = _buildFigmaCard(
+                palette,
+                'Blood Oxygen',
+                '${_vitals.spo2}',
+                '%',
+                spo2Abnormal ? 'Below safe minimum' : 'Optimal level',
+                spo2Abnormal ? AppColors.danger : palette.primary,
+                Icons.waves_rounded,
+              );
+              // deviceStatus (isDanger) is the authoritative fall signal — motionStatus
+              // is a separate field the hardware writes and can lag behind or disagree
+              // with it, which used to show "Normal" here while the banner said Danger.
+              final motion = _buildFigmaCard(
+                palette,
+                'Motion Status',
+                isDanger ? 'Fall Detected' : _vitals.motionStatus,
+                '',
+                isDanger ? 'Fall alert' : 'No fall detected',
+                isDanger ? AppColors.danger : palette.safe,
+                isDanger ? Icons.report_problem_rounded : Icons.bolt_rounded,
+              );
 
               if (constraints.maxWidth >= 800) {
                 final cardWidth = (constraints.maxWidth - 48) / 3;

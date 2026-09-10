@@ -40,6 +40,17 @@ Future<void> initializeBackgroundService() async {
     androidConfiguration: AndroidConfiguration(
       onStart: _onServiceStart,
       autoStart: false,
+      // Defaults to true in the plugin, which wires up its native
+      // BootReceiver to restart this service directly from BOOT_COMPLETED /
+      // MY_PACKAGE_REPLACED. Android 14+ forbids starting a dataSync-type
+      // foreground service from that restricted broadcast context and
+      // throws ForegroundServiceStartNotAllowedException, which crashes the
+      // whole app before any Activity shows. This service only exists to
+      // reduce Doze throttling while the app is already foregrounded —
+      // real fall detection when the app is fully dead is the server-side
+      // notifyOnFallDetected Cloud Function — so there's no need for it to
+      // resurrect itself from a boot-style broadcast.
+      autoStartOnBoot: false,
       isForegroundMode: true,
       notificationChannelId: _kServiceChannelId,
       initialNotificationTitle: 'MediWrist Monitoring',
