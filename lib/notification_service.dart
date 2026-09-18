@@ -34,7 +34,7 @@ Future<void> _ensureFirebaseInitialized() async {
 /// Must be a top-level function (not inside a class) and annotated with
 /// vm:entry-point, since flutter_local_notifications may invoke this in
 /// a background isolate when the app isn't in the foreground — this is
-/// exactly what makes "Call Patient Now" work straight from the
+/// exactly what makes "Call patient" work straight from the
 /// notification shade without opening the app UI at all.
 @pragma('vm:entry-point')
 Future<void> notificationTapBackgroundHandler(NotificationResponse response) async {
@@ -145,7 +145,7 @@ class NotificationService {
 
     const channel = AndroidNotificationChannel(
       _kFallChannelId,
-      'Fall Alerts',
+      'Fall alerts',
       description: 'Critical fall-detection alerts requiring immediate attention',
       importance: Importance.max,
       playSound: true,
@@ -166,8 +166,8 @@ class NotificationService {
     }
   }
 
-  /// Shows a system notification with working "Call Patient Now" and
-  /// "I'm OK" buttons baked directly into it. Tapping either works
+  /// Shows a system notification with working "Call patient" and
+  /// "Mark as safe" buttons baked directly into it. Tapping either works
   /// straight from the notification shade or lock screen — no need to
   /// open the app UI at all. This fires as long as the app's process is
   /// alive (foreground or recently backgrounded); if Android has fully
@@ -181,7 +181,7 @@ class NotificationService {
   }) async {
     const androidDetails = AndroidNotificationDetails(
       _kFallChannelId,
-      'Fall Alerts',
+      'Fall alerts',
       channelDescription: 'Critical fall-detection alerts requiring immediate attention',
       importance: Importance.max,
       priority: Priority.max,
@@ -189,13 +189,13 @@ class NotificationService {
       actions: [
         AndroidNotificationAction(
           _kCallPatientActionId,
-          'Call Patient Now',
+          'Call patient',
           showsUserInterface: false,
           cancelNotification: true,
         ),
         AndroidNotificationAction(
           _kImOkActionId,
-          'Mark Safe',
+          'Mark as safe',
           showsUserInterface: false,
           cancelNotification: true,
         ),
@@ -206,8 +206,8 @@ class NotificationService {
 
     await _localNotifications.show(
       id: 1001, // fixed ID — a new fall alert replaces any still-showing one
-      title: 'Fall Detected — $patientName',
-      body: 'Tap "Call Patient Now" to call immediately, or "Mark Safe" if this was a false alarm.',
+      title: 'Fall detected: $patientName',
+      body: 'Tap “Call patient” to call now, or “Mark as safe” if this was a false alarm.',
       notificationDetails: details,
       payload: '$uid|$patientNumber',
     );

@@ -248,6 +248,24 @@ class VitalsService {
     await _alertsRef.child(alertId).update({'resolved': true});
   }
 
+  /// Removes every acknowledged alert from the log in one atomic write,
+  /// leaving the ones that still need attention untouched. Covers the
+  /// whole log, not just the latest 20 on screen, so older acknowledged
+  /// alerts don't slide into view afterwards. Returns how many went.
+  Future<int> clearAcknowledgedAlerts() async {
+    final data = (await _alertsRef.get()).value;
+    if (data is! Map) return 0;
+    final removals = <String, Object?>{
+      for (final entry in data.entries)
+        if (entry.value is Map && (entry.value as Map)['resolved'] == true) entry.key.toString(): null,
+    };
+    if (removals.isEmpty) return 0;
+    await _alertsRef.update(removals);
+    final n = removals.length;
+    await AuditService().logEvent(type: 'ALERT', message: 'Cleared $n acknowledged alert${n == 1 ? '' : 's'}');
+    return n;
+  }
+
   /// Live global thresholds set by an admin. Any authenticated user can
   /// read this (per RTDB rules) — only admins can change it.
   Stream<VitalThresholds> thresholdsStream() {

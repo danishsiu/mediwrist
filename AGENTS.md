@@ -17,7 +17,7 @@ Target users: patients (likely elderly/at-risk) wearing a monitoring device, and
 
 ## Tech stack
 
-- **Client**: Flutter (Dart SDK `^3.12.2`), Material design with a custom theme (`app_theme.dart`, Google Fonts "Inter").
+- **Client**: Flutter (Dart SDK `^3.12.2`), Material 3. Caregiver side: `care_theme.dart` with bundled Atkinson Hyperlegible Next/Mono. Admin side: `app_theme.dart` with Google Fonts Inter/Sora.
 - **Backend**: Firebase — Auth, Realtime Database, Cloud Messaging (FCM), Cloud Functions (Node 24, `firebase-functions` v7 / `firebase-admin` v13).
 - **Charts**: `fl_chart` for vitals visualization.
 - **Background work**: `flutter_background_service` (+ Android variant) for in-app background monitoring; `notification_service.dart` + `flutter_local_notifications` for local/FCM notifications with action buttons (e.g. call patient).
@@ -36,12 +36,21 @@ lib/
   background_service.dart    # flutter_background_service setup
   admin_service.dart         # Shared data access for admin screens
   audit_service.dart         # Writes/reads audit_log
-  app_theme.dart             # Colors, typography (AppColors, AppText)
-  theme_palette.dart         # AppPalette/AppPalettes: 4 hues x light/dark
+  app_theme.dart             # AppColors/AppText — admin-side colors and type only
+  theme_palette.dart         # AppPalette/AppPalettes: 4 ward colors x light/dark + lamp colors
   theme_controller.dart      # Selected hue + brightness mode, AppThemeScope
-  glass_card.dart            # GlassCard/GlassDialog frosted surfaces
-  floating_nav_bar.dart      # Shared patient/admin bottom nav pill
-  lantern_button.dart        # Custom glow/lantern-effect button widget
+  care_theme.dart            # Caregiver type scale, motion/spacing tokens, buildCareTheme()
+  care_widgets.dart          # Caregiver kit: Plate, Lamp, StatusDome, RangeScale, top/nav bars
+  care_errors.dart           # careErrorMessage(): failures as plain-language, actionable sentences
+  care_brand.dart            # Brand moments: sign-in wall (LoginWall, LoginPulseHeader) and CareLaunchSequence
+  password_rule.dart         # passwordProblem(): the one password rule for sign-up and change password
+  sign_in_policy.dart        # Who "Sign in with Google" lets in (registered accounts only)
+  google_logo.dart           # Google's official "G", drawn from its path data
+  caregiver/                 # Pure caregiver views (data in, callbacks out; no Firebase)
+    monitor_view.dart, trends_view.dart, alerts_view.dart, device_view.dart,
+    profile_body.dart, fall_countdown_dialog.dart
+  mediwrist_logo.dart        # Brand mark (ring + EKG) and the flat ward-color tile
+  floating_nav_bar.dart      # Admin console's floating bottom nav pill (admin-only)
   Admin section/
     admin_dashboard.dart     # Admin shell/nav
     device_fleet.dart        # Device management
@@ -51,7 +60,17 @@ lib/
 functions/
   index.js                   # Cloud Functions (server-side fall detection watcher)
 test/
-  widget_test.dart           # Default Flutter widget test (minimal coverage currently)
+  theme_contrast_test.dart   # WCAG AA for every ward color in both modes
+  caregiver_layout_test.dart # Every caregiver screen/state x 3 phone widths x 3 text sizes x light/dark
+  care_errors_test.dart      # careErrorMessage: plain-language errors, raw exception text never shown
+  care_feedback_test.dart    # Log-out confirmation; loading outline (no spinner, honors Remove animations)
+  care_brand_test.dart       # Launch sequence hand-over rules; sign-in traces settle
+  password_rule_test.dart    # Shared password rule (8+ chars, a letter, a number)
+  google_sign_in_test.dart   # Google sign-in rules, button placement, turned-away notice, logo geometry
+  floating_nav_bar_test.dart # Admin nav pill
+  widget_test.dart           # Stale Flutter starter test (fails; predates the app)
+assets/fonts/                # Bundled Atkinson Hyperlegible Next + Mono (OFL)
+PRODUCT.md / DESIGN.md       # Product record and design system (Impeccable); .impeccable/ holds its briefs
 android/ ios/ linux/ macos/ web/ windows/   # Flutter platform scaffolding
 ```
 
@@ -80,17 +99,38 @@ Firebase config lives in `firebase.json` / `.firebaserc` (project `mediwrist-f35
 - **Role gating**: admin vs. patient is decided once per sign-in in `_RoleGate` (`main.dart`) by checking `/admins/{uid}` in RTDB — don't duplicate this check elsewhere; extend it there if routing logic changes.
 - **Use-case references**: some validation/business logic is annotated with `UC n.0` comments (e.g. `system_audit.dart`, `users_links.dart`) tying code to a formal use-case spec (FYP documentation) — preserve these comments when editing that logic, and add them for new use-case-driven validation.
 - **Fall alerting has two independent paths**: the Flutter background service (app installed, backgrounded/killed-but-serviced) and the Cloud Function `notifyOnFallDetected` (server-side, fires regardless of app/device state). Changes to alert behavior usually need to be considered on both sides.
-- **Light and dark are structurally different, on purpose.** Light builds depth from translucency and blur over an ambient gradient; dark uses opaque elevation steps (`glassSurface` → `raisedSurface`) on a near-neutral base, with the hue carried by the accent alone. Don't "unify" them by inverting light's treatment — a white veil over a dark ground flattens the hierarchy and is what made dark look generic before. Gate decoration on `palette.usesBlur` / `palette.usesAmbientGlow`, and use `palette.buttonShadow()` rather than a hand-rolled colored glow.
-- **Theming (patient side)**: never hardcode a color in a patient screen — read it off the `AppPalette` from `AppThemeScope.of(context)`. Hue and brightness are independent axes (`themeMode` + `brightnessMode` in `patients/{uid}/settings`), and every hue must work in both. Two traps the palette exists to prevent: shadows must use `palette.shadow()` (tinting one with `foreground` paints a white halo in dark mode), and tinted icon fills must use `palette.iconWash(accent)` rather than a literal pastel. Semantic status colors (danger/safe/warning) stay recognisable across every theme so alert meaning never shifts with the brand color. `AppColors` is the *admin* section's palette and is deliberately not theme-aware.
-- **Patient navigation**: five flat tabs, no nested stacks. The shared header in `home_screen.dart` names the current tab from `_pageTitles`/`_pageSubtitles` (indexed by tab), so tab bodies must *not* repeat their own page heading. Nav labels stay visible for every tab — don't reintroduce selected-only labels. `attentionIndexes` on `FloatingNavBar` surfaces an alert from any tab; it's currently wired to `_vitals.isDanger` only, not to unresolved entries in `alertsStream`.
-- **Contrast**: `test/theme_contrast_test.dart` asserts WCAG AA (4.5:1 body, 3:1 large/graphical) for every hue in both modes against the surface text is actually painted on. Adding a hue or retuning a text tone means running it — several tones already had to be darkened to pass.
+- **The caregiver side is the "Call Light" design** (see `DESIGN.md` and `PRODUCT.md`): the phone as the nurse-call light over one person's door — calm and unlit when all is well, lit only when something needs the caregiver. Its rules, which the code relies on:
+  - Surfaces are opaque enamel plates (`Plate`) on the `canvas` wall, separated by tone steps of one hue-tinted neutral ramp (`canvas → plate → sunk → hairline`, `ink → inkSoft → inkFaint`). No glass, blur, gradient fills or glow halos — those were the old look.
+  - The ward color (`zone`, `lens`, `band`) only orients, and it never signals status. It appears in:
+    - the ward band: the top bar plus `WardBackdrop`'s 96dp stripe behind each tab's first plate, which sits behind the tab switcher so tab changes don't flash it;
+    - section headers;
+    - the navigation indicator;
+    - primary buttons and links.
+
+    A tab's first element must read on the band. Use a plate, or a light control like the connection chip — never bare wall text.
+  - Status is carried by lamps, one cause per color: green = in range, amber = out of range, red = fall (`LampState`, `palette.lampColor/lampInk`). Lamp colors are identical across all four ward colors so an alert never changes meaning with the theme — a test enforces this.
+  - Dark mode is a night corridor (near-neutral wall, plates one tone up, pale ward color), not an inverted light theme. Light mode is its day twin: near-neutral wall, white plates, and the band as a pale ward tone with deep ward ink. Never paint the band in full-strength ward color; that reads as a stock template header.
+- **Theming (caregiver side)**: never hardcode a color in a caregiver screen — read it off the `AppPalette` from `AppThemeScope.of(context)` and let Material components pick theirs up from `buildCareTheme()`. Hue and brightness are independent axes (`themeMode` + `brightnessMode` in `patients/{uid}/settings`); ward ids are `violet | blue | teal | graphite`, and retired ids map in `AppPalettes.resolve` (`sky→blue`, `haiti→graphite`, `ruby→violet`). Type roles come from the theme's text scale; `Care.figure()` (the Mono cut) is for measurements only — readings, countdowns, timestamps. Fonts are bundled in `assets/fonts`, not fetched at runtime.
+- **Admin theming is frozen**: `AppColors`/`AppText` are the admin console's palette, and `main.dart` wraps `AdminDashboard` in `_adminTheme()`, a copy of the Material theme the admin screens were built against. Caregiver design changes must not touch either.
+- **Sign in with Google is for registered accounts only** (`sign_in_policy.dart`, enforced in `_AuthGate` before any of the app is built, ahead of `_RoleGate`).
+  - **Checked:** every account without a `password` provider. This fails closed.
+  - **Let in:** accounts with the registered marker (`patients/{uid}/profile/registered`, written by `_AuthGate` for every password account) and admins.
+  - **Removed:** an account created by this very sign-in (server `creationTime` == `lastSignInTime`) is deleted and signed out. Any other unregistered account is only signed out.
+  - **Why the marker:** don't infer "registered" from the password provider alone. Firebase's trusted-provider rule replaces an unverified password with Google for @gmail.com addresses.
+  - **Console:** keep "Enable delete" on under Authentication > Settings > User actions, and "Link accounts that use the same email" on.
+- **Caregiver-facing errors** go through `careErrorMessage(e, fallback: ...)` in `care_errors.dart`: never interpolate an exception into a snackbar or field. Logging out stops this phone's background fall monitoring, so every log-out entry point goes through `confirmCareLogout()`.
+- **Caregiver views are pure**: `lib/caregiver/*` widgets take data and callbacks only. Streams, Firebase calls, dialogs and all behavior stay in `HomeScreen` / `ProfileScreen` / the auth screens. That split is what lets `test/caregiver_layout_test.dart` render every state without Firebase — keep it.
+- **Patient navigation**: five flat tabs on a docked Material `NavigationBar` (`CareNavigationBar`), no nested stacks. The top bar names the current tab from `_pageTitles` (echoing the nav labels), so tab bodies must *not* repeat their own page heading. Nav labels stay visible for every tab. The Alerts lamp (`alertLit`) is wired to `_vitals.isDanger` only, not to unresolved entries in `alertsStream`.
+- **Motion** is the lamp ritual and little else: lamps fade (240ms), a fall's dome breathes (1.6s), loading outlines breathe on the same cycle, tabs fade through, figures crossfade. The only other motion is the two brand moments in `care_brand.dart`: the sign-in wall's heart and oxygen traces write in once, and `CareLaunchSequence` draws the mark between sign-in and the app. `_RoleGate` hands it the destination, and it never hands over mid-intro. Everything honors Android's "Remove animations" via `Care.reduceMotion()`. Never hand `AnimatedSize` a zero duration — it relayouts itself mid-layout and throws; skip the widget instead.
+- **Contrast**: `test/theme_contrast_test.dart` asserts WCAG AA (4.5:1 text, 3:1 graphics and control outlines) for every ward color in both modes against the surface each tone is actually painted on. Retuning a tone or adding a ward color means running it.
+- **Layout on phones**: `test/caregiver_layout_test.dart` lays out every caregiver screen and state on 320/360/412dp phones at 1.0×, 1.3× and 2.0× text in light and dark, and fails on any overflow. Add new screens and states to its matrix rather than trusting one emulator size.
 - **Audit log**: prefer writing through `audit_service.dart` client-side, or `admin.database()` + `ServerValue.TIMESTAMP` server-side (as in `functions/index.js`), so entries stay consistent.
 - Comments in this codebase generally explain *why*, not *what* — match that style; don't add narration comments.
 - No CI config currently in the repo — verify changes locally via `flutter analyze` / `flutter test` before considering a change done.
 
 ## Known issues / rough edges
 
-- `test/widget_test.dart` is still the Flutter starter test (counter smoke test) and fails — it predates the real app and was never updated. `test/theme_contrast_test.dart` is the only meaningful coverage; services and screens still have none.
+- `test/widget_test.dart` is still the Flutter starter test (counter smoke test) and fails — it predates the real app and was never updated. Meaningful coverage is the contrast, caregiver-layout and admin-nav tests; services and Firebase-bound state have none.
 - `crash_log.txt` and `flutter_01.png` at repo root look like stray debug artifacts, not intentional project files — confirm with the user before deleting.
 - Working tree may carry uncommitted in-progress changes; check `git status` / `git diff` rather than assuming the last commit reflects current state.
 

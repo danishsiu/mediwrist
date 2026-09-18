@@ -26,8 +26,8 @@ Future<void> initializeBackgroundService() async {
   final localNotifications = FlutterLocalNotificationsPlugin();
   const channel = AndroidNotificationChannel(
     _kServiceChannelId,
-    'MediWrist Monitoring',
-    description: 'Keeps fall detection responsive while the app is backgrounded',
+    'MediWrist monitoring',
+    description: 'Keeps fall alerts working while the app is in the background',
     importance: Importance.low,
   );
   await localNotifications
@@ -53,7 +53,7 @@ Future<void> initializeBackgroundService() async {
       autoStartOnBoot: false,
       isForegroundMode: true,
       notificationChannelId: _kServiceChannelId,
-      initialNotificationTitle: 'MediWrist Monitoring',
+      initialNotificationTitle: 'MediWrist monitoring',
       initialNotificationContent: 'Watching for fall alerts in the background',
       foregroundServiceTypes: [AndroidForegroundType.dataSync],
     ),

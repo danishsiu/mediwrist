@@ -43,10 +43,11 @@ class ProfileData {
 
 /// Appearance + privacy preferences, synced so they persist across devices.
 class SettingsData {
-  /// One of the patient-side color theme ids: 'violet' | 'haiti' | 'sky' |
-  /// 'ruby' (see AppPalettes in theme_palette.dart). Any other/legacy value
-  /// (e.g. old 'ocean'/'midnight'/'light'/'dark'/'system') falls back to
-  /// 'violet' via AppPalettes.resolve, so no migration is needed.
+  /// One of the caregiver-side color theme ids: 'violet' | 'blue' | 'teal'
+  /// | 'graphite' (see AppPalettes in theme_palette.dart). Ids from older
+  /// builds ('sky', 'haiti', 'ruby') map to the nearest current theme, and
+  /// anything else (e.g. 'ocean'/'midnight'/'light'/'dark'/'system') falls
+  /// back to 'violet' via AppPalettes.resolve, so no migration is needed.
   String themeMode;
 
   /// Light/dark appearance, independent of [themeMode]: 'system' | 'light'
@@ -130,6 +131,18 @@ class ProfileService {
 
   Future<void> saveSettings(SettingsData settings) async {
     await _settingsRef.update(settings.toMap());
+  }
+
+  /// Marks the signed-in account as registered in MediWrist. Google
+  /// sign-in only lets in marked accounts (see sign_in_policy.dart), since
+  /// Firebase can swap an unverified password for Google.
+  Future<void> markRegistered() async {
+    await _profileRef.child('registered').set(true);
+  }
+
+  Future<bool> isRegistered() async {
+    final snapshot = await _profileRef.child('registered').get();
+    return snapshot.value == true;
   }
 
   /// Re-authenticates with the current password before changing it,

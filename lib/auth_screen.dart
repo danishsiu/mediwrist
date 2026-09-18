@@ -1,17 +1,24 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'audit_service.dart';
-import 'app_theme.dart';
-import 'lantern_button.dart';
+import 'care_brand.dart';
+import 'care_errors.dart';
+import 'care_theme.dart';
+import 'care_widgets.dart';
 import 'theme_palette.dart';
-import 'glass_card.dart';
+import 'google_logo.dart';
 import 'mediwrist_logo.dart';
+import 'password_rule.dart';
+import 'sign_in_policy.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
+
+  /// A message for the next sign-in screen to show. A turned-away Google
+  /// sign-in is handled after this screen has already been swapped out,
+  /// so the explanation waits here for the fresh one.
+  static final pendingNotice = ValueNotifier<String?>(null);
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -23,16 +30,61 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _isLogin = true;
   bool _submitting = false;
   bool _obscurePassword = true;
+  bool _googleBusy = false;
 
-  /// Basic strength check: at least 8 characters, one letter, one number.
-  /// This runs client-side before hitting Firebase — Firebase's own
-  /// minimum is just 6 characters with no complexity requirement, which
-  /// is too weak on its own for a health-monitoring app.
-  String? _passwordStrengthError(String password) {
-    if (password.length < 8) return 'Password must be at least 8 characters';
-    if (!RegExp(r'[A-Za-z]').hasMatch(password)) return 'Password must include at least one letter';
-    if (!RegExp(r'[0-9]').hasMatch(password)) return 'Password must include at least one number';
-    return null;
+  static const _tileSize = 60.0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final notice = AuthScreen.pendingNotice.value;
+      if (notice == null || !mounted) return;
+      AuthScreen.pendingNotice.value = null;
+      showCareSnack(context, _palette, notice, tone: SnackTone.error, duration: const Duration(seconds: 6));
+    });
+  }
+
+  /// A second way into an existing account, never a way to make one:
+  /// main.dart's _AuthGate turns away any Google account that wasn't
+  /// registered in MediWrist before a single screen of the app is built.
+  Future<void> _signInWithGoogle() async {
+    setState(() => _googleBusy = true);
+    try {
+      // Always show the account chooser, so a shared phone never signs in
+      // the last Google account without asking.
+      final provider = GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'});
+      final credential = await FirebaseAuth.instance.signInWithProvider(provider);
+      // Only a registered account counts as signed in; the gate turns the
+      // rest away and logs that instead.
+      final providers = credential.user?.providerData.map((p) => p.providerId) ?? const <String>[];
+      if (!needsRegistrationCheck(providers)) {
+        await AuditService().logEvent(type: 'AUTH', message: 'User signed in with Google');
+      }
+    } on FirebaseAuthException catch (e) {
+      // Closing Google's page is a change of mind, not an error.
+      if (const {'canceled', 'cancelled', 'web-context-canceled', 'web-context-cancelled'}.contains(e.code)) return;
+      if (!mounted) return;
+      final message = switch (e.code) {
+        'account-exists-with-different-credential' =>
+          'This email is registered with a password. Sign in with your email and password instead.',
+        'operation-not-allowed' => 'Google sign-in isn’t turned on for MediWrist yet. Sign in with your email and password.',
+        'web-context-already-presented' => 'A Google sign-in page is already open. Finish or close it, then try again.',
+        _ => careErrorMessage(e, fallback: 'Couldn’t sign in with Google. Try again, or use your email and password.'),
+      };
+      showCareSnack(context, _palette, message, tone: SnackTone.error);
+    } catch (e) {
+      if (mounted) {
+        showCareSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: 'Couldn’t sign in with Google. Try again, or use your email and password.'),
+          tone: SnackTone.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
   }
 
   void _submit() async {
@@ -40,11 +92,9 @@ class _AuthScreenState extends State<AuthScreen> {
     final password = _passwordController.text.trim();
 
     if (!_isLogin) {
-      final strengthError = _passwordStrengthError(password);
+      final strengthError = passwordProblem(password);
       if (strengthError != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(strengthError), backgroundColor: AppColors.warning),
-        );
+        showCareSnack(context, _palette, strengthError, tone: SnackTone.error);
         return;
       }
     }
@@ -53,39 +103,27 @@ class _AuthScreenState extends State<AuthScreen> {
 
     try {
       if (_isLogin) {
-        final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
+        final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password);
         await AuditService().logEvent(type: 'AUTH', message: 'User signed in');
 
         // Soft reminder only — not a hard block, so test/admin accounts
         // registered before this feature existed (or with placeholder
         // emails) aren't locked out.
         if (credential.user != null && !credential.user!.emailVerified && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Your email isn\'t verified yet. Check your inbox, or tap to resend.'),
-              backgroundColor: AppColors.warning,
-              action: SnackBarAction(
-                label: 'Resend',
-                onPressed: () => credential.user?.sendEmailVerification(),
-              ),
-              duration: const Duration(seconds: 6),
-            ),
+          showCareSnack(
+            context,
+            _palette,
+            'Your email isn’t verified yet. Check your inbox, or tap Resend.',
+            action: SnackBarAction(label: 'Resend', onPressed: () => credential.user?.sendEmailVerification()),
+            duration: const Duration(seconds: 6),
           );
         }
       } else {
-        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
+        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(email: email, password: password);
         await credential.user?.sendEmailVerification();
         await AuditService().logEvent(type: 'AUTH', message: 'New account registered');
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Verification email sent to $email')),
-          );
+          showCareSnack(context, _palette, 'Verification email sent to $email');
         }
       }
       // Nothing else to do here — main.dart's StreamBuilder + _AuthGate
@@ -97,8 +135,16 @@ class _AuthScreenState extends State<AuthScreen> {
       // round trip.
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppColors.danger),
+        showCareSnack(
+          context,
+          _palette,
+          careErrorMessage(
+            e,
+            fallback: _isLogin
+                ? "Couldn’t sign in. Check your email and password, then try again."
+                : "Couldn’t create the account. Check your email and password, then try again.",
+          ),
+          tone: SnackTone.error,
         );
       }
     } finally {
@@ -109,22 +155,21 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _forgotPassword() async {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter your email above first, then tap "Forgot Password?"'), backgroundColor: AppColors.warning),
-      );
+      showCareSnack(context, _palette, 'Enter your email above first, then tap “Forgot password?”');
       return;
     }
     try {
       await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Password reset link sent to $email'), backgroundColor: _palette.primary),
-        );
+        showCareSnack(context, _palette, 'Password reset link sent to $email');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to send reset email: $e'), backgroundColor: AppColors.danger),
+        showCareSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: "Couldn’t send the reset link. Check the email address and try again."),
+          tone: SnackTone.error,
         );
       }
     }
@@ -135,230 +180,206 @@ class _AuthScreenState extends State<AuthScreen> {
   /// light/dark setting on the app's default hue. Reading brightness off
   /// MediaQuery means it also re-renders live if the device flips mode.
   AppPalette get _palette => AppPalettes.resolve(
-        AppPalettes.defaultHueId,
-        isDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-      );
+    AppPalettes.defaultHueId,
+    isDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+  );
 
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: palette.isDark
-          ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
-          : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
-      child: Scaffold(
-        body: Stack(
-          children: [
-            // Same fresh ambient background as the rest of the app —
-            // this is the very first screen someone sees, so it should
-            // set the tone immediately.
-            Container(decoration: BoxDecoration(gradient: palette.backgroundGradient)),
-            // Light mode only — see usesAmbientGlow in theme_palette.dart.
-            if (palette.usesAmbientGlow) ...[
-              Positioned(
-                top: -100,
-                left: -80,
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
-                  child: Container(
-                    width: 280,
-                    height: 280,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: palette.blobPrimary),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -120,
-                right: -80,
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 100, sigmaY: 100),
-                  child: Container(
-                    width: 300,
-                    height: 300,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: palette.blobSecondary),
-                  ),
-                ),
-              ),
-            ],
-
-            Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Container(
-                  width: 400,
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  child: GlassCard(
-                    palette: palette,
-                    padding: const EdgeInsets.all(32.0),
-                    borderRadius: BorderRadius.circular(28),
-                    blur: 20,
-                    // Denser than a plain content card: form fields need to
-                    // stay legible over whatever the ambient blobs do behind.
-                    tint: palette.isDark ? palette.glassSurface : Colors.white.withValues(alpha: 0.85),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Brand mark — fixed-violet wristband glyph, drawn
-                        // with CustomPaint (no asset/SVG dependency).
-                        const MediWristTile(size: 56),
-                        const SizedBox(height: 24),
-                        Text('MediWrist', style: AppText.theme.headlineMedium!.copyWith(color: palette.foreground)),
-                        const SizedBox(height: 4),
-                        Text(
-                          _isLogin ? 'Sign in to monitor your patient\'s vitals' : 'Create a caregiver account to get started',
-                          textAlign: TextAlign.center,
-                          style: AppText.theme.bodyMedium!.copyWith(color: palette.slate),
-                        ),
-                        const SizedBox(height: 32),
-
-                        _fieldLabel(palette, 'Email Address'),
-                        const SizedBox(height: 8),
-                        _modernField(
-                          palette: palette,
-                          controller: _emailController,
-                          hint: 'your.email@example.com',
-                          icon: Icons.mail_outline_rounded,
-                        ),
-                        const SizedBox(height: 18),
-
-                        _fieldLabel(palette, 'Password'),
-                        const SizedBox(height: 8),
-                        _modernField(
-                          palette: palette,
-                          controller: _passwordController,
-                          hint: 'Enter your password',
-                          icon: Icons.lock_outline_rounded,
-                          obscure: _obscurePassword,
-                          suffixIcon: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => _obscurePassword = !_obscurePassword),
-                            onLongPressStart: (_) => setState(() => _obscurePassword = false),
-                            onLongPressEnd: (_) => setState(() => _obscurePassword = true),
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Center(
-                                child: Icon(
-                                  _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
-                                  color: palette.slate,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (!_isLogin) ...[
-                          const SizedBox(height: 8),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'At least 8 characters, with a letter and a number',
-                              style: TextStyle(color: palette.slate, fontSize: 11.5),
-                            ),
-                          ),
-                        ],
-
-                        if (_isLogin) ...[
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              onPressed: _forgotPassword,
-                              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 8)),
-                              child: Text('Forgot Password?', style: TextStyle(color: palette.primary, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                            ),
-                          ),
-                        ] else
-                          const SizedBox(height: 26),
-
-                        // Primary Action Button — gradient fill with a
-                        // soft glow shadow underneath for a "lifted" feel.
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              gradient: palette.primaryGradient,
-                              boxShadow: palette.buttonShadow(palette.primary),
-                            ),
-                            child: LanternButton(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: _submitting ? null : _submit,
-                              child: Center(
-                                child: _submitting
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                      )
-                                    : Text(
-                                        _isLogin ? 'Sign In' : 'Register Account',
-                                        style: GoogleFonts.sora(fontSize: 15.5, fontWeight: FontWeight.w700, color: Colors.white),
-                                      ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-
-                        TextButton(
-                          onPressed: () => setState(() => _isLogin = !_isLogin),
-                          child: Text(
-                            _isLogin ? "Don't have an account? Register" : "Already have an account? Sign In",
-                            style: TextStyle(color: palette.primary, fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+    // Material components on this screen must match the palette it
+    // paints with, even if a previous session left another hue selected.
+    return Theme(
+      data: buildCareTheme(palette),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: careOverlayStyle(palette),
+        child: Scaffold(
+          backgroundColor: palette.canvas,
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, viewport) => SingleChildScrollView(
+                // Centers the form, with the oxygen channel in the free
+                // wall below it.
+                child: LoginWall(
+                  palette: palette,
+                  minHeight: viewport.maxHeight,
+                  // Builder so the form reads the Theme set just above,
+                  // not the app-wide one this State's context sees.
+                  child: Builder(builder: (context) => _form(context, palette)),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _fieldLabel(AppPalette palette, String text) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: palette.foreground, fontSize: 13.5)),
-    );
-  }
-
-  Widget _modernField({
-    required AppPalette palette,
-    required TextEditingController controller,
-    required String hint,
-    required IconData icon,
-    bool obscure = false,
-    Widget? suffixIcon,
-  }) {
-    return TextField(
-      controller: controller,
-      obscureText: obscure,
-      style: TextStyle(color: palette.foreground, fontSize: 14.5),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: TextStyle(color: palette.slateLight.withValues(alpha: 0.8)),
-        prefixIcon: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(color: palette.primarySoft, borderRadius: BorderRadius.circular(8)),
-            child: Icon(icon, color: palette.primary, size: 16),
+  Widget _form(BuildContext context, AppPalette palette) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LoginPulseHeader(
+          palette: palette,
+          tileSize: _tileSize,
+          tile: MediWristTile(size: _tileSize, color: palette.zone, glyphColor: palette.onZone),
+        ),
+        const SizedBox(height: 18),
+        Semantics(
+          header: true,
+          child: Text('MediWrist', textAlign: TextAlign.center, style: text.headlineMedium),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          _isLogin ? 'Sign in to check on the person you care for.' : 'Create a caregiver account to get started.',
+          textAlign: TextAlign.center,
+          style: text.bodyLarge!.copyWith(color: palette.inkSoft),
+        ),
+        const SizedBox(height: 28),
+        Plate(
+          palette: palette,
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  style: text.bodyLarge,
+                  decoration: const InputDecoration(
+                    labelText: 'Email address',
+                    hintText: 'name@example.com',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: [_isLogin ? AutofillHints.password : AutofillHints.newPassword],
+                  style: text.bodyLarge,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    helperText: _isLogin ? null : passwordRuleHint,
+                    helperMaxLines: 2,
+                    suffixIcon: Tooltip(
+                      message: _obscurePassword ? 'Show password' : 'Hide password',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                        onLongPressStart: (_) => setState(() => _obscurePassword = false),
+                        onLongPressEnd: (_) => setState(() => _obscurePassword = true),
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: Icon(_obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_isLogin)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(onPressed: _forgotPassword, child: const Text('Forgot password?')),
+                  )
+                else
+                  const SizedBox(height: 18),
+                const SizedBox(height: 4),
+                FilledButton(
+                  onPressed: (_submitting || _googleBusy) ? null : _submit,
+                  child: _submitting
+                      ? SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.4, color: palette.inkFaint),
+                        )
+                      : Text(_isLogin ? 'Sign in' : 'Create account'),
+                ),
+                // Only for signing in: Google can't create an account here.
+                if (_isLogin) ...[
+                  const SizedBox(height: 16),
+                  _OrRule(palette: palette),
+                  const SizedBox(height: 16),
+                  _GoogleButton(
+                    palette: palette,
+                    busy: _googleBusy,
+                    onPressed: (_submitting || _googleBusy) ? null : _signInWithGoogle,
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
-        suffixIcon: suffixIcon,
-        suffixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-        filled: true,
-        fillColor: palette.isDark ? Colors.white.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.7),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.glassBorder)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primary, width: 1.5)),
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        const SizedBox(height: 14),
+        TextButton(
+          onPressed: () => setState(() => _isLogin = !_isLogin),
+          child: Text(
+            _isLogin ? 'New here? Create an account' : 'Already have an account? Sign in',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "or" between two hairlines, separating the two ways in.
+class _OrRule extends StatelessWidget {
+  final AppPalette palette;
+  const _OrRule({required this.palette});
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Expanded(child: Divider(color: palette.hairline, height: 1));
+    return Row(
+      children: [
+        line,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text('or', style: Theme.of(context).textTheme.bodySmall),
+        ),
+        line,
+      ],
+    );
+  }
+}
+
+/// Google's sign-in button: the official "G" and wording, on a neutral
+/// plate with the control edge, which is how Google's guidelines want a
+/// light or dark "neutral" button. Roboto Medium for the label, as those
+/// guidelines ask; everything around it stays in the app's own type.
+class _GoogleButton extends StatelessWidget {
+  final AppPalette palette;
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  const _GoogleButton({required this.palette, required this.busy, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: p.plate,
+        foregroundColor: p.ink,
+        disabledForegroundColor: p.inkFaint,
+        side: BorderSide(color: p.edge),
+        textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 16, fontWeight: FontWeight.w500),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const GoogleLogo(size: 20),
+          const SizedBox(width: 12),
+          Flexible(child: Text(busy ? 'Signing in…' : 'Sign in with Google', textAlign: TextAlign.center)),
+        ],
       ),
     );
   }

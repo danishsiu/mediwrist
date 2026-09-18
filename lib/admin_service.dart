@@ -143,7 +143,7 @@ class AdminService {
     await _thresholdsRef.set(thresholds.toMap());
     await AuditService().logEvent(
       type: 'SYSTEM',
-      message: 'Global alert thresholds updated (HR ${thresholds.minHeartRate}-${thresholds.maxHeartRate}, SpO2 min ${thresholds.minSpo2}%)',
+      message: 'Global alert thresholds updated (HR ${thresholds.minHeartRate}–${thresholds.maxHeartRate} bpm, SpO2 min ${thresholds.minSpo2}%)',
     );
   }
 

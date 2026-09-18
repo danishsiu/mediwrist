@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "575650042968",
+    "firebase_url": "https://mediwrist-f35e9-default-rtdb.asia-southeast1.firebasedatabase.app",
     "project_id": "mediwrist-f35e9",
     "storage_bucket": "mediwrist-f35e9.firebasestorage.app"
   },
@@ -12,7 +13,20 @@
           "package_name": "com.example.mediwrist"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "575650042968-t6eevfah0habgqsmhm5ggk0500p161ma.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mediwrist",
+            "certificate_hash": "05c52ffe3393463deab674327d5fcae2f5806c6b"
+          }
+        },
+        {
+          "client_id": "575650042968-evbpqng3up8hj8247498t9denpogk818.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBO_6EjQdKrkNLg8yXi7ft_W7UY9w7Kxu8"
@@ -20,7 +34,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "575650042968-evbpqng3up8hj8247498t9denpogk818.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "575650042968-bl4uf7kkss396vnvnjtekai4m8un4pkp.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.mediwrist"
+              }
+            }
+          ]
         }
       }
     }

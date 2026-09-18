@@ -56,7 +56,7 @@ exports.notifyOnFallDetected = onValueUpdated(
       await admin.messaging().send({
         token,
         notification: {
-          title: `Fall Detected — ${patientName}`,
+          title: `Fall detected: ${patientName}`,
           body: "Open MediWrist immediately to respond, or call the patient directly.",
         },
         android: {

@@ -23,68 +23,110 @@ double _contrast(Color fg, Color bg) {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/// The color a translucent glass card actually resolves to once composited
-/// over the ambient background — this, not the raw gradient, is what most
-/// body text is read against.
-Color _cardSurface(AppPalette p) => Color.alphaBlend(p.glassSurface, p.bgMid);
-
 void main() {
-  final palettes = [
-    ...AppPalettes.allFor(isDark: false),
-    ...AppPalettes.allFor(isDark: true),
-  ];
+  final palettes = [...AppPalettes.allFor(isDark: false), ...AppPalettes.allFor(isDark: true)];
 
   group('WCAG AA contrast', () {
-    // Healthcare app aimed partly at elderly users: text tones have to
-    // clear AA against the surface they're actually painted on, in both
-    // appearances, for every selectable hue.
+    // Caregivers of every age read this app, often at a glance and under
+    // stress: every text tone has to clear AA against each surface it is
+    // actually painted on, in both appearances, for every ward color.
     for (final p in palettes) {
       final mode = p.isDark ? 'dark' : 'light';
 
-      test('${p.id} ($mode): body text on card surface clears 4.5:1', () {
-        final card = _cardSurface(p);
-        expect(_contrast(p.foreground, card), greaterThanOrEqualTo(4.5),
-            reason: 'foreground on card');
-        expect(_contrast(p.slate, card), greaterThanOrEqualTo(4.5),
-            reason: 'slate on card');
-        expect(_contrast(p.slateLight, card), greaterThanOrEqualTo(4.5),
-            reason: 'slateLight (captions) on card');
-      });
-
-      test('${p.id} ($mode): text on the raw gradient clears 4.5:1', () {
-        // Section labels and page headings sit directly on the gradient,
-        // whose darkest stop in light mode is the worst case.
-        for (final bg in [p.bgTop, p.bgMid, p.bgBottom]) {
-          expect(_contrast(p.foreground, bg), greaterThanOrEqualTo(4.5));
-          expect(_contrast(p.slate, bg), greaterThanOrEqualTo(4.5));
+      test('${p.id} ($mode): text tones clear 4.5:1 on wall, plate and well', () {
+        for (final (name, bg) in [('canvas', p.canvas), ('plate', p.plate), ('sunk', p.sunk)]) {
+          expect(_contrast(p.ink, bg), greaterThanOrEqualTo(4.5), reason: 'ink on $name');
+          expect(_contrast(p.inkSoft, bg), greaterThanOrEqualTo(4.5), reason: 'inkSoft on $name');
+          expect(_contrast(p.inkFaint, bg), greaterThanOrEqualTo(4.5), reason: 'inkFaint (captions) on $name');
         }
       });
 
-      test('${p.id} ($mode): brand primary is legible as text', () {
-        // primary is used for links, active nav labels and button text.
-        expect(_contrast(p.primary, _cardSurface(p)), greaterThanOrEqualTo(4.5));
+      test('${p.id} ($mode): the ward color is legible as text and as a fill', () {
+        // zone is used for links, text buttons and focused labels…
+        expect(_contrast(p.zone, p.plate), greaterThanOrEqualTo(4.5), reason: 'zone on plate');
+        expect(_contrast(p.zone, p.canvas), greaterThanOrEqualTo(4.5), reason: 'zone on canvas');
+        // …and as the fill of primary buttons and the brand tab.
+        expect(_contrast(p.onZone, p.zone), greaterThanOrEqualTo(4.5), reason: 'onZone on zone');
+        // The navigation indicator and selected choices.
+        expect(_contrast(p.onLens, p.lens), greaterThanOrEqualTo(4.5), reason: 'onLens on lens');
       });
 
-      test('${p.id} ($mode): status colors stay distinguishable', () {
-        final card = _cardSurface(p);
-        // 3:1 is the AA floor for large text and graphical objects, which
-        // is what these are used as (big status headings, icons, dots).
-        expect(_contrast(p.safeStrong, card), greaterThanOrEqualTo(3.0),
-            reason: 'safeStrong ("All Clear") on card');
-        expect(_contrast(p.dangerStrong, p.dangerSoft), greaterThanOrEqualTo(3.0),
-            reason: 'dangerStrong on the danger card fill');
+      test('${p.id} ($mode): the ward band carries readable titles and icons', () {
+        // Page titles, the log-out icon and the status bar sit on the band.
+        expect(_contrast(p.onBand, p.band), greaterThanOrEqualTo(4.5), reason: 'onBand on band');
+        // A quiet tone step, but a visible one: the band has to read as the
+        // ward's region against the wall and the plates that overlap it.
+        expect(_contrast(p.band, p.canvas), greaterThanOrEqualTo(1.15), reason: 'band against wall');
+        expect(_contrast(p.band, p.plate), greaterThanOrEqualTo(1.15), reason: 'band against plate');
+        // Section headers are set in the ward color straight on the wall.
+        expect(_contrast(p.zone, p.canvas), greaterThanOrEqualTo(4.5), reason: 'zone headers on canvas');
+      });
+
+      test('${p.id} ($mode): control outlines clear 3:1 (WCAG 1.4.11)', () {
+        expect(_contrast(p.edge, p.plate), greaterThanOrEqualTo(3.0), reason: 'edge on plate');
+        expect(_contrast(p.edge, p.sunk), greaterThanOrEqualTo(3.0), reason: 'edge on sunk');
+      });
+
+      test('${p.id} ($mode): status text reads on its own wash and on a plate', () {
+        for (final (name, ink, wash) in [
+          ('safe', p.safeInk, p.safeWash),
+          ('warn', p.warnInk, p.warnWash),
+          ('danger', p.dangerInk, p.dangerWash),
+        ]) {
+          expect(_contrast(ink, wash), greaterThanOrEqualTo(4.5), reason: '$name ink on its wash');
+          expect(_contrast(ink, p.plate), greaterThanOrEqualTo(4.5), reason: '$name ink on plate');
+        }
+        // Body copy inside the fall card sits on the danger wash.
+        expect(_contrast(p.ink, p.dangerWash), greaterThanOrEqualTo(4.5), reason: 'ink on danger wash');
+        expect(_contrast(p.inkSoft, p.dangerWash), greaterThanOrEqualTo(4.5), reason: 'inkSoft on danger wash');
+      });
+
+      test('${p.id} ($mode): lamps read as graphics and the call button carries white text', () {
+        // 3:1 is the AA floor for graphical objects. The amber lamp is
+        // exempt on purpose: it is always ringed in warnInk and paired
+        // with warnInk text, never shown alone.
+        expect(_contrast(p.safe, p.plate), greaterThanOrEqualTo(3.0), reason: 'safe lamp on plate');
+        expect(_contrast(p.danger, p.plate), greaterThanOrEqualTo(3.0), reason: 'danger lamp on plate');
+        expect(_contrast(p.danger, p.dangerWash), greaterThanOrEqualTo(3.0), reason: 'danger lamp on its wash');
+        expect(_contrast(Colors.white, p.dangerFill), greaterThanOrEqualTo(4.5), reason: 'white on call button');
       });
     }
+
+    test('lamp colors never change with the ward color', () {
+      // An alert must mean the same thing whatever theme is picked.
+      for (final isDark in [false, true]) {
+        final all = AppPalettes.allFor(isDark: isDark);
+        final first = all.first;
+        for (final p in all) {
+          expect(p.safe, first.safe);
+          expect(p.warn, first.warn);
+          expect(p.danger, first.danger);
+          expect(p.dangerFill, first.dangerFill);
+        }
+      }
+    });
   });
 
   group('palette resolution', () {
-    test('defaults to the violet theme in light mode', () {
+    test('defaults to the purple theme in light mode', () {
       final controller = ThemeController();
       expect(controller.palette.id, 'violet');
+      expect(controller.palette.label, 'Purple');
       expect(controller.palette.isDark, isFalse);
     });
 
-    test('legacy and unknown hue ids fall back to violet', () {
+    test('offers four ward colors, purple first', () {
+      expect(AppPalettes.allFor(isDark: false).map((p) => p.id), ['violet', 'blue', 'teal', 'graphite']);
+    });
+
+    test('retired theme ids land on their nearest successor', () {
+      expect(AppPalettes.resolve('sky').id, 'blue');
+      expect(AppPalettes.resolve('haiti').id, 'graphite');
+      expect(AppPalettes.resolve('ruby').id, 'violet');
+      expect(AppPalettes.resolve('sky', isDark: true).id, 'blue');
+    });
+
+    test('unknown hue ids fall back to purple', () {
       for (final legacy in ['ocean', 'midnight', 'light', 'dark', '']) {
         expect(AppPalettes.resolve(legacy).id, 'violet');
         expect(AppPalettes.resolve(legacy, isDark: true).id, 'violet');
@@ -93,13 +135,13 @@ void main() {
 
     test('brightness and hue are independent axes', () {
       final controller = ThemeController();
-      controller.setTheme('sky');
+      controller.setTheme('teal');
       controller.setBrightnessMode(AppBrightnessMode.dark);
-      expect(controller.palette.id, 'sky', reason: 'hue survives a mode switch');
+      expect(controller.palette.id, 'teal', reason: 'hue survives a mode switch');
       expect(controller.palette.isDark, isTrue);
 
       controller.setBrightnessMode(AppBrightnessMode.light);
-      expect(controller.palette.id, 'sky');
+      expect(controller.palette.id, 'teal');
       expect(controller.palette.isDark, isFalse);
     });
 
@@ -109,8 +151,7 @@ void main() {
       expect(controller.isDark, isTrue, reason: 'system follows the device');
 
       controller.setBrightnessMode(AppBrightnessMode.light);
-      expect(controller.isDark, isFalse,
-          reason: 'an explicit choice must win over the device setting');
+      expect(controller.isDark, isFalse, reason: 'an explicit choice must win over the device setting');
 
       controller.setBrightnessMode(AppBrightnessMode.system);
       expect(controller.isDark, isTrue);
@@ -124,8 +165,8 @@ void main() {
 
     test('applyStored restores both axes at once', () {
       final controller = ThemeController();
-      controller.applyStored(themeId: 'ruby', brightnessId: 'dark');
-      expect(controller.themeId, 'ruby');
+      controller.applyStored(themeId: 'graphite', brightnessId: 'dark');
+      expect(controller.themeId, 'graphite');
       expect(controller.brightnessMode, AppBrightnessMode.dark);
       expect(controller.palette.isDark, isTrue);
     });

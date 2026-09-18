@@ -322,7 +322,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Text('Logged in as', style: AppText.theme.labelSmall?.copyWith(color: AppColors.adminTextSecondary)),
                 Text(widget.adminEmail, style: TextStyle(fontSize: 13, color: AppColors.adminTextPrimary, fontWeight: FontWeight.w500, overflow: TextOverflow.ellipsis)),
                 const SizedBox(height: 4),
-                const Text('Super Admin', style: TextStyle(fontSize: 11, color: AppColors.violet, fontWeight: FontWeight.bold)),
+                const Text('Admin', style: TextStyle(fontSize: 11, color: AppColors.violet, fontWeight: FontWeight.bold)),
               ],
             ),
           ),
@@ -332,7 +332,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger.withValues(alpha: 0.1), foregroundColor: AppColors.danger, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
               icon: const Icon(Icons.logout, size: 16),
-              label: const Text('Logout', style: TextStyle(fontWeight: FontWeight.bold)),
+              label: const Text('Log Out', style: TextStyle(fontWeight: FontWeight.bold)),
               onPressed: widget.onLogout,
             ),
           )

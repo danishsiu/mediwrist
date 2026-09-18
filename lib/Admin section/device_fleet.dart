@@ -21,7 +21,7 @@ class _DeviceFleetState extends State<device_fleet> {
         children: [
           Text('Device Fleet', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text('Manage and monitor hardware terminal statuses.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
+          Text('Monitor and manage patient wristbands.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
           const SizedBox(height: 24),
           StreamBuilder<List<PatientSummary>>(
             stream: _adminService.patientsStream(),

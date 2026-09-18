@@ -19,9 +19,9 @@ class _SystemOverviewState extends State<system_overview> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('System Overview', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
+          Text('Overview', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text('Real-time metrics and system operational status.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
+          Text('Patients, alerts and database status at a glance.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
           const SizedBox(height: 16),
 
           // A single compact strip instead of three tall cards — same
@@ -110,7 +110,7 @@ class _SystemOverviewState extends State<system_overview> {
                   children: [
                     const Icon(Icons.analytics_outlined, color: AppColors.violet, size: 18),
                     const SizedBox(width: 8),
-                    Text('Live Gateway Server Status', style: AppText.theme.titleLarge?.copyWith(fontSize: 14, color: AppColors.adminTextPrimary)),
+                    Text('Live Database Status', style: AppText.theme.titleLarge?.copyWith(fontSize: 14, color: AppColors.adminTextPrimary)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -126,7 +126,7 @@ class _SystemOverviewState extends State<system_overview> {
                   },
                 ),
                 Divider(color: AppColors.adminBorder, height: 20),
-                _buildStatusRow('Data Sync Method', 'Firebase onValue Stream', AppColors.violet),
+                _buildStatusRow('Data Sync Method', 'Firebase Live Stream', AppColors.violet),
                 Divider(color: AppColors.adminBorder, height: 20),
                 StreamBuilder<List<PatientSummary>>(
                   stream: _adminService.patientsStream(),

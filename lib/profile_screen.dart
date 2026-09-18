@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'password_rule.dart';
 import 'profile_service.dart';
 import 'background_service.dart';
-import 'app_theme.dart';
+import 'care_errors.dart';
+import 'care_theme.dart';
+import 'care_widgets.dart';
+import 'caregiver/profile_body.dart';
 import 'theme_controller.dart';
 import 'theme_palette.dart';
-import 'glass_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -30,6 +32,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _saving = false;
   String? _loadError;
 
+  /// The details as last loaded or saved. Cancelling an edit restores
+  /// them, so the read-only list never shows text that was never saved.
+  ProfileData _saved = ProfileData();
+
   @override
   void initState() {
     super.initState();
@@ -46,17 +52,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
+  void _fillControllers(ProfileData profile) {
+    _nameController.text = profile.name;
+    _ageController.text = profile.age == 0 ? '' : profile.age.toString();
+    _contactController.text = profile.contactNumber;
+    _emergencyNameController.text = profile.emergencyContactName;
+    _emergencyContactController.text = profile.emergencyContactNumber;
+  }
+
   Future<void> _loadData() async {
     try {
       final profile = await _service.fetchProfile();
       final settings = await _service.fetchSettings();
       if (!mounted) return;
       setState(() {
-        _nameController.text = profile.name;
-        _ageController.text = profile.age == 0 ? '' : profile.age.toString();
-        _contactController.text = profile.contactNumber;
-        _emergencyNameController.text = profile.emergencyContactName;
-        _emergencyContactController.text = profile.emergencyContactNumber;
+        _saved = profile;
+        _fillControllers(profile);
         _settings = settings;
         _loading = false;
         _loadError = null;
@@ -65,7 +76,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = e.toString();
+        _loadError = careErrorMessage(e, fallback: 'Check your connection and try again.');
       });
     }
   }
@@ -79,7 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final contact = _contactController.text.trim();
 
     if (name.isEmpty) return 'Patient name is required';
-    if (name.length > 60) return 'Patient name is too long';
+    if (name.length > 60) return 'Patient name must be 60 characters or fewer';
 
     if (ageText.isNotEmpty) {
       final age = int.tryParse(ageText);
@@ -94,7 +105,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (contact.isNotEmpty) {
       final digitCount = contact.replaceAll(RegExp(r'[^0-9]'), '').length;
       if (!phonePattern.hasMatch(contact) || digitCount < 7) {
-        return 'Enter a valid patient contact number';
+        return 'Enter a valid patient phone number';
       }
     }
 
@@ -102,7 +113,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (emergencyContact.isNotEmpty) {
       final digitCount = emergencyContact.replaceAll(RegExp(r'[^0-9]'), '').length;
       if (!phonePattern.hasMatch(emergencyContact) || digitCount < 7) {
-        return 'Enter a valid secondary contact number';
+        return 'Enter a valid second contact phone number';
       }
     }
 
@@ -128,6 +139,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await _service.saveProfile(profile);
       if (!mounted) return;
       setState(() {
+        _saved = profile;
         _editingInfo = false;
         _saving = false;
       });
@@ -135,8 +147,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      _showSnack('Failed to save: $e', isError: true);
+      _showSnack(
+        careErrorMessage(e, fallback: "Couldn’t save the changes. Check your connection and try again."),
+        isError: true,
+      );
     }
+  }
+
+  void _toggleEditing() {
+    setState(() {
+      if (_editingInfo) _fillControllers(_saved);
+      _editingInfo = !_editingInfo;
+    });
   }
 
   Future<void> _updateSettings(SettingsData newSettings) async {
@@ -144,139 +166,94 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       await _service.saveSettings(newSettings);
     } catch (e) {
-      _showSnack('Failed to save settings: $e', isError: true);
+      _showSnack(
+        careErrorMessage(e, fallback: "Couldn’t save that setting. Check your connection and try again."),
+        isError: true,
+      );
     }
   }
 
   void _showSnack(String message, {bool isError = false}) {
     if (!mounted) return;
-    final palette = AppThemeScope.of(context).palette;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AppColors.danger : palette.primary,
-      ),
-    );
-  }
-
-  /// Shared field styling for dialog text inputs — mirrors _infoField's
-  /// palette wiring so dialog content stays as legible as the rest of the
-  /// glass-styled UI.
-  InputDecoration _dialogFieldDecoration(AppPalette palette, String label) {
-    return InputDecoration(
-      labelText: label,
-      labelStyle: TextStyle(color: palette.slate),
-      floatingLabelStyle: TextStyle(color: palette.primary),
-      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.primaryMist)),
-      focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: palette.primary, width: 1.5)),
+    showCareSnack(
+      context,
+      AppThemeScope.of(context).palette,
+      message,
+      tone: isError ? SnackTone.error : SnackTone.info,
     );
   }
 
   Future<void> _showChangePasswordDialog() async {
-    final palette = AppThemeScope.of(context).palette;
     final currentController = TextEditingController();
     final newController = TextEditingController();
     final formKey = GlobalKey<FormState>();
 
     await showDialog(
       context: context,
-      builder: (ctx) => GlassDialog(
-        palette: palette,
-        child: Form(
+      builder: (ctx) => AlertDialog(
+        title: const Text('Change password'),
+        scrollable: true,
+        content: Form(
           key: formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Change Password', style: TextStyle(color: palette.foreground, fontSize: 18, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 18),
               TextFormField(
                 controller: currentController,
                 obscureText: true,
-                style: TextStyle(color: palette.foreground),
-                decoration: _dialogFieldDecoration(palette, 'Current password'),
+                autofillHints: const [AutofillHints.password],
+                decoration: const InputDecoration(labelText: 'Current password'),
                 validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
               ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: newController,
                 obscureText: true,
-                style: TextStyle(color: palette.foreground),
-                decoration: _dialogFieldDecoration(palette, 'New password'),
-                validator: (v) =>
-                (v == null || v.length < 6) ? 'Minimum 6 characters' : null,
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: Text('Cancel', style: TextStyle(color: palette.slate)),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: palette.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                    onPressed: () async {
-                      if (!formKey.currentState!.validate()) return;
-                      try {
-                        await _service.changePassword(
-                          currentPassword: currentController.text,
-                          newPassword: newController.text,
-                        );
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        _showSnack('Password changed successfully');
-                      } catch (e) {
-                        _showSnack('Failed: $e', isError: true);
-                      }
-                    },
-                    child: const Text('Update', style: TextStyle(color: Colors.white)),
-                  ),
-                ],
+                autofillHints: const [AutofillHints.newPassword],
+                // The same rule as creating an account.
+                decoration: const InputDecoration(
+                  labelText: 'New password',
+                  helperText: passwordRuleHint,
+                  helperMaxLines: 2,
+                ),
+                validator: (v) => passwordProblem(v ?? ''),
               ),
             ],
           ),
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
+              try {
+                await _service.changePassword(currentPassword: currentController.text, newPassword: newController.text);
+                if (!ctx.mounted) return;
+                Navigator.pop(ctx);
+                _showSnack('Password changed');
+              } catch (e) {
+                _showSnack(
+                  careErrorMessage(
+                    e,
+                    fallback: "Couldn’t change the password. Check your connection and try again.",
+                    wrongPassword: "Your current password isn’t right. Check it and try again.",
+                  ),
+                  isError: true,
+                );
+              }
+            },
+            child: const Text('Change password'),
+          ),
+        ],
       ),
     );
   }
 
   Future<void> _confirmLogout() async {
-    final palette = AppThemeScope.of(context).palette;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => GlassDialog(
-        palette: palette,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Log out?', style: TextStyle(color: palette.foreground, fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            Text('You will need to sign in again to view your vitals.', style: TextStyle(color: palette.slate)),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: Text('Cancel', style: TextStyle(color: palette.slate)),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: palette.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Log out', style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
     // No manual navigation needed — MyApp's StreamBuilder on
     // authStateChanges() swaps to AuthScreen automatically once signed out.
-    if (confirmed == true) {
+    if (await confirmCareLogout(context)) {
       await stopMonitoringService();
       await FirebaseAuth.instance.signOut();
     }
@@ -287,43 +264,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final palette = AppThemeScope.of(context).palette;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => GlassDialog(
-        palette: palette,
-        child: Column(
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete account?'),
+        scrollable: true,
+        content: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Delete account', style: TextStyle(color: palette.foreground, fontSize: 18, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 12),
-            Text(
-              'This permanently deletes your account and all vitals history. This cannot be undone.',
-              style: TextStyle(color: palette.slate),
-            ),
-            const SizedBox(height: 12),
+            const Text('This permanently deletes your account and all vitals history. This cannot be undone.'),
+            const SizedBox(height: 16),
             TextField(
               controller: currentController,
               obscureText: true,
-              style: TextStyle(color: palette.foreground),
-              decoration: _dialogFieldDecoration(palette, 'Confirm password'),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: Text('Cancel', style: TextStyle(color: palette.slate)),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Delete', style: TextStyle(color: Colors.white)),
-                ),
-              ],
+              autofillHints: const [AutofillHints.password],
+              decoration: const InputDecoration(labelText: 'Current password'),
             ),
           ],
         ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: palette.dangerFill, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
       ),
     );
     if (confirmed == true) {
@@ -332,205 +297,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
         // StreamBuilder in MyApp handles the redirect to AuthScreen once
         // the user is deleted and signed out.
       } catch (e) {
-        _showSnack('Failed to delete account: $e', isError: true);
+        _showSnack(
+          careErrorMessage(
+            e,
+            fallback: "Couldn’t delete the account. Check your connection and try again.",
+            wrongPassword: "Your current password isn’t right. Check it and try again.",
+          ),
+          isError: true,
+        );
       }
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final themeController = AppThemeScope.of(context);
-    final palette = themeController.palette;
-
-    if (_loading) {
-      return Center(child: CircularProgressIndicator(color: palette.primary));
-    }
-
-    if (_loadError != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline_rounded, color: AppColors.danger, size: 48),
-              const SizedBox(height: 16),
-              Text('Could not load your profile',
-                  style: TextStyle(color: palette.foreground, fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 8),
-              Text(_loadError!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: palette.slate, fontSize: 12)),
-              const SizedBox(height: 20),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: palette.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                onPressed: () {
-                  setState(() => _loading = true);
-                  _loadData();
-                },
-                child: const Text('Retry', style: TextStyle(color: Colors.white)),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final initials = _nameController.text.trim().isNotEmpty
-        ? _nameController.text.trim()[0].toUpperCase()
-        : (_service.email?.substring(0, 1).toUpperCase() ?? '?');
-
-    return SingleChildScrollView(
-      // Matches the other tabs; the page title now lives in the shared
-      // header rather than being repeated at the top of each scroll body.
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Identity card — horizontal layout: avatar, then name/email.
-          GlassCard(
-            palette: palette,
-            padding: const EdgeInsets.all(16),
-            borderRadius: BorderRadius.circular(20),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: palette.primaryGradient,
-                  ),
-                  child: CircleAvatar(
-                    radius: 28,
-                    // Punches back to the page's own background so the ring
-                    // above reads as a gradient outline, not a white disc
-                    // floating on a dark card.
-                    backgroundColor: palette.isDark ? palette.bgMid : Colors.white,
-                    child: Text(
-                      initials,
-                      style: GoogleFonts.sora(fontSize: 20, color: palette.primary, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _nameController.text.isEmpty ? 'Unnamed Patient' : _nameController.text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: palette.foreground),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _service.email ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: palette.slate, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          _sectionLabel(palette, 'Appearance'),
-          const SizedBox(height: 10),
-          _brightnessSelector(palette, themeController),
-          const SizedBox(height: 12),
-          _themeSwatchGrid(palette, themeController),
-          const SizedBox(height: 20),
-
-          _sectionLabel(
-            palette,
-            'Patient Information',
-            trailing: IconButton(
-              icon: Icon(_editingInfo ? Icons.close : Icons.edit_outlined, color: palette.primary, size: 20),
-              tooltip: _editingInfo ? 'Cancel editing' : 'Edit patient information',
-              onPressed: () => setState(() => _editingInfo = !_editingInfo),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            ),
-          ),
-          const SizedBox(height: 10),
-          _groupedCard(palette, [
-            _infoField(palette, 'Patient Name', _nameController, enabled: _editingInfo),
-            _infoField(palette, 'Patient Age', _ageController, enabled: _editingInfo, keyboardType: TextInputType.number),
-            _infoField(palette, 'Patient Contact Number (used for auto-call)', _contactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
-            _infoField(palette, 'Secondary Contact Name', _emergencyNameController, enabled: _editingInfo),
-            _infoField(palette, 'Secondary Contact Number', _emergencyContactController, enabled: _editingInfo, keyboardType: TextInputType.phone),
-            if (_editingInfo)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: palette.primaryGradient,
-                      boxShadow: palette.buttonShadow(palette.primary),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: _saving ? null : _savePersonalInfo,
-                        child: Center(
-                          child: _saving
-                              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                              : Text('Save Changes', style: GoogleFonts.sora(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ]),
-          const SizedBox(height: 20),
-
-          _sectionLabel(palette, 'Privacy'),
-          const SizedBox(height: 10),
-          _groupedCard(palette, [
-            _switchRow(
-              palette,
-              icon: Icons.visibility_outlined,
-              label: 'Share vitals with admin',
-              value: _settings.shareDataWithAdmin,
-              onChanged: (v) => _updateSettings(_settings.copyWith(shareDataWithAdmin: v)),
-            ),
-            _divider(palette),
-            _switchRow(
-              palette,
-              icon: Icons.lock_clock_outlined,
-              label: 'Require login on app open',
-              value: _settings.requireLoginOnOpen,
-              onChanged: (v) => _updateSettings(_settings.copyWith(requireLoginOnOpen: v)),
-            ),
-          ]),
-          const SizedBox(height: 20),
-
-          _sectionLabel(palette, 'Account'),
-          const SizedBox(height: 10),
-          _groupedCard(palette, [
-            _navRow(palette, Icons.lock_outline_rounded, 'Change Password', palette.primary, _showChangePasswordDialog),
-            _divider(palette),
-            _navRow(palette, Icons.logout_rounded, 'Log out', palette.primary, _confirmLogout),
-            _divider(palette),
-            _navRow(palette, Icons.delete_outline_rounded, 'Delete Account', AppColors.danger, _confirmDeleteAccount),
-          ]),
-        ],
-      ),
-    );
-  }
-
-  /// Called when the user taps a theme swatch — applies it immediately
-  /// across the whole app (via [ThemeController.setTheme]) and persists
-  /// the choice through the existing settings sync path.
+  /// Called when the caregiver picks a color theme — applies it
+  /// immediately across the whole app (via [ThemeController.setTheme]) and
+  /// persists the choice through the existing settings sync path.
   void _selectTheme(ThemeController themeController, String id) {
     themeController.setTheme(id);
     _updateSettings(_settings.copyWith(themeMode: id));
@@ -541,264 +322,84 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _updateSettings(_settings.copyWith(brightnessMode: mode.id));
   }
 
-  /// Light / Dark / System selector. Brightness is a separate axis from
-  /// the color theme below, so switching to Dark keeps whichever hue the
-  /// patient already chose.
-  Widget _brightnessSelector(AppPalette palette, ThemeController themeController) {
-    final selected = themeController.brightnessMode;
+  @override
+  Widget build(BuildContext context) {
+    final themeController = AppThemeScope.of(context);
+    final palette = themeController.palette;
 
-    return GlassCard(
+    if (_loading) {
+      return SingleChildScrollView(
+        padding: Care.page,
+        child: LoadingNotice(palette: palette, label: 'Loading profile'),
+      );
+    }
+
+    if (_loadError != null) {
+      return _LoadError(
+        palette: palette,
+        message: _loadError!,
+        onRetry: () {
+          setState(() => _loading = true);
+          _loadData();
+        },
+      );
+    }
+
+    return ProfileBody(
       palette: palette,
-      padding: const EdgeInsets.all(5),
-      borderRadius: BorderRadius.circular(18),
-      blur: 12,
-      child: SizedBox(
-        height: 62,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            const modes = AppBrightnessMode.values;
-            final slotWidth = constraints.maxWidth / modes.length;
-            return Stack(
-              alignment: Alignment.center,
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 280),
-                  curve: Curves.easeOutCubic,
-                  left: slotWidth * modes.indexOf(selected),
-                  width: slotWidth,
-                  top: 0,
-                  bottom: 0,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: palette.primaryGradient,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: palette.buttonShadow(palette.primary),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: modes.map((mode) {
-                    final isSelected = mode == selected;
-                    return Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () => _selectBrightness(themeController, mode),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              mode.icon,
-                              size: 19,
-                              color: isSelected ? Colors.white : palette.slate,
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              mode.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: isSelected ? Colors.white : palette.foreground,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
+      email: _service.email ?? '',
+      nameController: _nameController,
+      ageController: _ageController,
+      contactController: _contactController,
+      emergencyNameController: _emergencyNameController,
+      emergencyContactController: _emergencyContactController,
+      editing: _editingInfo,
+      saving: _saving,
+      onToggleEditing: _toggleEditing,
+      onSave: _savePersonalInfo,
+      selectedHueId: themeController.themeId,
+      brightnessMode: themeController.brightnessMode,
+      onHueSelected: (id) => _selectTheme(themeController, id),
+      onBrightnessSelected: (mode) => _selectBrightness(themeController, mode),
+      shareDataWithAdmin: _settings.shareDataWithAdmin,
+      requireLoginOnOpen: _settings.requireLoginOnOpen,
+      onShareChanged: (v) => _updateSettings(_settings.copyWith(shareDataWithAdmin: v)),
+      onRequireLoginChanged: (v) => _updateSettings(_settings.copyWith(requireLoginOnOpen: v)),
+      onChangePassword: _showChangePasswordDialog,
+      onLogout: _confirmLogout,
+      onDeleteAccount: _confirmDeleteAccount,
     );
   }
+}
 
-  /// 2-column grid of selectable theme swatches shown in the Appearance
-  /// section — each is a small gradient preview + label, with the active
-  /// one highlighted. Previews resolve at the current brightness, so a
-  /// swatch shows the theme as it will actually look once applied.
-  Widget _themeSwatchGrid(AppPalette palette, ThemeController themeController) {
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 2.4,
-      children: AppPalettes.allFor(isDark: palette.isDark).map((p) {
-        final isSelected = themeController.themeId == p.id;
-        return InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => _selectTheme(themeController, p.id),
-          child: GlassCard(
-            palette: palette,
-            padding: const EdgeInsets.all(12),
-            borderRadius: BorderRadius.circular(16),
-            blur: 10,
-            borderColor: isSelected ? p.primary : palette.glassBorder,
-            child: Row(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: p.primaryGradient,
-                    border: isSelected ? Border.all(color: palette.foreground.withValues(alpha: 0.5), width: 2) : null,
-                  ),
-                  child: isSelected
-                      ? const Icon(Icons.check_rounded, color: Colors.white, size: 16)
-                      : null,
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    p.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected ? p.primary : palette.foreground,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
+class _LoadError extends StatelessWidget {
+  final AppPalette palette;
+  final String message;
+  final VoidCallback onRetry;
 
-  /// Small gray caption sitting above a grouped card — matches the
-  /// reference's "ACCOUNT" / "PREFERENCES" style section labels,
-  /// instead of the old bold title living inside the card itself.
-  Widget _sectionLabel(AppPalette palette, String text, {Widget? trailing}) {
-    return Row(
-      children: [
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: palette.slate, fontSize: 13, fontWeight: FontWeight.w600),
-          ),
-        ),
-        if (trailing != null) ...[const Spacer(), trailing],
-      ],
-    );
-  }
+  const _LoadError({required this.palette, required this.message, required this.onRetry});
 
-  /// Frosted-glass card holding a set of rows — no header inside, since
-  /// the section label now lives above it.
-  Widget _groupedCard(AppPalette palette, List<Widget> children) {
-    return GlassCard(
-      palette: palette,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      borderRadius: BorderRadius.circular(20),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-    );
-  }
-
-  Widget _divider(AppPalette palette) => Divider(height: 1, color: palette.primaryMist.withValues(alpha: 0.6));
-
-  /// Navigation-style row: icon circle, label, trailing chevron — the
-  /// reference's core repeated pattern for tappable settings rows.
-  Widget _navRow(AppPalette palette, IconData icon, String label, Color color, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return SingleChildScrollView(
+      padding: Care.page,
+      child: Plate(
+        palette: palette,
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(icon, color: color, size: 17),
+            Center(
+              child: Lamp(palette: palette, state: LampState.warn, size: 14),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: color == AppColors.danger ? AppColors.danger : palette.foreground, fontWeight: FontWeight.w600, fontSize: 14),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.arrow_forward_ios_rounded, color: palette.slateLight, size: 14),
+            const SizedBox(height: 14),
+            Text("Couldn’t load the profile", textAlign: TextAlign.center, style: text.titleMedium),
+            const SizedBox(height: 6),
+            Text(message, textAlign: TextAlign.center, style: text.bodyMedium),
+            const SizedBox(height: 18),
+            FilledButton(onPressed: onRetry, child: const Text('Try again')),
           ],
-        ),
-      ),
-    );
-  }
-
-  /// Same row shape as _navRow, but with a Switch instead of a chevron
-  /// — used for the two boolean Privacy settings.
-  Widget _switchRow(
-    AppPalette palette, {
-    required IconData icon,
-    required String label,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: palette.primarySoft, shape: BoxShape.circle),
-            child: Icon(icon, color: palette.primary, size: 17),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: palette.foreground, fontWeight: FontWeight.w600, fontSize: 13.5),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Switch(value: value, onChanged: onChanged, activeThumbColor: palette.primary),
-        ],
-      ),
-    );
-  }
-
-  Widget _infoField(
-      AppPalette palette,
-      String label,
-      TextEditingController controller, {
-        required bool enabled,
-        TextInputType? keyboardType,
-      }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: TextField(
-        controller: controller,
-        enabled: enabled,
-        keyboardType: keyboardType,
-        style: TextStyle(color: palette.foreground, fontSize: 14),
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(color: palette.slate, fontSize: 12.5),
-          filled: true,
-          fillColor: enabled ? palette.glassSurface : palette.glassSurface.withValues(alpha: palette.isDark ? 0.03 : 0.35),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primaryMist)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primary, width: 1.5)),
-          disabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: palette.primaryMist)),
-          isDense: true,
         ),
       ),
     );

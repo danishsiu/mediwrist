@@ -44,7 +44,7 @@ class _UsersLinksState extends State<users_links> {
         content: Text(
           makeAdmin
               ? 'This user will gain full access to every patient\'s data and system controls.'
-              : 'This user will lose admin access and return to a normal patient account.',
+              : 'This user will lose admin access and return to a regular account.',
           style: TextStyle(color: AppColors.adminTextSecondary),
         ),
         actions: [
@@ -69,7 +69,7 @@ class _UsersLinksState extends State<users_links> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.danger),
+            SnackBar(content: Text('Failed to update admin access: $e'), backgroundColor: AppColors.danger),
           );
         }
       }
@@ -91,7 +91,7 @@ class _UsersLinksState extends State<users_links> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed: $e'), backgroundColor: AppColors.danger),
+          SnackBar(content: Text('Failed to grant admin access: $e'), backgroundColor: AppColors.danger),
         );
       }
     } finally {
@@ -110,7 +110,7 @@ class _UsersLinksState extends State<users_links> {
         children: [
           Text('Users & Links', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text('Manage user accounts, device links, and admin access permissions.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
+          Text('View users and device links, and manage admin access.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
           const SizedBox(height: 24),
 
           // --- Grant admin by UID (covers users not yet showing below) ---
@@ -134,7 +134,7 @@ class _UsersLinksState extends State<users_links> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'For accounts that haven\'t used the patient app yet (so they don\'t appear in the list below). Find their UID under Authentication in the Firebase Console.',
+                  'For accounts that haven\'t used the MediWrist app yet (so they don\'t appear in the list below). Find their UID under Authentication in the Firebase Console.',
                   style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 12),
@@ -277,7 +277,7 @@ class _UsersLinksState extends State<users_links> {
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
-                                  hasDevice ? 'Linked' : 'No Link',
+                                  hasDevice ? 'Linked' : 'Not Linked',
                                   style: TextStyle(color: hasDevice ? AppColors.violet : AppColors.adminTextSecondary, fontSize: 11, fontWeight: FontWeight.w500),
                                 ),
                               ),

@@ -25,7 +25,10 @@ class _SystemAuditState extends State<system_audit> {
 
   String _formatTime(int ms) {
     final d = DateTime.fromMillisecondsSinceEpoch(ms);
-    return "${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}:${d.second.toString().padLeft(2, '0')}";
+    // The log spans days, so a bare time of day can't tell today's rows
+    // from last week's.
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return "${d.day} ${months[d.month - 1]} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}";
   }
 
   // UC 6.0 Alternative Flow: reject illogical ranges (e.g. min threshold
@@ -35,7 +38,7 @@ class _SystemAuditState extends State<system_audit> {
       return 'Min Heart Rate must be lower than Max Heart Rate.';
     }
     if (minHr < 0 || maxHr > 300) {
-      return 'Heart rate values must be within a realistic range (0-300 BPM).';
+      return 'Heart rate must be between 0 and 300 bpm.';
     }
     if (minSpo2 < 0 || minSpo2 > 100) {
       return 'Min SpO2 must be between 0 and 100%.';
@@ -50,7 +53,7 @@ class _SystemAuditState extends State<system_audit> {
 
     if (minHr == null || maxHr == null || minSpo2 == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter valid numbers for all fields'), backgroundColor: AppColors.danger),
+        const SnackBar(content: Text('Enter a whole number in every field.'), backgroundColor: AppColors.danger),
       );
       return;
     }
@@ -105,7 +108,7 @@ class _SystemAuditState extends State<system_audit> {
         children: [
           Text('System & Audit', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
           const SizedBox(height: 4),
-          Text('Global alert configuration and real-time operations trail.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
+          Text('Set alert thresholds and review recent activity.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
           const SizedBox(height: 24),
 
           // --- Global Alert Thresholds ---
@@ -140,7 +143,7 @@ class _SystemAuditState extends State<system_audit> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Applies fleet-wide — vitals outside these ranges flag as abnormal for every patient.',
+                      'Applies to every patient. Readings outside these limits are flagged as out of range.',
                       style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
                     ),
                     const SizedBox(height: 16),
@@ -188,7 +191,7 @@ class _SystemAuditState extends State<system_audit> {
             style: const TextStyle(color: AppColors.adminTextPrimary, fontSize: 13),
             onChanged: (value) => setState(() => _auditQuery = value.trim().toLowerCase()),
             decoration: InputDecoration(
-              hintText: 'Search audit log (e.g. unlink, threshold, admin)',
+              hintText: 'Search (e.g. unlink, threshold)',
               hintStyle: TextStyle(color: AppColors.adminTextMuted, fontSize: 13),
               prefixIcon: Icon(Icons.search, color: AppColors.adminTextMuted, size: 18),
               suffixIcon: _auditQuery.isEmpty

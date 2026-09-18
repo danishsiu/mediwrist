@@ -1,13 +1,11 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'app_theme.dart';
+import 'care_errors.dart';
+import 'care_theme.dart';
+import 'care_widgets.dart';
 import 'theme_palette.dart';
-import 'glass_card.dart';
-import 'lantern_button.dart';
 import 'mediwrist_logo.dart';
 import 'audit_service.dart';
 
@@ -60,9 +58,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       if (refreshed != null && refreshed.emailVerified) {
         _pollTimer?.cancel();
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Email verified! Please sign in to continue.')),
-          );
+          showCareSnack(context, _palette, 'Email verified. Please sign in to continue.');
         }
         // Brief pause so the confirmation above is actually visible before
         // signOut() swaps this screen out from under it.
@@ -71,14 +67,15 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
         return;
       }
       if (!silent && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Not verified yet — check your inbox and tap the link, then try again.")),
-        );
+        showCareSnack(context, _palette, 'Not verified yet. Open the link in your email, then try again.');
       }
     } catch (e) {
       if (!silent && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not check verification status: $e'), backgroundColor: AppColors.danger),
+        showCareSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: "Couldn’t check whether the email is verified. Try again in a moment."),
+          tone: SnackTone.error,
         );
       }
     } finally {
@@ -93,15 +90,16 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       await widget.user.sendEmailVerification();
       await AuditService().logEvent(type: 'AUTH', message: 'Verification email resent');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Verification email sent again — check your inbox.')),
-        );
+        showCareSnack(context, _palette, 'Verification email sent again. Check your inbox.');
       }
       _startCooldown();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not resend: $e'), backgroundColor: AppColors.danger),
+        showCareSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: "Couldn’t send the email again. Try again in a moment."),
+          tone: SnackTone.error,
         );
       }
     } finally {
@@ -135,136 +133,139 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   /// blocks reaching Profile), so — same as AuthScreen — it follows the
   /// device's own light/dark setting on the app's default hue.
   AppPalette get _palette => AppPalettes.resolve(
-        AppPalettes.defaultHueId,
-        isDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
-      );
+    AppPalettes.defaultHueId,
+    isDark: MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final palette = _palette;
-    final email = widget.user.email ?? 'your email';
+    return EmailVerificationView(
+      palette: _palette,
+      email: widget.user.email ?? 'your email',
+      checking: _checking,
+      resending: _resending,
+      resendCooldown: _resendCooldown,
+      onCheck: () => _checkVerified(),
+      onResend: _resend,
+      onSignOut: _signOut,
+    );
+  }
+}
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: palette.isDark
-          ? SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent)
-          : SystemUiOverlayStyle.dark.copyWith(statusBarColor: Colors.transparent),
-      child: Scaffold(
-        body: Stack(
-          children: [
-            Container(decoration: BoxDecoration(gradient: palette.backgroundGradient)),
-            if (palette.usesAmbientGlow) ...[
-              Positioned(
-                top: -100,
-                left: -80,
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
-                  child: Container(
-                    width: 280,
-                    height: 280,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: palette.blobPrimary),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: -120,
-                right: -80,
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 100, sigmaY: 100),
-                  child: Container(
-                    width: 300,
-                    height: 300,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: palette.blobSecondary),
-                  ),
-                ),
-              ),
-            ],
-            Center(
+/// The verification screen's layout, separate from the Firebase user it
+/// polls so it can be previewed and tested on its own.
+class EmailVerificationView extends StatelessWidget {
+  final AppPalette palette;
+  final String email;
+  final bool checking;
+  final bool resending;
+  final int resendCooldown;
+  final VoidCallback onCheck;
+  final VoidCallback onResend;
+  final VoidCallback onSignOut;
+
+  const EmailVerificationView({
+    super.key,
+    required this.palette,
+    required this.email,
+    required this.checking,
+    required this.resending,
+    required this.resendCooldown,
+    required this.onCheck,
+    required this.onResend,
+    required this.onSignOut,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return Theme(
+      data: buildCareTheme(p),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: careOverlayStyle(p),
+        child: Scaffold(
+          backgroundColor: p.canvas,
+          body: SafeArea(
+            child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: Container(
-                  width: 400,
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  child: GlassCard(
-                    palette: palette,
-                    padding: const EdgeInsets.all(32.0),
-                    borderRadius: BorderRadius.circular(28),
-                    blur: 20,
-                    tint: palette.isDark ? palette.glassSurface : Colors.white.withValues(alpha: 0.85),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const MediWristTile(size: 56),
-                        const SizedBox(height: 24),
-                        Text('Verify Your Email', style: AppText.theme.headlineMedium!.copyWith(color: palette.foreground)),
-                        const SizedBox(height: 12),
-                        Text(
-                          'We sent a verification link to',
-                          textAlign: TextAlign.center,
-                          style: AppText.theme.bodyMedium!.copyWith(color: palette.slate),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          email,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: palette.primary, fontWeight: FontWeight.w700, fontSize: 15),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          "Open it and tap the link — this page updates on its own once it's confirmed. Check your spam folder if you don't see it.",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: palette.slate, fontSize: 12.5, height: 1.4),
-                        ),
-                        const SizedBox(height: 28),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              gradient: palette.primaryGradient,
-                              boxShadow: palette.buttonShadow(palette.primary),
-                            ),
-                            child: LanternButton(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: _checking ? null : () => _checkVerified(),
-                              child: Center(
-                                child: _checking
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                      )
-                                    : Text(
-                                        "I've Verified — Continue",
-                                        style: GoogleFonts.sora(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
-                                      ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        TextButton(
-                          onPressed: (_resendCooldown > 0 || _resending) ? null : _resend,
-                          child: Text(
-                            _resendCooldown > 0
-                                ? 'Resend available in ${_resendCooldown}s'
-                                : (_resending ? 'Sending…' : 'Resend verification email'),
-                            style: TextStyle(color: palette.primary, fontSize: 13, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: _signOut,
-                          child: Text('Sign out', style: TextStyle(color: palette.slate, fontSize: 12.5)),
-                        ),
-                      ],
-                    ),
-                  ),
+                padding: const EdgeInsets.fromLTRB(Care.gutter, 32, Care.gutter, 32),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Builder(builder: _content),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    final cooling = resendCooldown > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: MediWristTile(size: 60, color: p.zone, glyphColor: p.onZone),
+        ),
+        const SizedBox(height: 18),
+        Semantics(
+          header: true,
+          child: Text('Check your email', textAlign: TextAlign.center, style: text.headlineMedium),
+        ),
+        const SizedBox(height: 28),
+        Plate(
+          palette: p,
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('We sent a verification link to', textAlign: TextAlign.center, style: text.bodyMedium),
+              const SizedBox(height: 4),
+              Text(
+                email,
+                textAlign: TextAlign.center,
+                style: text.titleMedium!.copyWith(color: p.zone),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Open the email and tap the link. This page updates on its own once your email is verified. Check your spam folder if you don’t see it.',
+                textAlign: TextAlign.center,
+                style: text.bodyMedium,
+              ),
+              const SizedBox(height: 22),
+              FilledButton(
+                onPressed: checking ? null : onCheck,
+                child: checking
+                    ? SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
+                      )
+                    : const Text('I’ve verified, continue'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: (cooling || resending) ? null : onResend,
+                child: Text(
+                  cooling
+                      ? 'Resend in $resendCooldown ${resendCooldown == 1 ? 'second' : 'seconds'}'
+                      : (resending ? 'Sending…' : 'Resend verification email'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        TextButton(
+          onPressed: onSignOut,
+          style: TextButton.styleFrom(foregroundColor: p.inkSoft),
+          child: const Text('Log out'),
+        ),
+      ],
     );
   }
 }
