@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'care_errors.dart';
-import 'care_theme.dart';
-import 'care_widgets.dart';
-import 'theme_palette.dart';
 import 'mediwrist_logo.dart';
 import 'audit_service.dart';
+import 'theme/mediwrist_theme.dart';
 
 /// Gate shown right after sign-in when the account's email hasn't been
 /// verified yet. Blocks access to patient/admin data until the user taps
@@ -58,7 +56,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       if (refreshed != null && refreshed.emailVerified) {
         _pollTimer?.cancel();
         if (mounted) {
-          showCareSnack(context, _palette, 'Email verified. Please sign in to continue.');
+          showMwSnack(context, _palette, 'Email verified. Please sign in to continue.');
         }
         // Brief pause so the confirmation above is actually visible before
         // signOut() swaps this screen out from under it.
@@ -67,11 +65,11 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
         return;
       }
       if (!silent && mounted) {
-        showCareSnack(context, _palette, 'Not verified yet. Open the link in your email, then try again.');
+        showMwSnack(context, _palette, 'Not verified yet. Open the link in your email, then try again.');
       }
     } catch (e) {
       if (!silent && mounted) {
-        showCareSnack(
+        showMwSnack(
           context,
           _palette,
           careErrorMessage(e, fallback: "Couldn’t check whether the email is verified. Try again in a moment."),
@@ -90,12 +88,12 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       await widget.user.sendEmailVerification();
       await AuditService().logEvent(type: 'AUTH', message: 'Verification email resent');
       if (mounted) {
-        showCareSnack(context, _palette, 'Verification email sent again. Check your inbox.');
+        showMwSnack(context, _palette, 'Verification email sent again. Check your inbox.');
       }
       _startCooldown();
     } catch (e) {
       if (mounted) {
-        showCareSnack(
+        showMwSnack(
           context,
           _palette,
           careErrorMessage(e, fallback: "Couldn’t send the email again. Try again in a moment."),
@@ -180,15 +178,15 @@ class EmailVerificationView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = palette;
     return Theme(
-      data: buildCareTheme(p),
+      data: buildMediWristTheme(p),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: careOverlayStyle(p),
+        value: mwOverlayStyle(p),
         child: Scaffold(
-          backgroundColor: p.canvas,
+          backgroundColor: p.body,
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(Care.gutter, 32, Care.gutter, 32),
+                padding: const EdgeInsets.fromLTRB(Mw.gutter, Mw.space8, Mw.gutter, Mw.space8),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: Builder(builder: _content),
@@ -201,6 +199,8 @@ class EmailVerificationView extends StatelessWidget {
     );
   }
 
+  /// What was sent and where is read in a window; what to do about it is
+  /// the keys under it.
   Widget _content(BuildContext context) {
     final p = palette;
     final text = Theme.of(context).textTheme;
@@ -208,58 +208,56 @@ class EmailVerificationView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(
-          child: MediWristTile(size: 60, color: p.zone, glyphColor: p.onZone),
-        ),
-        const SizedBox(height: 18),
+        Center(child: MediWristTile(size: 60, color: p.key, glyphColor: p.onKey)),
+        const SizedBox(height: Mw.space5),
         Semantics(
           header: true,
-          child: Text('Check your email', textAlign: TextAlign.center, style: text.headlineMedium),
+          child: Text('Check Your Email', textAlign: TextAlign.center, style: text.headlineMedium),
         ),
-        const SizedBox(height: 28),
-        Plate(
+        const SizedBox(height: Mw.space6),
+        MwWindow(
           palette: p,
-          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          padding: const EdgeInsets.fromLTRB(Mw.space5, Mw.space6, Mw.space5, Mw.space6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Center(child: MwGlyphWell(palette: p, icon: Icons.mark_email_unread_outlined, color: p.accent, size: 48)),
+              const SizedBox(height: Mw.space4),
               Text('We sent a verification link to', textAlign: TextAlign.center, style: text.bodyMedium),
-              const SizedBox(height: 4),
+              const SizedBox(height: Mw.space1),
+              Text(email, textAlign: TextAlign.center, style: text.titleMedium),
+              const SizedBox(height: Mw.space3),
+              // Two short lines read comfortably centred; the page itself says
+              // when the email is verified, so that needs no sentence.
               Text(
-                email,
-                textAlign: TextAlign.center,
-                style: text.titleMedium!.copyWith(color: p.zone),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Open the email and tap the link. This page updates on its own once your email is verified. Check your spam folder if you don’t see it.',
+                'Open the email and tap the link. Check spam if it’s not there.',
                 textAlign: TextAlign.center,
                 style: text.bodyMedium,
-              ),
-              const SizedBox(height: 22),
-              FilledButton(
-                onPressed: checking ? null : onCheck,
-                child: checking
-                    ? SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
-                      )
-                    : const Text('I’ve verified, continue'),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: (cooling || resending) ? null : onResend,
-                child: Text(
-                  cooling
-                      ? 'Resend in $resendCooldown ${resendCooldown == 1 ? 'second' : 'seconds'}'
-                      : (resending ? 'Sending…' : 'Resend verification email'),
-                  textAlign: TextAlign.center,
-                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: Mw.space6),
+        FilledButton(
+          onPressed: checking ? null : onCheck,
+          child: checking
+              ? SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
+                )
+              : const Text('I’ve verified, continue'),
+        ),
+        const SizedBox(height: Mw.space2),
+        TextButton(
+          onPressed: (cooling || resending) ? null : onResend,
+          child: Text(
+            cooling
+                ? 'Resend in $resendCooldown ${resendCooldown == 1 ? 'second' : 'seconds'}'
+                : (resending ? 'Sending…' : 'Resend verification email'),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: Mw.space2),
         TextButton(
           onPressed: onSignOut,
           style: TextButton.styleFrom(foregroundColor: p.inkSoft),

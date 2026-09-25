@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../care_theme.dart';
-import '../care_widgets.dart';
-import '../theme_palette.dart';
+import '../theme/mediwrist_theme.dart';
 
 /// Non-dismissible countdown shown the instant a fall is detected.
 /// If nobody cancels it within [seconds], onExpire() fires automatically
@@ -78,19 +76,17 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
     final calling = _resolution == _Resolution.calling;
 
     // How much screen there is per unit of text. When it runs short the
-    // decoration gives way before the words do: first the dome goes, then
-    // the step track, and the ring shrinks — the explanation and the two
-    // responses always stay.
+    // extras give way before the words do: the ring shrinks, then the step
+    // track goes; the explanation and the two responses always stay.
     final budget = MediaQuery.sizeOf(context).height / MediaQuery.textScalerOf(context).scale(1);
-    final showDome = budget >= 660;
     final showSteps = budget >= 400;
     final tight = !showSteps;
-    final ring = showDome ? 132.0 : (showSteps ? 112.0 : 88.0);
+    final ring = budget >= 660 ? 132.0 : (showSteps ? 112.0 : 76.0);
 
     // Semantic danger red stays constant regardless of theme — this is a
     // safety-critical alert, not a place for brand-color variation.
     return Dialog(
-      backgroundColor: p.plate,
+      backgroundColor: p.face,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         // The two responses are pinned below everything else, so however
@@ -107,27 +103,33 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
                 thumbVisibility: true,
                 child: SingleChildScrollView(
                   controller: _scroll,
-                  padding: EdgeInsets.fromLTRB(24, tight ? 16 : 28, 24, 8),
+                  padding: EdgeInsets.fromLTRB(Mw.space6, tight ? Mw.space4 : Mw.space6, Mw.space6, Mw.space2),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (showDome) ...[
-                        Center(
-                          child: StatusDome(palette: p, state: DomeState.fall, width: 104),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
                       Semantics(
                         liveRegion: true,
-                        child: Text(
-                          'Fall detected',
-                          textAlign: TextAlign.center,
-                          style: text.headlineSmall!.copyWith(color: p.dangerInk),
-                        ),
+                        // On the tightest screens the headline holds one line
+                        // and scales down, still the largest words here,
+                        // rather than pushing the instruction out of view.
+                        child: tight
+                            ? FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Fall Detected',
+                                  maxLines: 1,
+                                  style: text.criticalHeadline.copyWith(color: p.dangerInk),
+                                ),
+                              )
+                            : Text(
+                                'Fall Detected',
+                                textAlign: TextAlign.center,
+                                style: text.criticalHeadline.copyWith(color: p.dangerInk),
+                              ),
                       ),
-                      if (showSteps) ...[const SizedBox(height: 16), _StepTrack(palette: p, current: calling ? 2 : 1)],
-                      SizedBox(height: tight ? 12 : 20),
+                      if (showSteps) ...[const SizedBox(height: Mw.space4), _StepTrack(palette: p, current: calling ? 2 : 1)],
+                      SizedBox(height: tight ? 12 : 16),
                       Center(
                         child: _CountdownRing(
                           palette: p,
@@ -145,7 +147,7 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
                         style: text.bodyMedium!.copyWith(color: p.ink),
                       ),
                       if (!calling) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: Mw.space1),
                         Text(
                           'False alarm? Tap “Mark as safe” to cancel the call.',
                           textAlign: TextAlign.center,
@@ -158,8 +160,8 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
-              child: EmergencyActions(
+              padding: const EdgeInsets.fromLTRB(Mw.space6, Mw.space3, Mw.space6, Mw.space5),
+              child: MwEmergencyKeys(
                 palette: p,
                 callLabel: 'Call now',
                 calling: calling,
@@ -175,9 +177,10 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
   }
 }
 
-/// Detected → Countdown → Calling. Only the current step is a lit lamp
-/// (breathing); finished steps are checked off and later ones stay dark,
-/// so exactly one light says where the response is.
+/// Detected → Countdown → Calling, as three indicators. Only the current
+/// step is lit; finished steps are checked off and later ones stay dark, so
+/// exactly one light says where the response is. The ring below is what
+/// moves.
 class _StepTrack extends StatelessWidget {
   final AppPalette palette;
   final int current;
@@ -190,7 +193,7 @@ class _StepTrack extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = palette;
     final text = Theme.of(context).textTheme;
-    // Wide enough for the longest label ("Countdown", bold) at any font size.
+    // Wide enough for the longest label ("Countdown") at any font size.
     final labelBox = MediaQuery.textScalerOf(context).scale(text.labelSmall!.fontSize!) * 6.4;
     return Semantics(
       label: 'Step ${current + 1} of 3: ${_steps[current]}',
@@ -218,15 +221,10 @@ class _StepTrack extends StatelessWidget {
                       child: Center(
                         child: i < current
                             ? Icon(Icons.check_circle_rounded, size: 16, color: p.dangerInk.withValues(alpha: 0.8))
-                            : Lamp(
-                                palette: p,
-                                state: i == current ? LampState.danger : LampState.off,
-                                size: 12,
-                                breathe: i == current,
-                              ),
+                            : MwLed(palette: p, state: i == current ? LedState.danger : LedState.off, size: 12),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: Mw.space2),
                     // Every label sits in the same-width box before it's
                     // fitted, so all three shrink together rather than only
                     // the longest one.
@@ -240,7 +238,6 @@ class _StepTrack extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: text.labelSmall!.copyWith(
                             color: i == current ? p.dangerInk : (i < current ? p.inkSoft : p.inkFaint),
-                            fontWeight: i == current ? FontWeight.w800 : FontWeight.w600,
                           ),
                         ),
                       ),
@@ -256,8 +253,8 @@ class _StepTrack extends StatelessWidget {
   }
 }
 
-/// The seconds left, inside a ring that drains continuously rather than
-/// in one-second jumps.
+/// The seconds left, inside a red ring in a moulded channel that drains
+/// continuously rather than in one-second jumps.
 class _CountdownRing extends StatelessWidget {
   final AppPalette palette;
   final int secondsLeft;
@@ -269,7 +266,7 @@ class _CountdownRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final reduce = Care.reduceMotion(context);
+    final reduce = Mw.reduceMotion(context);
     return Semantics(
       label: '$secondsLeft ${secondsLeft == 1 ? 'second' : 'seconds'} until the patient is called',
       child: ExcludeSemantics(
@@ -295,7 +292,7 @@ class _CountdownRing extends StatelessWidget {
                     children: [
                       Text(
                         '$secondsLeft',
-                        style: Care.figure(p, size: 52, weight: FontWeight.w700, color: p.dangerInk),
+                        style: MwType.figure(p, size: 52, color: p.dangerInk),
                       ),
                       const SizedBox(height: 2),
                       Text(secondsLeft == 1 ? 'second' : 'seconds', style: Theme.of(context).textTheme.bodySmall),
@@ -319,18 +316,30 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 8.0;
-    final rect = Offset.zero & size;
-    final arcRect = rect.deflate(stroke / 2);
+    final channel = size.shortestSide * 0.1;
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - channel / 2 - 1;
+    final arcRect = Rect.fromCircle(center: c, radius: r);
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = channel
+        ..color = palette.groove,
+    );
     canvas.drawArc(
-      arcRect,
-      0,
-      math.pi * 2,
+      Rect.fromCircle(center: c, radius: r + channel / 2 - 0.75),
+      math.pi * 1.1,
+      math.pi * 0.8,
       false,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = palette.dangerWash,
+        ..strokeWidth = 1.5
+        // By night the shade is black, which on the dialog's lifted charcoal
+        // drew a hard crescent over the ring; a step darker than the channel
+        // keeps the moulded edge without the stray line.
+        ..color = palette.isDark ? Color.lerp(palette.groove, palette.shade, 0.35)! : palette.shade,
     );
     canvas.drawArc(
       arcRect,
@@ -339,7 +348,7 @@ class _RingPainter extends CustomPainter {
       false,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
+        ..strokeWidth = channel - 4
         ..strokeCap = StrokeCap.round
         ..color = palette.danger,
     );

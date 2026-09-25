@@ -10,7 +10,7 @@ class NavItem {
 /// The admin console's mobile nav bar: a floating rounded pill, lifted
 /// off the screen edge, with a soft violet indicator that slides behind
 /// the active icon instead of just swapping color instantly. The
-/// caregiver side uses the docked Material bar in care_widgets.dart.
+/// caregiver side uses the docked Material bar in theme/components/navigation.dart.
 class FloatingNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;

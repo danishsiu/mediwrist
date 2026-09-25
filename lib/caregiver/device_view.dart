@@ -1,18 +1,22 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import '../care_theme.dart';
-import '../care_widgets.dart';
-import '../theme_palette.dart';
+import '../care_format.dart';
+import '../theme/mediwrist_theme.dart';
 import '../vitals_service.dart';
 
-/// The wristband's own health: battery as a bank of lamps whose lit count
-/// is the charge, signal as a presence light, and a plain request for a
-/// fresh status report.
+/// The wristband's own health: battery as a ring gauge (the band's own
+/// shape, moulded like the status ring) with when it last reported and a
+/// Refresh key beside that time, then signal. Pulling the page down asks
+/// for a fresh report too.
 class DeviceView extends StatelessWidget {
   final AppPalette palette;
   final DeviceHealth device;
   final bool loading;
   final bool syncing;
-  final VoidCallback onRequestSync;
+
+  /// Asks the wristband for a fresh report; completes once the request is
+  /// written, which is when the pull-down indicator lets go.
+  final Future<void> Function() onRequestSync;
 
   const DeviceView({
     super.key,
@@ -26,58 +30,78 @@ class DeviceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final text = Theme.of(context).textTheme;
+    Widget page(Widget child) => RefreshIndicator(
+      onRefresh: onRequestSync,
+      color: p.accent,
+      backgroundColor: p.face,
+      child: SingleChildScrollView(
+        // Pull-down works even when the page is shorter than the screen.
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: Mw.page,
+        child: child,
+      ),
+    );
 
-    return SingleChildScrollView(
-      padding: Care.page,
-      child: Column(
+    // Before the first report there is one thing to say and one thing to
+    // do, so it is one window.
+    if (!device.hasData && !loading) {
+      return page(
+        MwEmptyNotice(
+          palette: p,
+          icon: Icons.watch_outlined,
+          title: 'No Battery Report Yet',
+          message: 'Battery and signal will show here once the wristband sends them.',
+          action: FilledButton.icon(
+            onPressed: syncing ? null : onRequestSync,
+            icon: syncing ? _Spinner(palette: p) : const Icon(Icons.sync_rounded),
+            label: Text(syncing ? 'Refreshing…' : 'Refresh status'),
+          ),
+        ),
+      );
+    }
+
+    return page(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (!device.hasData)
-            loading
-                ? LoadingNotice(palette: p, label: 'Loading wristband status')
-                : EmptyNotice(
-                    palette: p,
-                    title: 'Waiting for the wristband',
-                    message: 'Battery and signal will show here once it connects.',
-                  )
-          else
-            _WristbandPlate(palette: p, device: device),
-          const SizedBox(height: Care.sectionGap),
-          Plate(
-            palette: p,
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Refresh wristband status', style: text.titleMedium),
-                const SizedBox(height: 6),
-                Text('Ask the wristband to send its latest battery and signal readings.', style: text.bodyMedium),
-                const SizedBox(height: 18),
-                FilledButton.icon(
-                  onPressed: syncing ? null : onRequestSync,
-                  icon: syncing
-                      ? SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
-                        )
-                      : const Icon(Icons.sync_rounded),
-                  label: Text(syncing ? 'Refreshing…' : 'Refresh status'),
-                ),
-              ],
-            ),
-          ),
+            MwLoadingNotice(palette: p, label: 'Loading wristband status')
+          else ...[
+            _BatteryWindow(palette: p, device: device, syncing: syncing, onRequestSync: onRequestSync),
+            const SizedBox(height: Mw.stackGap),
+            _SignalWindow(palette: p, device: device),
+          ],
         ],
       ),
     );
   }
 }
 
-class _WristbandPlate extends StatelessWidget {
+class _Spinner extends StatelessWidget {
+  final AppPalette palette;
+  const _Spinner({required this.palette});
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: palette.inkFaint));
+}
+
+/// Battery: the ring beside what it means, side by side while the words
+/// keep a readable column, stacked otherwise. Under an engraved rule, when
+/// the band last reported and the key that asks it to report again, the
+/// same footer the Vitals status panel has.
+class _BatteryWindow extends StatelessWidget {
   final AppPalette palette;
   final DeviceHealth device;
+  final bool syncing;
+  final Future<void> Function() onRequestSync;
 
-  const _WristbandPlate({required this.palette, required this.device});
+  const _BatteryWindow({
+    required this.palette,
+    required this.device,
+    required this.syncing,
+    required this.onRequestSync,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -85,88 +109,267 @@ class _WristbandPlate extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final battery = device.batteryPercent ?? 0;
     final good = battery > 20;
-    final batteryState = good ? LampState.safe : LampState.warn;
-    // Five segments, each worth 20%; any charge at all lights the first.
-    final lit = (battery / 20).round().clamp(battery > 0 ? 1 : 0, 5);
+    final state = good ? LedState.safe : LedState.warn;
+    final message = good ? 'Battery level is good.' : 'Battery low. Charge the wristband soon.';
     final lastSync = device.lastSync;
 
-    return Plate(
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MwStrokeGlyph(kind: MwGlyphKind.battery, size: Mw.legendIcon + 2, color: p.inkSoft),
+            const SizedBox(width: Mw.space2),
+            Text('Battery', style: text.titleSmall),
+          ],
+        ),
+        const SizedBox(height: Mw.space2),
+        // The ring already shows the charge in its status colour.
+        Text(message, style: text.bodyMedium!.copyWith(color: p.ledInk(state))),
+      ],
+    );
+
+    final footer = Wrap(
+      alignment: lastSync == null ? WrapAlignment.end : WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Mw.space3,
+      children: [
+        // A time written with words ("Yesterday, 9:14 PM") reads in the text
+        // face, as it does on the Alerts tab.
+        // With a battery level but no time, say nothing rather than "not
+        // reported" beside a reading that plainly was.
+        if (lastSync != null) Text('Updated ${careEventTime(lastSync)}', style: text.bodySmall),
+        TextButton.icon(
+          onPressed: syncing ? null : onRequestSync,
+          icon: syncing ? _Spinner(palette: p) : const Icon(Icons.sync_rounded, size: 20),
+          label: Text(syncing ? 'Refreshing…' : 'Refresh'),
+        ),
+      ],
+    );
+
+    return MwWindow(
       palette: p,
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(Mw.gutter, Mw.gutter, Mw.space2, Mw.space1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            padding: const EdgeInsets.only(right: Mw.space3),
             child: Semantics(
-              label: 'Battery $battery percent. ${good ? 'Battery level is good.' : 'Battery low. Charge the wristband soon.'}',
-              child: ExcludeSemantics(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
+              label: 'Battery $battery percent. $message',
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final ring = _BatteryRing(palette: p, percent: battery, state: state);
+                  final scale = MediaQuery.textScalerOf(context).scale(1);
+                  if (constraints.maxWidth - _BatteryRing.size - 20 < 150 * scale) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text('Battery', style: text.titleSmall)),
-                        FigureSwitcher(text: '$battery%', style: Care.figure(p, size: 28)),
+                        ExcludeSemantics(child: ring),
+                        const SizedBox(height: Mw.space4),
+                        words,
                       ],
-                    ),
-                    const SizedBox(height: 12),
-                    LampBank(palette: p, lit: lit, state: batteryState),
-                    const SizedBox(height: 10),
-                    Text(
-                      good ? 'Battery level is good.' : 'Battery low. Charge the wristband soon.',
-                      style: text.bodyMedium!.copyWith(color: p.lampInk(batteryState)),
-                    ),
-                  ],
-                ),
+                    );
+                  }
+                  return Row(
+                    children: [
+                      ExcludeSemantics(child: ring),
+                      const SizedBox(width: Mw.space5),
+                      Expanded(child: words),
+                    ],
+                  );
+                },
               ),
             ),
           ),
-          Divider(color: p.hairline),
+          const SizedBox(height: Mw.space3),
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
+            padding: const EdgeInsets.only(right: Mw.space3),
+            child: MwEngravedRule(palette: p),
+          ),
+          footer,
+        ],
+      ),
+    );
+  }
+}
+
+/// The charge as a ring in a moulded channel, filled clockwise from the top
+/// in the status colour, with the figure inside. The arc is the data.
+class _BatteryRing extends StatelessWidget {
+  final AppPalette palette;
+  final int percent;
+  final LedState state;
+
+  const _BatteryRing({required this.palette, required this.percent, required this.state});
+
+  static const double size = 116;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return SizedBox.square(
+      dimension: size,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: (percent / 100).clamp(0.0, 1.0)),
+        duration: Mw.motion(context, Mw.stateChange),
+        curve: Mw.settle,
+        builder: (context, fraction, child) => CustomPaint(
+          painter: _RingPainter(
+            palette: p,
+            // The amber alone is too pale to read as a graphic on a light
+            // window; low charge is drawn in its ink.
+            arc: state == LedState.warn ? p.warnInk : p.safe,
+            fraction: fraction,
+          ),
+          child: child,
+        ),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  MwFigure(text: '$percent', style: MwType.figure(p, size: 32)),
+                  const SizedBox(width: 2),
+                  Text('%', style: MwType.unit(p)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final AppPalette palette;
+  final Color arc;
+  final double fraction;
+
+  _RingPainter({required this.palette, required this.arc, required this.fraction});
+
+  static const _channel = 14.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = palette;
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - _channel / 2 - 1;
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _channel
+        ..color = p.groove,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r + _channel / 2 - 0.75),
+      math.pi * 1.1,
+      math.pi * 0.8,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = p.shade,
+    );
+    if (fraction > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: c, radius: r),
+        -math.pi / 2,
+        math.pi * 2 * fraction,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = _channel - 5
+          ..strokeCap = StrokeCap.round
+          ..color = arc,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.arc != arc || old.fraction != fraction || old.palette != palette;
+}
+
+/// Signal: its legend, whether the band is connected beside an indicator
+/// that says the same, and the strength set to the right. At large text
+/// sizes the strength moves under the name rather than squeezing both.
+class _SignalWindow extends StatelessWidget {
+  final AppPalette palette;
+  final DeviceHealth device;
+
+  const _SignalWindow({required this.palette, required this.device});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    final link = Row(
+      children: [
+        MwLed(palette: p, state: device.connected ? LedState.safe : LedState.off, size: 9),
+        const SizedBox(width: Mw.space2),
+        Flexible(child: Text(device.connected ? 'Connected' : 'Not connected', style: text.labelMedium)),
+      ],
+    );
+    final legend = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        MwStrokeGlyph(kind: MwGlyphKind.signal, size: Mw.legendIcon + 2, color: p.inkSoft),
+        const SizedBox(width: Mw.space2),
+        Text('Signal', style: text.titleSmall),
+      ],
+    );
+    final strength = device.signalStrength ?? 'Unknown';
+
+    return MwWindow(
+      palette: p,
+      child: MergeSemantics(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 280) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  legend,
+                  const SizedBox(height: Mw.space2),
+                  Text(strength, style: MwType.figure(p, size: 22)),
+                  const SizedBox(height: Mw.space2),
+                  link,
+                ],
+              );
+            }
+            return Row(
               children: [
-                Lamp(palette: p, state: device.connected ? LampState.safe : LampState.off, size: 10),
-                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Signal', style: text.titleSmall),
-                      const SizedBox(height: 2),
-                      Text(device.connected ? 'Connected' : 'Not connected', style: text.bodySmall),
+                      legend,
+                      const SizedBox(height: Mw.space2),
+                      link,
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(device.signalStrength ?? 'Unknown', textAlign: TextAlign.end, style: text.titleMedium),
+                const SizedBox(width: Mw.space3),
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(strength, textAlign: TextAlign.end, style: MwType.figure(p, size: 22)),
+                  ),
                 ),
               ],
-            ),
-          ),
-          if (lastSync != null) ...[
-            Divider(color: p.hairline),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  Text('Last updated', style: text.titleSmall),
-                  // A time written with words ("Today, 9:14 PM") reads in the
-                  // text face, as it does on the Alerts tab.
-                  Text(careEventTime(lastSync), style: text.bodyMedium!.copyWith(color: p.inkSoft)),
-                ],
-              ),
-            ),
-          ],
-        ],
+            );
+          },
+        ),
       ),
     );
   }

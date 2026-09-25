@@ -1,11 +1,12 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediwrist/auth_screen.dart';
 import 'package:mediwrist/care_brand.dart';
-import 'package:mediwrist/care_theme.dart';
-import 'package:mediwrist/care_widgets.dart';
+import 'package:mediwrist/care_format.dart';
+import 'package:mediwrist/device_link.dart';
 import 'package:mediwrist/caregiver/alerts_view.dart';
 import 'package:mediwrist/caregiver/device_view.dart';
 import 'package:mediwrist/caregiver/fall_countdown_dialog.dart';
@@ -13,8 +14,9 @@ import 'package:mediwrist/caregiver/monitor_view.dart';
 import 'package:mediwrist/caregiver/profile_body.dart';
 import 'package:mediwrist/caregiver/trends_view.dart';
 import 'package:mediwrist/email_verification_screen.dart';
+import 'package:mediwrist/mediwrist_logo.dart';
+import 'package:mediwrist/theme/mediwrist_theme.dart';
 import 'package:mediwrist/theme_controller.dart';
-import 'package:mediwrist/theme_palette.dart';
 import 'package:mediwrist/vitals_service.dart';
 
 /// Every caregiver screen, in every state it can show, laid out on the
@@ -36,19 +38,9 @@ Future<void> _loadFonts() async {
 
   // Real metrics matter here: the default test font draws every glyph as
   // a square and would hide (or invent) overflows.
-  await family('AtkinsonHyperlegibleNext', [
-    'AtkinsonHyperlegibleNext-Regular',
-    'AtkinsonHyperlegibleNext-Medium',
-    'AtkinsonHyperlegibleNext-SemiBold',
-    'AtkinsonHyperlegibleNext-Bold',
-    'AtkinsonHyperlegibleNext-ExtraBold',
-  ]);
-  await family('AtkinsonHyperlegibleMono', [
-    'AtkinsonHyperlegibleMono-Regular',
-    'AtkinsonHyperlegibleMono-Medium',
-    'AtkinsonHyperlegibleMono-SemiBold',
-    'AtkinsonHyperlegibleMono-Bold',
-  ]);
+  for (final name in ['Rubik', 'PublicSans']) {
+    await family(name, [for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) '$name-$w']);
+  }
 }
 
 final _now = DateTime(2026, 9, 18, 10, 32).millisecondsSinceEpoch;
@@ -59,6 +51,16 @@ final _history = [
       heartRate: i == 31 ? 131 : 68 + (i * 7) % 23,
       spo2: i == 40 ? 90 : 95 + (i * 3) % 5,
       timestamp: _now - (49 - i) * 60 * 1000,
+    ),
+];
+
+/// A week of readings, one every three hours, with one high spike.
+final _week = [
+  for (var i = 0; i < 56; i++)
+    VitalsHistoryPoint(
+      heartRate: i == 20 ? 128 : 70 + (i * 5) % 19,
+      spo2: 94 + (i * 3) % 5,
+      timestamp: _now - (55 - i) * 3 * 60 * 60 * 1000,
     ),
 ];
 
@@ -94,34 +96,45 @@ TextEditingController _c(String text) => TextEditingController(text: text);
 
 Map<String, Widget Function(AppPalette p)> _screens() {
   void noop() {}
+  Future<void> noopAsync() async {}
   final thresholds = VitalThresholds();
 
   Widget shell(AppPalette p, Widget body, {bool alertLit = false, int tab = 0}) => Scaffold(
-    backgroundColor: p.canvas,
-    appBar: CareTopBar(palette: p, title: 'Live vitals', onOpenProfile: noop, onLogout: noop),
-    body: WardBackdrop(
-      palette: p,
-      resetKey: tab,
-      child: CareTabSwitcher(index: tab, child: body),
-    ),
-    bottomNavigationBar: CareNavigationBar(palette: p, selectedIndex: tab, onSelected: (_) {}, alertLit: alertLit),
+    backgroundColor: p.body,
+    // The longest page title.
+    appBar: MwTopBar(palette: p, title: 'Live Vitals'),
+    body: MwTabSwitcher(index: tab, child: body),
+    bottomNavigationBar: MwNavigationBar(palette: p, selectedIndex: tab, onSelected: (_) {}, alertLit: alertLit),
   );
 
-  MonitorView monitor(AppPalette p, CurrentVitals v) => MonitorView(
+  MonitorView monitor(AppPalette p, CurrentVitals v, {bool stale = false, DeviceLink link = DeviceLink.connected}) =>
+      MonitorView(
     palette: p,
     vitals: v,
     thresholds: thresholds,
-    lastUpdated: '10:32:05 AM',
+    stale: stale,
+    link: link,
+    lastUpdated: '10:32\u00A0AM',
     contacting: false,
     resetting: false,
     onCallPatient: noop,
     onMarkSafe: noop,
+    // With the chevrons that a tappable tile carries: the widest layout.
+    onOpenTrend: (_) {},
   );
 
   return {
     'monitor, all clear': (p) => shell(p, monitor(p, CurrentVitals(heartRate: 72, spo2: 98, lastUpdated: _now))),
     'monitor, out of range': (p) => shell(p, monitor(p, CurrentVitals(heartRate: 131, spo2: 89, lastUpdated: _now))),
     'monitor, waiting': (p) => shell(p, monitor(p, CurrentVitals())),
+    'monitor, stale, not connected': (p) => shell(
+      p,
+      monitor(p, CurrentVitals(heartRate: 131, spo2: 89, lastUpdated: _now), stale: true, link: DeviceLink.disconnected),
+    ),
+    'monitor, silent': (p) => shell(
+      p,
+      monitor(p, CurrentVitals(heartRate: 72, spo2: 98, lastUpdated: _now), stale: true, link: DeviceLink.silent),
+    ),
     'monitor, fall': (p) => shell(
       p,
       monitor(p, CurrentVitals(heartRate: 112, spo2: 96, deviceStatus: 'Danger', motionStatus: 'Fall Detected')),
@@ -136,6 +149,35 @@ Map<String, Widget Function(AppPalette p)> _screens() {
         thresholds: thresholds,
         metric: 0,
         onMetricChanged: (_) {},
+        onWindowChanged: (_) {},
+      ),
+      tab: 1,
+    ),
+    'trends, a week': (p) => shell(
+      p,
+      TrendsView(
+        palette: p,
+        points: _week,
+        loading: false,
+        thresholds: thresholds,
+        metric: 0,
+        onMetricChanged: (_) {},
+        window: TrendWindow.week,
+        onWindowChanged: (_) {},
+      ),
+      tab: 1,
+    ),
+    'trends, nothing in 24 hours': (p) => shell(
+      p,
+      TrendsView(
+        palette: p,
+        points: const [],
+        loading: false,
+        thresholds: thresholds,
+        metric: 1,
+        onMetricChanged: (_) {},
+        window: TrendWindow.day,
+        onWindowChanged: (_) {},
       ),
       tab: 1,
     ),
@@ -223,6 +265,8 @@ Map<String, Widget Function(AppPalette p)> _screens() {
         onCallPatient: noop,
         onMarkSafe: noop,
         onAcknowledge: (_) {},
+        onAcknowledgeAll: (_) {},
+        acknowledgingAll: true,
       ),
       tab: 2,
     ),
@@ -267,7 +311,7 @@ Map<String, Widget Function(AppPalette p)> _screens() {
         device: DeviceHealth(batteryPercent: 84, signalStrength: 'Excellent', connected: true, lastSync: _now),
         loading: false,
         syncing: false,
-        onRequestSync: noop,
+        onRequestSync: noopAsync,
       ),
       tab: 3,
     ),
@@ -278,18 +322,18 @@ Map<String, Widget Function(AppPalette p)> _screens() {
         device: DeviceHealth(batteryPercent: 12, signalStrength: 'Poor', connected: false),
         loading: false,
         syncing: true,
-        onRequestSync: noop,
+        onRequestSync: noopAsync,
       ),
       tab: 3,
     ),
     'device, waiting': (p) => shell(
       p,
-      DeviceView(palette: p, device: DeviceHealth(), loading: false, syncing: false, onRequestSync: noop),
+      DeviceView(palette: p, device: DeviceHealth(), loading: false, syncing: false, onRequestSync: noopAsync),
       tab: 3,
     ),
     'device, loading': (p) => shell(
       p,
-      DeviceView(palette: p, device: DeviceHealth(), loading: true, syncing: false, onRequestSync: noop),
+      DeviceView(palette: p, device: DeviceHealth(), loading: true, syncing: false, onRequestSync: noopAsync),
       tab: 3,
     ),
     for (final editing in [false, true])
@@ -301,8 +345,8 @@ Map<String, Widget Function(AppPalette p)> _screens() {
           nameController: _c('Siti Aminah binti Abdullah'),
           ageController: _c('78'),
           contactController: _c('+60 12-345 6789'),
-          emergencyNameController: _c(''),
-          emergencyContactController: _c(''),
+          emergencyNameController: _c('Nurul Huda binti Ahmad'),
+          emergencyContactController: _c('+60 13-987 6543'),
           editing: editing,
           saving: false,
           onToggleEditing: noop,
@@ -318,11 +362,14 @@ Map<String, Widget Function(AppPalette p)> _screens() {
           onChangePassword: noop,
           onLogout: noop,
           onDeleteAccount: noop,
+          // With the camera key: the identity window's widest layout.
+          onChangePhoto: noop,
+          onCopyPhone: (_) {},
         ),
         tab: 4,
       ),
     'sign in': (p) => const AuthScreen(),
-    'opening the app': (p) => CareHoldingScreen(palette: p),
+    'opening the app': (p) => MwHoldingScreen(palette: p),
     'launching the app': (p) => CareLaunchSequence(palette: p, destination: null),
     'email verification': (p) => EmailVerificationView(
       palette: p,
@@ -340,14 +387,13 @@ Map<String, Widget Function(AppPalette p)> _screens() {
 Widget _app(AppPalette p, double textScale, Widget Function(AppPalette) screen) {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: buildCareTheme(p),
+    theme: buildMediWristTheme(p),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(
         textScaler: TextScaler.linear(textScale),
         platformBrightness: p.brightness,
-        // Breathing lamps and loading outlines never settle; with
-        // animations off they hold a steady state, as they do on a phone
-        // with "Remove animations" on.
+        // Loading outlines never settle; with animations off they hold a
+        // steady state, as they do on a phone with "Remove animations" on.
         disableAnimations: true,
       ),
       child: child!,
@@ -359,7 +405,9 @@ Widget _app(AppPalette p, double textScale, Widget Function(AppPalette) screen) 
 void main() {
   setUpAll(_loadFonts);
 
-  final palettes = [AppPalettes.resolve('violet'), AppPalettes.resolve('violet', isDark: true)];
+  // The default colourway, in both modes: every colourway shares one
+  // structure, so layout only needs the one a caregiver opens the app to.
+  final palettes = [AppPalettes.brand, AppPalettes.resolve(AppPalettes.defaultHueId, isDark: true)];
 
   for (final entry in _screens().entries) {
     testWidgets('${entry.key}: no overflow on any phone or font size', (tester) async {
@@ -422,7 +470,7 @@ void main() {
           await tester.tap(find.text('open'));
           await tester.pump(const Duration(milliseconds: 400));
           await tester.pump(const Duration(seconds: 1));
-          expect(find.text('Fall detected'), findsOneWidget);
+          expect(find.text('Fall Detected'), findsOneWidget);
           final error = tester.takeException();
           expect(error, isNull, reason: 'countdown on a ${phone.key} phone at ${scale}x: $error');
           // Both responses must be fully on screen without scrolling —
@@ -468,18 +516,23 @@ void main() {
 
   // A label that wraps isn't an overflow, so the matrix above can't see
   // "Syste/m" breaking inside a segment. Choice labels must stay whole.
+  //
+  // Every colourway is laid out here, not just the default, because the
+  // chosen one is the widest: only the chosen choice carries a tick, so the
+  // longest name is squeezed exactly when it is the one picked.
   testWidgets('choice labels never break across lines', (tester) async {
     addTearDown(tester.view.reset);
     final screens = _screens();
     const labels = {
-      'profile, reading': ['System', 'Light', 'Dark', 'Purple', 'Clinic blue', 'Scrubs teal', 'Graphite'],
+      'profile, reading': ['System', 'Light', 'Dark', 'Graphite', 'Indigo', 'Teal', 'Rose'],
       'trends, heart rate': ['Heart rate', 'Blood oxygen'],
     };
+    final everyWard = [...AppPalettes.allFor(isDark: false), ...AppPalettes.allFor(isDark: true)];
     for (final phone in _phones.entries) {
       tester.view.physicalSize = phone.value;
       tester.view.devicePixelRatio = 1.0;
       for (final scale in _textScales) {
-        for (final p in palettes) {
+        for (final p in everyWard) {
           for (final screen in labels.entries) {
             await tester.pumpWidget(_app(p, scale, screens[screen.key]!));
             await tester.pump(const Duration(milliseconds: 600));
@@ -510,15 +563,167 @@ void main() {
         p,
         1.0,
         (p) => Scaffold(
-          bottomNavigationBar: CareNavigationBar(palette: p, selectedIndex: 0, onSelected: (_) {}, alertLit: true),
+          bottomNavigationBar: MwNavigationBar(palette: p, selectedIndex: 0, onSelected: (_) {}, alertLit: true),
         ),
       ),
     );
     expect(find.bySemanticsLabel(RegExp('Fall alert, needs attention')), findsOneWidget);
-    for (final label in CareNavigationBar.labels) {
+    for (final label in MwNavigationBar.labels) {
       expect(find.text(label), findsOneWidget, reason: 'every tab keeps its label');
     }
     handle.dispose();
+  });
+
+  testWidgets('the top bar carries the brand plaque and the page name, and no Log out', (tester) async {
+    final handle = tester.ensureSemantics();
+    final p = palettes.first;
+    await tester.pumpWidget(_app(p, 1.0, (p) => Scaffold(appBar: MwTopBar(palette: p, title: 'Live Vitals'))));
+    expect(find.byType(MediWristTile), findsOneWidget);
+    expect(find.text('Live Vitals'), findsOneWidget);
+    expect(find.bySemanticsLabel('Live Vitals'), findsOneWidget);
+    // Logging out stops fall monitoring, so it lives in Profile only.
+    expect(find.byTooltip('Log out'), findsNothing);
+    expect(find.byIcon(Icons.logout_rounded), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('each reading window opens its own trend', (tester) async {
+    final p = palettes.first;
+    final opened = <int>[];
+    await tester.pumpWidget(
+      _app(
+        p,
+        1.0,
+        (p) => Scaffold(
+          body: MonitorView(
+            palette: p,
+            vitals: CurrentVitals(heartRate: 72, spo2: 98, lastUpdated: _now),
+            thresholds: VitalThresholds(),
+            lastUpdated: '10:32 AM',
+            contacting: false,
+            resetting: false,
+            onCallPatient: () {},
+            onMarkSafe: () {},
+            onOpenTrend: opened.add,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Heart Rate'));
+    await tester.tap(find.text('Blood Oxygen'));
+    // Motion has no trend to open.
+    await tester.tap(find.text('Motion'));
+    expect(opened, [0, 1]);
+  });
+
+  testWidgets('without somewhere to go, the reading windows promise nothing', (tester) async {
+    final p = palettes.first;
+    await tester.pumpWidget(
+      _app(
+        p,
+        1.0,
+        (p) => Scaffold(
+          body: MonitorView(
+            palette: p,
+            vitals: CurrentVitals(heartRate: 72, spo2: 98, lastUpdated: _now),
+            thresholds: VitalThresholds(),
+            lastUpdated: '10:32 AM',
+            contacting: false,
+            resetting: false,
+            onCallPatient: () {},
+            onMarkSafe: () {},
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+  });
+
+  testWidgets('Vitals fits on one screen on an ordinary phone, with room for the system bars', (tester) async {
+    addTearDown(tester.view.reset);
+    final p = palettes.first;
+    const phones = {'360x780': Size(360, 780), '360x800': Size(360, 800), '393x852': Size(393, 852), '412x915': Size(412, 915)};
+    final states = {
+      'all clear': CurrentVitals(heartRate: 72, spo2: 98, lastUpdated: _now),
+      'out of range': CurrentVitals(heartRate: 131, spo2: 89, lastUpdated: _now),
+      'waiting': CurrentVitals(),
+    };
+    for (final phone in phones.entries) {
+      tester.view.physicalSize = phone.value;
+      tester.view.devicePixelRatio = 1.0;
+      // A status bar above and a gesture bar below, as on a real phone.
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      for (final state in states.entries) {
+        await tester.pumpWidget(
+          _app(
+            p,
+            1.0,
+            (p) => Scaffold(
+              backgroundColor: p.body,
+              appBar: MwTopBar(palette: p, title: 'Live Vitals'),
+              body: MonitorView(
+                palette: p,
+                vitals: state.value,
+                thresholds: VitalThresholds(),
+                lastUpdated: '10:32 AM',
+                contacting: false,
+                resetting: false,
+                onCallPatient: () {},
+                onMarkSafe: () {},
+                onOpenTrend: (_) {},
+              ),
+              bottomNavigationBar: MwNavigationBar(palette: p, selectedIndex: 0, onSelected: (_) {}),
+            ),
+          ),
+        );
+        // The ring is fitted after the first frame is laid out.
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        final scroll = tester.state<ScrollableState>(
+          find.descendant(of: find.byType(MonitorView), matching: find.byType(Scrollable)),
+        );
+        expect(
+          scroll.position.maxScrollExtent,
+          lessThanOrEqualTo(0.5),
+          reason: '${state.key} scrolls by ${scroll.position.maxScrollExtent}dp on a ${phone.key} phone',
+        );
+      }
+    }
+  });
+
+  testWidgets('Acknowledge latches at once, asks only once, and springs back if nothing lands', (tester) async {
+    final p = palettes.first;
+    final acknowledged = <String>[];
+    await tester.pumpWidget(
+      _app(
+        p,
+        1.0,
+        (p) => Scaffold(
+          body: AlertsView(
+            palette: p,
+            alerts: [_alerts.first],
+            loading: false,
+            isDanger: false,
+            contacting: false,
+            resetting: false,
+            onCallPatient: () {},
+            onMarkSafe: () {},
+            onAcknowledge: acknowledged.add,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Acknowledge'));
+    await tester.pump();
+    expect(acknowledged, ['a1']);
+    expect(find.text('Acknowledged'), findsOneWidget, reason: 'the key latches down as soon as it is pressed');
+    expect(find.widgetWithText(FilledButton, 'Acknowledge'), findsNothing);
+    await tester.tap(find.text('Acknowledged'), warnIfMissed: false);
+    expect(acknowledged, ['a1'], reason: "a latched key can't acknowledge twice");
+    // The alert never left the open list, so the write didn't land.
+    await tester.pump(const Duration(seconds: 7));
+    expect(find.widgetWithText(FilledButton, 'Acknowledge'), findsOneWidget);
   });
 
   group('alert summaries', () {
@@ -532,9 +737,10 @@ void main() {
           'Heart rate reading of 199 BPM is outside the configured safe range (50-120 BPM).',
         ),
       );
-      expect(s.headline, 'Heart rate high');
+      expect(s.headline, 'Heart Rate High');
       expect(s.reading, '199 bpm');
       expect(s.context, 'safe range 50–120');
+      expect((s.value, s.unit, s.safeLow, s.safeHigh), (199, 'bpm', 50, 120));
 
       final low = AlertSummary.of(
         alert(
@@ -542,16 +748,17 @@ void main() {
           'Heart rate reading of 38 BPM is outside the configured safe range (50-120 BPM).',
         ),
       );
-      expect(low.headline, 'Heart rate low');
+      expect(low.headline, 'Heart Rate Low');
     });
 
     test('an oxygen alert becomes a headline, a reading and its minimum', () {
       final s = AlertSummary.of(
         alert('Low Blood Oxygen Detected', 'SpO2 reading of 67% is below the configured safe minimum (92%).'),
       );
-      expect(s.headline, 'Blood oxygen low');
+      expect(s.headline, 'Blood Oxygen Low');
       expect(s.reading, '67%');
       expect(s.context, 'safe 92% and above');
+      expect((s.value, s.unit, s.safeLow, s.safeHigh), (67, '%', 92, 100));
     });
 
     test('anything unrecognised is shown exactly as stored', () {
@@ -562,10 +769,40 @@ void main() {
     });
   });
 
+  test('trend time labels run from the first reading to the latest, evenly spread', () {
+    // Counting back from the latest used to leave the chart's first third
+    // unlabelled (09:02, 09:19, 09:36 over a chart starting at 08:47).
+    expect(trendAxisTicks(4, 4), {0, 1, 3, 4});
+    expect(trendAxisTicks(49, 5), {0, 12, 25, 37, 49});
+    expect(trendAxisTicks(49, 3), {0, 25, 49});
+    expect(trendAxisTicks(49, 2), {0, 49});
+    expect(trendAxisTicks(4, 5), {0, 1, 2, 3, 4});
+    expect(trendAxisTicks(1, 5), {0, 1});
+    expect(trendAxisTicks(0, 5), {0});
+    for (var last = 1; last < 60; last++) {
+      for (var room = 2; room <= 5; room++) {
+        final ticks = trendAxisTicks(last, room).toList()..sort();
+        expect(ticks.length, math.min(room, last + 1), reason: '$last readings, room for $room');
+        expect(ticks.first, 0, reason: 'the first reading is always labelled');
+        expect(ticks.last, last, reason: 'the latest reading is always labelled');
+        final gaps = [for (var i = 1; i < ticks.length; i++) ticks[i] - ticks[i - 1]];
+        expect(gaps.reduce(math.max) - gaps.reduce(math.min), lessThanOrEqualTo(1), reason: 'uneven ticks $ticks');
+      }
+    }
+  });
+
   test('event times read as a caregiver would say them', () {
     final now = DateTime(2026, 9, 18, 15, 0);
-    expect(careEventTime(DateTime(2026, 9, 18, 10, 32).millisecondsSinceEpoch, now: now), 'Today, 10:32 AM');
-    expect(careEventTime(DateTime(2026, 9, 17, 21, 14).millisecondsSinceEpoch, now: now), 'Yesterday, 9:14 PM');
-    expect(careEventTime(DateTime(2026, 9, 3, 0, 5).millisecondsSinceEpoch, now: now), '3 Sep, 12:05 AM');
+    expect(careEventTime(DateTime(2026, 9, 18, 10, 32).millisecondsSinceEpoch, now: now), 'Today, 10:32\u00A0AM');
+    expect(careEventTime(DateTime(2026, 9, 17, 21, 14).millisecondsSinceEpoch, now: now), 'Yesterday, 9:14\u00A0PM');
+    expect(careEventTime(DateTime(2026, 9, 3, 0, 5).millisecondsSinceEpoch, now: now), '3 Sep, 12:05\u00A0AM');
+  });
+
+  test('"Updated" drops the seconds and names the day once the reading is old', () {
+    final now = DateTime(2026, 9, 18, 15, 0);
+    expect(careUpdatedTime(DateTime(2026, 9, 18, 9, 36, 7).millisecondsSinceEpoch, now: now), '9:36\u00A0AM');
+    expect(careUpdatedTime(DateTime(2026, 9, 18, 12, 0).millisecondsSinceEpoch, now: now), '12:00\u00A0PM');
+    expect(careUpdatedTime(DateTime(2026, 9, 17, 21, 14).millisecondsSinceEpoch, now: now), 'yesterday, 9:14\u00A0PM');
+    expect(careUpdatedTime(DateTime(2026, 9, 3, 0, 5).millisecondsSinceEpoch, now: now), '3 Sep, 12:05\u00A0AM');
   });
 }

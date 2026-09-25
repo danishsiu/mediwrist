@@ -1,14 +1,20 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import '../care_theme.dart';
-import '../care_widgets.dart';
+import '../theme/mediwrist_theme.dart';
 import '../theme_controller.dart';
-import '../theme_palette.dart';
 
-/// The Profile tab's layout: the patient's name card, their details
-/// (read as a list, edited as a form), appearance, privacy and account.
+/// The Profile tab, laid out as a profile summary:
+/// - an identity window: the patient's photo (with a camera key to change
+///   it), their name and age centred beside it, and their phone as a chip
+///   that copies it with the Edit pencil at the right (the top bar already
+///   names the page, so there is no second heading);
+/// - one window per group, each titled inside: Emergency Contact (a
+///   two-column grid), Appearance, Privacy and Account;
+/// - Delete Account set apart below.
 ///
-/// Pure presentation — ProfileScreen owns loading, validation, saving and
-/// the dialogs, and passes state and callbacks in.
+/// Editing swaps the Emergency Contact window for the form, set as wells
+/// on the body like signing in. Pure presentation: ProfileScreen owns
+/// loading, validation, saving, the photo picker, copying and the dialogs.
 class ProfileBody extends StatelessWidget {
   final AppPalette palette;
   final String email;
@@ -32,6 +38,18 @@ class ProfileBody extends StatelessWidget {
   final VoidCallback onChangePassword;
   final VoidCallback onLogout;
   final VoidCallback onDeleteAccount;
+
+  /// The patient's photo as image bytes; null shows their initial.
+  final Uint8List? photo;
+
+  /// A new photo is being saved or removed.
+  final bool photoBusy;
+
+  /// Opens the choice of a new photo. Without it there is no camera key.
+  final VoidCallback? onChangePhoto;
+
+  /// Copies the patient's phone number. Without it the chip is read-only.
+  final ValueChanged<String>? onCopyPhone;
 
   const ProfileBody({
     super.key,
@@ -57,125 +75,174 @@ class ProfileBody extends StatelessWidget {
     required this.onChangePassword,
     required this.onLogout,
     required this.onDeleteAccount,
+    this.photo,
+    this.photoBusy = false,
+    this.onChangePhoto,
+    this.onCopyPhone,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final text = Theme.of(context).textTheme;
+    final Widget details = editing ? _editForm(context) : _emergencyContact(context);
     return SingleChildScrollView(
-      padding: Care.page,
+      padding: Mw.page,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _NameCard(palette: p, name: nameController.text.trim(), email: email),
-          const SizedBox(height: Care.sectionGap),
-          SectionHeader(
-            'Patient information',
+          _IdentityWindow(
             palette: p,
-            trailing: TextButton.icon(
+            name: nameController.text.trim(),
+            age: ageController.text.trim(),
+            phone: contactController.text.trim(),
+            photo: photo,
+            photoBusy: photoBusy,
+            onChangePhoto: onChangePhoto,
+            onCopyPhone: onCopyPhone,
+            // The one action that changes the summary, on the summary itself:
+            // a pencil on the right of the box (a cross while editing).
+            action: IconButton(
+              tooltip: editing ? 'Cancel editing' : 'Edit details',
               onPressed: saving ? null : onToggleEditing,
-              icon: Icon(editing ? Icons.close_rounded : Icons.edit_outlined, size: 20),
-              label: Text(editing ? 'Cancel' : 'Edit'),
+              color: p.accent,
+              icon: Icon(editing ? Icons.close_rounded : Icons.edit_outlined),
             ),
           ),
+          const SizedBox(height: Mw.space4),
           // With animations removed, swap instantly: an AnimatedSize given
           // a zero duration relayouts itself mid-layout and throws.
-          if (Care.reduceMotion(context))
-            editing ? _editForm(context) : _details(context)
+          if (Mw.reduceMotion(context))
+            details
           else
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Easing.emphasizedDecelerate,
-              alignment: Alignment.topCenter,
-              child: editing ? _editForm(context) : _details(context),
-            ),
-          const SizedBox(height: Care.sectionGap),
-          SectionHeader('Appearance', palette: p),
-          _appearance(context),
-          const SizedBox(height: Care.sectionGap),
-          SectionHeader('Privacy', palette: p),
-          Plate(
+            AnimatedSize(duration: Mw.reveal, curve: Mw.settle, alignment: Alignment.topCenter, child: details),
+          const SizedBox(height: Mw.space4),
+          _TitledWindow(
             palette: p,
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            title: 'Appearance',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Light or Dark', style: text.bodySmall),
+                const SizedBox(height: Mw.space2),
+                // A segment with its icon needs about 115dp for "System" at
+                // the current font size, and about 85dp without it. The
+                // icons only repeat the words, so they go first; below that
+                // the choices stack rather than break a label ("Syste/m").
+                MwSegmented<AppBrightnessMode>(
+                  palette: p,
+                  segments: [
+                    for (final mode in AppBrightnessMode.values)
+                      MwSegment(value: mode, label: mode.label, icon: mode.icon),
+                  ],
+                  selected: brightnessMode,
+                  onChanged: onBrightnessSelected,
+                  iconsFrom: 400,
+                  rowFrom: 280,
+                  semanticSuffix: 'appearance',
+                ),
+                const SizedBox(height: Mw.space4),
+                Text('Color Theme', style: text.bodySmall),
+                const SizedBox(height: Mw.space2),
+                _themeGrid(),
+              ],
+            ),
+          ),
+          const SizedBox(height: Mw.space4),
+          _TitledWindow(
+            palette: p,
+            title: 'Privacy',
             child: Column(
               children: [
-                SwitchListTile(
-                  secondary: const Icon(Icons.visibility_outlined),
-                  title: const Text('Share vitals with admin'),
+                _switchRow(
+                  icon: Icons.visibility_outlined,
+                  title: 'Share vitals with admin',
                   value: shareDataWithAdmin,
                   onChanged: onShareChanged,
                 ),
-                Divider(indent: 56, color: p.hairline),
-                SwitchListTile(
-                  secondary: const Icon(Icons.lock_clock_outlined),
-                  title: const Text('Ask for sign-in when the app opens'),
+                Divider(indent: _switchTextInset, color: p.hairline),
+                _switchRow(
+                  icon: Icons.lock_clock_outlined,
+                  title: 'Ask for sign-in when the app opens',
                   value: requireLoginOnOpen,
                   onChanged: onRequireLoginChanged,
                 ),
               ],
             ),
           ),
-          const SizedBox(height: Care.sectionGap),
-          SectionHeader('Account', palette: p),
-          Plate(
+          const SizedBox(height: Mw.space4),
+          _TitledWindow(
             palette: p,
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            title: 'Account',
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _AccountRow(
+                // The caregiver's own login, said as theirs, so it can't be
+                // read as the patient's address.
+                if (email.isNotEmpty) ...[
+                  Text('Signed in as $email', style: text.bodyMedium),
+                  const SizedBox(height: Mw.space3),
+                ],
+                _AccountKey(
                   palette: p,
                   icon: Icons.lock_outline_rounded,
-                  label: 'Change password',
+                  label: 'Change Password',
                   onTap: onChangePassword,
                 ),
-                Divider(indent: 56, color: p.hairline),
-                _AccountRow(palette: p, icon: Icons.logout_rounded, label: 'Log out', onTap: onLogout),
-                Divider(indent: 56, color: p.hairline),
-                _AccountRow(
-                  palette: p,
-                  icon: Icons.delete_outline_rounded,
-                  label: 'Delete account',
-                  onTap: onDeleteAccount,
-                  destructive: true,
-                ),
+                const SizedBox(height: Mw.space3),
+                _AccountKey(palette: p, icon: Icons.logout_rounded, label: 'Log Out', onTap: onLogout),
               ],
             ),
+          ),
+          // Deleting stands alone, well clear of its neighbours, and stays an
+          // outline until it is pressed: it must never look like the default.
+          const SizedBox(height: Mw.space8),
+          _AccountKey(
+            palette: p,
+            icon: Icons.delete_outline_rounded,
+            label: 'Delete Account',
+            onTap: onDeleteAccount,
+            destructive: true,
           ),
         ],
       ),
     );
   }
 
-  Widget _details(BuildContext context) {
+  /// The second contact as a two-column grid of labelled values, with the
+  /// rule about the patient's own phone as a note underneath.
+  Widget _emergencyContact(BuildContext context) {
     final p = palette;
-    final rows = [
-      ('Name', nameController.text),
-      ('Age', ageController.text),
-      ('Patient phone', contactController.text),
-      ('Second contact', emergencyNameController.text),
-      ('Second contact phone', emergencyContactController.text),
-    ];
-    return Plate(
+    return _TitledWindow(
       key: const ValueKey('details'),
       palette: p,
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      title: 'Emergency Contact',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) Divider(indent: 16, color: p.hairline),
-            _DetailRow(
-              palette: p,
-              label: rows[i].$1,
-              value: rows[i].$2.trim(),
-              note: i == 2 ? 'Called automatically after a fall' : null,
-            ),
-          ],
+          _FieldGrid(
+            children: [
+              _Field(
+                palette: p,
+                icon: Icons.person_outline_rounded,
+                label: 'Contact Name',
+                value: emergencyNameController.text.trim(),
+              ),
+              _Field(
+                palette: p,
+                icon: Icons.call_outlined,
+                label: 'Contact Phone',
+                value: emergencyContactController.text.trim(),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
+  /// Editing sets the details straight into the body as wells to write in,
+  /// the same as signing in.
   Widget _editForm(BuildContext context) {
     final p = palette;
     Widget field(
@@ -187,7 +254,7 @@ class ProfileBody extends StatelessWidget {
       TextInputAction action = TextInputAction.next,
     }) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(bottom: Mw.space3),
         child: TextField(
           controller: c,
           keyboardType: keyboard,
@@ -199,182 +266,213 @@ class ProfileBody extends StatelessWidget {
       );
     }
 
-    return Plate(
+    return AutofillGroup(
       key: const ValueKey('form'),
-      palette: p,
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-      child: AutofillGroup(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            field(nameController, 'Patient name', autofill: const [AutofillHints.name]),
-            field(ageController, 'Age', keyboard: TextInputType.number),
-            field(
-              contactController,
-              'Patient phone',
-              keyboard: TextInputType.phone,
-              helper: 'Called automatically after a fall',
-              autofill: const [AutofillHints.telephoneNumber],
-            ),
-            field(emergencyNameController, 'Second contact name'),
-            field(
-              emergencyContactController,
-              'Second contact phone',
-              keyboard: TextInputType.phone,
-              action: TextInputAction.done,
-            ),
-            const SizedBox(height: 4),
-            FilledButton(
-              onPressed: saving ? null : onSave,
-              child: saving
-                  ? SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
-                    )
-                  : const Text('Save changes'),
-            ),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MwLegend('Edit Patient Details', palette: p),
+          field(nameController, 'Patient Name', autofill: const [AutofillHints.name]),
+          field(ageController, 'Age', keyboard: TextInputType.number),
+          field(
+            contactController,
+            'Patient Phone',
+            keyboard: TextInputType.phone,
+            helper: 'Called automatically after a fall',
+            autofill: const [AutofillHints.telephoneNumber],
+          ),
+          field(emergencyNameController, 'Second Contact Name'),
+          field(
+            emergencyContactController,
+            'Second Contact Phone',
+            keyboard: TextInputType.phone,
+            action: TextInputAction.done,
+          ),
+          const SizedBox(height: Mw.space1),
+          FilledButton(
+            onPressed: saving ? null : onSave,
+            child: saving
+                ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint))
+                : const Text('Save changes'),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _appearance(BuildContext context) {
+  Widget _themeGrid() {
     final p = palette;
-    final text = Theme.of(context).textTheme;
-    return Plate(
-      palette: p,
-      padding: const EdgeInsets.all(16),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        // A choice spends ~80dp on its swatch, padding and the tick the
+        // chosen one carries, so two across only works while the longest
+        // colourway name still fits in what is left. The choice-label test
+        // lays out every colourway as the chosen one.
+        final columns = constraints.maxWidth / scale >= 290 ? 2 : 1;
+        const gap = Mw.space2;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final option in AppPalettes.allFor(isDark: p.isDark))
+              SizedBox(
+                width: width,
+                child: MwChoice(
+                  palette: p,
+                  // A key cap in the colourway itself, with its lip.
+                  leading: _Swatch(option: option),
+                  label: option.label,
+                  semanticLabel: '${option.label} color theme',
+                  selected: AppPalettes.resolve(selectedHueId).id == option.id,
+                  showCheck: true,
+                  onTap: () => onHueSelected(option.id),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _switchRow({
+    required IconData icon,
+    required String title,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      secondary: MwGlyphWell(palette: palette, icon: icon),
+      title: Text(title),
+      value: value,
+      onChanged: onChanged,
+    );
+  }
+}
+
+/// Where a switch row's words start: the glyph and ListTile's gap after
+/// it. The divider between rows starts there.
+const double _switchTextInset = 40 + 16;
+
+/// A window with its title printed inside at the top, the way each group
+/// on the profile summary is set.
+class _TitledWindow extends StatelessWidget {
+  final AppPalette palette;
+  final String title;
+  final Widget child;
+
+  const _TitledWindow({super.key, required this.palette, required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return MwWindow(
+      palette: palette,
+      padding: const EdgeInsets.all(Mw.space5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Light or dark', style: text.titleSmall),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // A segment with its icon needs about 110dp for "System" at
-              // the current font size, and about 80dp without it. The icons
-              // only repeat the words, so they go first; below that the
-              // labels would break mid-word ("Syste/m"), so the same choices
-              // stack as a list instead.
-              final room = constraints.maxWidth / MediaQuery.textScalerOf(context).scale(1);
-              if (room >= 240) {
-                final withIcons = room >= 330;
-                return SegmentedButton<AppBrightnessMode>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (final mode in AppBrightnessMode.values)
-                      ButtonSegment(
-                        value: mode,
-                        icon: withIcons ? Icon(mode.icon) : null,
-                        label: Text(mode.label),
-                      ),
-                  ],
-                  selected: {brightnessMode},
-                  onSelectionChanged: (s) => onBrightnessSelected(s.first),
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final mode in AppBrightnessMode.values) ...[
-                    if (mode.index > 0) const SizedBox(height: 8),
-                    _Choice(
-                      palette: p,
-                      leading: Icon(mode.icon, size: 22, color: mode == brightnessMode ? p.onLens : p.inkSoft),
-                      label: mode.label,
-                      semanticLabel: '${mode.label} appearance',
-                      selected: mode == brightnessMode,
-                      onTap: () => onBrightnessSelected(mode),
-                    ),
-                  ],
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 22),
-          Text('Color theme', style: text.titleSmall),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final scale = MediaQuery.textScalerOf(context).scale(1);
-              final columns = constraints.maxWidth / scale >= 280 ? 2 : 1;
-              const gap = 10.0;
-              final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final option in AppPalettes.allFor(isDark: p.isDark))
-                    SizedBox(
-                      width: width,
-                      child: _Choice(
-                        palette: p,
-                        leading: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: option.zone,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: p.plate, width: 2),
-                            boxShadow: [BoxShadow(color: p.edge, spreadRadius: 1)],
-                          ),
-                        ),
-                        label: option.label,
-                        semanticLabel: '${option.label} color theme',
-                        selected: AppPalettes.resolve(selectedHueId).id == option.id,
-                        onTap: () => onHueSelected(option.id),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
+          const SizedBox(height: Mw.space4),
+          child,
         ],
       ),
     );
   }
 }
 
-class _NameCard extends StatelessWidget {
-  final AppPalette palette;
-  final String name;
-  final String email;
+/// Labelled values two to a row while every value still fits its column
+/// on one line at the current text size, one to a row otherwise. A phone
+/// number never breaks across lines, and the values keep one size.
+class _FieldGrid extends StatelessWidget {
+  final List<_Field> children;
 
-  const _NameCard({required this.palette, required this.name, required this.email});
+  const _FieldGrid({required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    double widthOf(String s, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: s, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = Mw.space4;
+        final half = (constraints.maxWidth - gap) / 2;
+        final room = half - _Field.lead;
+        final fits = children.every(
+          (f) => widthOf(f.shown, f.valueStyle(text)) <= room && widthOf(f.label, text.bodySmall) <= room,
+        );
+        final columns = fits ? 2 : 1;
+        final width = columns == 2 ? half : constraints.maxWidth;
+        return Wrap(
+          spacing: gap,
+          runSpacing: Mw.space4,
+          children: [for (final c in children) SizedBox(width: width, child: c)],
+        );
+      },
+    );
+  }
+}
+
+/// One labelled value: a small glyph in front, then the label with the
+/// value under it in one column, so the two always start on the same line.
+/// An empty value reads as a quiet note, not as data.
+class _Field extends StatelessWidget {
+  final AppPalette palette;
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _Field({required this.palette, required this.icon, required this.label, required this.value});
+
+  /// The glyph and the gap after it: where the label and value start.
+  static const double lead = 18 + Mw.space2;
+
+  String get shown => value.isEmpty ? 'Not set' : value;
+
+  TextStyle? valueStyle(TextTheme text) =>
+      value.isEmpty ? text.bodyMedium!.copyWith(color: palette.inkFaint) : text.titleMedium;
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
     final text = Theme.of(context).textTheme;
-    final initial = name.isNotEmpty ? name[0].toUpperCase() : (email.isNotEmpty ? email[0].toUpperCase() : '?');
-    return Plate(
-      palette: p,
-      padding: const EdgeInsets.all(16),
+    return MergeSemantics(
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ExcludeSemantics(
-            child: Container(
-              width: 56,
-              height: 56,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: p.lens, borderRadius: Care.tileRadius(56)),
-              child: Text(initial, style: text.headlineSmall!.copyWith(color: p.onLens)),
-            ),
+          // Nudged down to sit on the label's line.
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: ExcludeSemantics(child: Icon(icon, size: 18, color: p.inkSoft)),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: Mw.space2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name.isEmpty ? 'Unnamed patient' : name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleLarge,
+                Text(label, style: text.bodySmall),
+                const SizedBox(height: Mw.space1),
+                // Always one line, starting where the label starts. The grid
+                // gives it a full row when it wouldn't fit half of one; only
+                // at the very largest text sizes does it shrink to fit.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(shown, maxLines: 1, softWrap: false, style: valueStyle(text)),
                 ),
-                const SizedBox(height: 2),
-                Text(email, maxLines: 1, overflow: TextOverflow.ellipsis, style: text.bodyMedium),
               ],
             ),
           ),
@@ -384,35 +482,203 @@ class _NameCard extends StatelessWidget {
   }
 }
 
-class _DetailRow extends StatelessWidget {
+/// Who the profile is about: their photo beside their name and age, and
+/// under them the patient's phone as a chip with the Edit pencil at the
+/// right of the box. Side by side while the name
+/// keeps a readable column, the photo above it otherwise.
+class _IdentityWindow extends StatelessWidget {
   final AppPalette palette;
-  final String label;
-  final String value;
-  final String? note;
+  final String name;
+  final String age;
+  final String phone;
+  final Uint8List? photo;
+  final bool photoBusy;
+  final VoidCallback? onChangePhoto;
+  final ValueChanged<String>? onCopyPhone;
+  final Widget action;
 
-  const _DetailRow({required this.palette, required this.label, required this.value, this.note});
+  const _IdentityWindow({
+    required this.action,
+    required this.palette,
+    required this.name,
+    required this.age,
+    required this.phone,
+    required this.photo,
+    required this.photoBusy,
+    required this.onChangePhoto,
+    required this.onCopyPhone,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
     final text = Theme.of(context).textTheme;
-    final empty = value.isEmpty;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: text.bodySmall),
-            const SizedBox(height: 2),
-            Text(
-              empty ? 'Not set' : value,
-              style: text.bodyLarge!.copyWith(
-                color: empty ? p.inkFaint : p.ink,
-                fontWeight: empty ? FontWeight.w400 : FontWeight.w600,
+    final avatar = _Avatar(
+      palette: p,
+      initial: name.isNotEmpty ? name[0].toUpperCase() : '?',
+      photo: photo,
+      busy: photoBusy,
+      onChange: onChangePhoto,
+    );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name.isEmpty ? 'Unnamed Patient' : name,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: text.headlineSmall,
+        ),
+        const SizedBox(height: Mw.space1),
+        Text(age.isEmpty ? 'Patient' : 'Patient, $age years', style: text.bodyLarge!.copyWith(color: p.inkSoft)),
+      ],
+    );
+
+    return MwWindow(
+      palette: p,
+      padding: const EdgeInsets.all(Mw.space5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = MediaQuery.textScalerOf(context).scale(1);
+              if (constraints.maxWidth - _Avatar.size - Mw.space3 < 110 * scale) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    avatar,
+                    const SizedBox(height: Mw.space4),
+                    words,
+                  ],
+                );
+              }
+              // The name and age centred on the photo.
+              return Row(
+                children: [
+                  avatar,
+                  const SizedBox(width: Mw.space3),
+                  Expanded(child: words),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: Mw.space4),
+          // The phone chip, and the Edit pencil on the right side of the box.
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Its full width first; it only gives some up (with an ellipsis)
+              // at the largest text sizes.
+              Flexible(
+                child: _PhoneChip(palette: p, phone: phone, onCopy: onCopyPhone),
+              ),
+              const SizedBox(width: Mw.space2),
+              action,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The patient's photo pressed into a round well, or their initial when
+/// there is none, with a small round camera key on its edge. The whole
+/// photo is also a target for changing it.
+class _Avatar extends StatelessWidget {
+  final AppPalette palette;
+  final String initial;
+  final Uint8List? photo;
+  final bool busy;
+  final VoidCallback? onChange;
+
+  const _Avatar({
+    required this.palette,
+    required this.initial,
+    required this.photo,
+    required this.busy,
+    required this.onChange,
+  });
+
+  static const double size = 116;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final bytes = photo;
+
+    final face = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(
+        color: p.accentWash,
+        shape: MwWellShape(radius: null, shade: p.shade, glint: p.glint, depth: 2.5),
+      ),
+      child: bytes == null
+          ? Text(initial, style: text.headlineMedium!.copyWith(color: p.onAccentWash))
+          : Padding(
+              // The photo sits inside the well's rim, so the moulding shows.
+              padding: const EdgeInsets.all(3),
+              child: ClipOval(
+                child: Image.memory(
+                  bytes,
+                  width: size,
+                  height: size,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  cacheWidth: (size * dpr).round(),
+                ),
               ),
             ),
-            if (note != null) ...[const SizedBox(height: 2), Text(note!, style: text.bodySmall)],
+    );
+
+    return Semantics(
+      image: bytes != null,
+      label: bytes == null ? 'No profile photo' : 'Profile photo',
+      child: SizedBox(
+        width: size + 8,
+        height: size + 8,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            GestureDetector(onTap: busy ? null : onChange, child: face),
+            if (busy)
+              SizedBox.square(
+                dimension: size,
+                child: Center(
+                  child: SizedBox.square(
+                    dimension: 28,
+                    child: CircularProgressIndicator(strokeWidth: 3, color: p.accent),
+                  ),
+                ),
+              ),
+            if (onChange != null)
+              Positioned(
+                right: -2,
+                bottom: -2,
+                child: Tooltip(
+                  message: 'Change profile photo',
+                  child: FilledButton(
+                    onPressed: busy ? null : onChange,
+                    style: MwKeys.of(
+                      face: p.key,
+                      legend: p.onKey,
+                      lipColor: p.keyLip,
+                      disabledFace: p.groove,
+                      disabledLegend: p.inkFaint,
+                      radius: 999,
+                      minimumSize: const Size(32, 32),
+                      padding: EdgeInsets.zero,
+                    ).copyWith(fixedSize: const WidgetStatePropertyAll(Size(32, 32))),
+                    child: const Icon(Icons.photo_camera_outlined, size: 16),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -420,75 +686,100 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-/// One option in a set where exactly one is chosen — a color theme, or
-/// the light/dark setting when it has to stack.
-class _Choice extends StatelessWidget {
+/// The patient's phone, the number the app calls after a fall, as a small
+/// raised chip that copies it. Without a number it's a quiet recessed note
+/// instead, since there's nothing to press.
+class _PhoneChip extends StatelessWidget {
   final AppPalette palette;
-  final Widget leading;
-  final String label;
-  final String semanticLabel;
-  final bool selected;
-  final VoidCallback onTap;
+  final String phone;
+  final ValueChanged<String>? onCopy;
 
-  const _Choice({
-    required this.palette,
-    required this.leading,
-    required this.label,
-    required this.semanticLabel,
-    required this.selected,
-    required this.onTap,
-  });
+  const _PhoneChip({required this.palette, required this.phone, required this.onCopy});
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
     final text = Theme.of(context).textTheme;
-    final radius = BorderRadius.circular(14);
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: semanticLabel,
-      excludeSemantics: true,
-      child: Material(
-        color: selected ? p.lens : p.plate,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: selected ? p.zone : p.edge, width: selected ? 2 : 1),
+    if (phone.isEmpty) {
+      return DecoratedBox(
+        decoration: ShapeDecoration(
+          color: p.body,
+          shape: MwWellShape(radius: null, shade: p.shade, glint: p.glint),
         ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: radius,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  leading,
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(label, style: text.titleSmall!.copyWith(color: selected ? p.onLens : p.ink)),
-                  ),
-                  if (selected) Icon(Icons.check_rounded, size: 20, color: p.onLens),
-                ],
-              ),
-            ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.phone_disabled_outlined, size: 18, color: p.inkSoft),
+              const SizedBox(width: Mw.space2),
+              Flexible(child: Text('No patient phone yet', style: text.labelMedium)),
+            ],
           ),
+        ),
+      );
+    }
+    final copy = onCopy;
+    return Tooltip(
+      message: 'Copy phone number',
+      child: FilledButton(
+        onPressed: copy == null ? null : () => copy(phone),
+        style: MwKeys.of(
+          face: p.face,
+          legend: p.ink,
+          lipColor: p.lip,
+          disabledFace: p.face,
+          disabledLegend: p.ink,
+          minimumSize: const Size(0, 40),
+          padding: const EdgeInsets.fromLTRB(14, 6, 12, 6),
+          textStyle: MwType.figure(p, size: 16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.call_outlined, size: 18, color: p.inkSoft),
+            const SizedBox(width: Mw.space2),
+            Flexible(child: Text(phone, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: Mw.space2),
+            Icon(Icons.copy_rounded, size: 16, color: p.inkSoft),
+          ],
         ),
       ),
     );
   }
 }
 
-class _AccountRow extends StatelessWidget {
+/// A colourway's key colour as a small round cap with its lip, so the
+/// swatch previews the thing the theme actually changes.
+class _Swatch extends StatelessWidget {
+  final AppPalette option;
+
+  const _Swatch({required this.option});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: 24,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: option.key,
+          shape: MwKeyShape(radius: 12, lip: 2.5, lipColor: option.keyLip),
+        ),
+      ),
+    );
+  }
+}
+
+/// An account action as a raised key: its glyph, its name and where it
+/// leads. The destructive one is an outline in red until pressed.
+class _AccountKey extends StatelessWidget {
   final AppPalette palette;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool destructive;
 
-  const _AccountRow({
+  const _AccountKey({
     required this.palette,
     required this.icon,
     required this.label,
@@ -499,15 +790,32 @@ class _AccountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    final text = Theme.of(context).textTheme;
     final color = destructive ? p.dangerInk : p.ink;
-    return ListTile(
-      leading: Icon(icon, color: destructive ? p.dangerInk : p.inkSoft),
-      title: Text(
-        label,
-        style: Theme.of(context).textTheme.bodyLarge!.copyWith(color: color, fontWeight: FontWeight.w600),
+    final style = (destructive ? MwKeys.outlinedDanger(p) : MwKeys.face(p)).copyWith(
+      padding: WidgetStateProperty.resolveWith((s) {
+        final down = s.contains(WidgetState.pressed);
+        return EdgeInsets.fromLTRB(
+          Mw.gutter,
+          Mw.space3 + (down ? Mw.lip - Mw.pressedLip : 0),
+          Mw.space3,
+          Mw.space3 + (down ? Mw.pressedLip : Mw.lip),
+        );
+      }),
+    );
+    return FilledButton(
+      onPressed: onTap,
+      style: style,
+      child: Row(
+        children: [
+          Icon(icon, size: 22, color: destructive ? p.dangerInk : p.inkSoft),
+          const SizedBox(width: Mw.space3),
+          Expanded(
+            child: Text(label, style: text.titleMedium!.copyWith(color: color)),
+          ),
+          Icon(Icons.chevron_right_rounded, color: destructive ? p.dangerInk : p.inkFaint),
+        ],
       ),
-      trailing: Icon(Icons.chevron_right_rounded, color: p.inkFaint),
-      onTap: onTap,
     );
   }
 }

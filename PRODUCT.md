@@ -48,8 +48,8 @@ A wrist-worn monitor paired with a caregiver app. What sets it apart:
 
 Caregiver side:
 
-- **Sign-in:** email/password sign-in and registration with a password-strength rule, then an email-verification gate.
-- **Monitor tab:** fall/device status, heart rate, SpO2 and motion, with in-range/out-of-range labels driven by the thresholds.
+- **Sign-in:** email/password sign-in and registration with a password-strength rule, then an email-verification gate. "Sign in with Google" works for already-registered accounts only.
+- **Vitals tab:** fall/device status, heart rate, SpO2 and motion, with in-range/out-of-range labels driven by the thresholds.
 - **Trends tab:** heart-rate and SpO2 chart of the last 50 readings.
 - **Alerts tab:** a live fall card while in danger, plus the alert log with acknowledge.
 - **Device tab:** battery, signal/connection, and a sync request.
@@ -57,7 +57,7 @@ Caregiver side:
 
 How alerts work:
 
-- **Fall flow:** when `deviceStatus` becomes "Danger", a non-dismissible 30-second countdown opens. "I'm OK" clears the status back to Safe. "Call now" or expiry calls the wearer: a direct call on Android with the phone permission, the dialer as fallback.
+- **Fall flow:** when `deviceStatus` becomes "Danger", a non-dismissible 30-second countdown opens. "Mark as safe" clears the status back to Safe. "Call now" or expiry calls the wearer: a direct call on Android with the phone permission, the dialer as fallback.
 - **Threshold alerts:** a reading outside the thresholds writes a warning alert.
 
 Constraints:
@@ -69,7 +69,7 @@ Constraints:
 
 - **Name:** MediWrist.
 - **Mark:** a wristband ring with an EKG pulse, drawn in code in `lib/mediwrist_logo.dart`.
-- **Color:** purple is the brand's main color and stays; the user has confirmed this. The exact purple shades are open.
+- **Color:** the app is drawn as the wristband's base station. The default colourway, Graphite, is an untinted porcelain unit (charcoal at night) with graphite keys and low-chroma steel legends. Indigo (the owner's `#2F314E` as a key colour), Teal and Rose are the alternatives the caregiver can pick, and they tint the unit's body in their own hue. The accent marks what can be pressed or is latched; it never signals a status. (Purple was the brand until 2026-09-20; then blue, then indigo `#41436A` on 2026-09-21 and `#2F314E` on 2026-09-24; the Base Station redesign on 2026-09-24 opened the palette at the owner's request.)
 - **Status colors:** danger, safe and warning keep a recognizable meaning in every theme, so an alert never changes color along with the brand.
 
 ## Evidence on Hand

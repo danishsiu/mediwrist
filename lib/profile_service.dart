@@ -1,6 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'theme/palette.dart';
 
 /// Basic patient info shown/edited on the Profile screen.
 class ProfileData {
@@ -43,11 +46,13 @@ class ProfileData {
 
 /// Appearance + privacy preferences, synced so they persist across devices.
 class SettingsData {
-  /// One of the caregiver-side color theme ids: 'violet' | 'blue' | 'teal'
-  /// | 'graphite' (see AppPalettes in theme_palette.dart). Ids from older
-  /// builds ('sky', 'haiti', 'ruby') map to the nearest current theme, and
-  /// anything else (e.g. 'ocean'/'midnight'/'light'/'dark'/'system') falls
-  /// back to 'violet' via AppPalettes.resolve, so no migration is needed.
+  /// One of the caregiver-side colourway ids: 'graphite' | 'indigo' |
+  /// 'teal' | 'rose' (see AppPalettes in theme/palette.dart). Ids from
+  /// older builds ('sky', 'blue', 'violet', 'ruby', 'haiti') map to the
+  /// default, and anything else (e.g. 'ocean'/'light'/'system') falls back
+  /// to it via AppPalettes.resolve, so no migration is needed. The default
+  /// below is read from AppPalettes rather than spelled out, so a new
+  /// account can never be written with an id that has since been retired.
   String themeMode;
 
   /// Light/dark appearance, independent of [themeMode]: 'system' | 'light'
@@ -59,7 +64,7 @@ class SettingsData {
   bool requireLoginOnOpen;
 
   SettingsData({
-    this.themeMode = 'violet',
+    this.themeMode = AppPalettes.defaultHueId,
     this.brightnessMode = 'system',
     this.shareDataWithAdmin = true,
     this.requireLoginOnOpen = false,
@@ -68,7 +73,7 @@ class SettingsData {
   factory SettingsData.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return SettingsData();
     return SettingsData(
-      themeMode: map['themeMode'] ?? 'violet',
+      themeMode: map['themeMode'] ?? AppPalettes.defaultHueId,
       brightnessMode: map['brightnessMode'] ?? 'system',
       shareDataWithAdmin: map['shareDataWithAdmin'] ?? true,
       requireLoginOnOpen: map['requireLoginOnOpen'] ?? false,
@@ -123,6 +128,31 @@ class ProfileService {
   Future<SettingsData> fetchSettings() async {
     final snapshot = await _settingsRef.get();
     return SettingsData.fromMap(snapshot.value as Map<dynamic, dynamic>?);
+  }
+
+  /// The patient's photo lives beside the profile, not in it, so reading
+  /// the profile (which the fall flow does) never downloads the picture.
+  /// It's a small JPEG (ProfileScreen resizes it to 512px before saving),
+  /// stored as base64 so it follows the account to any phone without
+  /// Firebase Storage.
+  DatabaseReference get _photoRef => _db.child('patients/$uid/profile_photo');
+
+  Future<Uint8List?> fetchPhoto() async {
+    final value = (await _photoRef.get()).value;
+    if (value is! String || value.isEmpty) return null;
+    try {
+      return base64Decode(value);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Future<void> savePhoto(Uint8List jpeg) async {
+    await _photoRef.set(base64Encode(jpeg));
+  }
+
+  Future<void> removePhoto() async {
+    await _photoRef.remove();
   }
 
   Future<void> saveProfile(ProfileData profile) async {

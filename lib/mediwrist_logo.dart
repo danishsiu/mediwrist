@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'care_theme.dart';
-import 'theme_palette.dart';
+import 'theme/palette.dart';
+import 'theme/tokens.dart';
 
 /// The mark's geometry, shared by the static mark below and the launch
 /// sequence that draws it stroke by stroke. All sizes are for a mark whose
@@ -26,6 +26,34 @@ Path mediWristPulsePath(Size size) {
     path.lineTo(p.dx, p.dy);
   }
   return path;
+}
+
+/// Where the R spike falls within one heartbeat, from its start.
+const double heartbeatPeakAt = 0.49;
+
+/// Appends one heartbeat to [path], starting on the baseline at ([x], [y]):
+/// P wave, QRS spike, T wave, the shape everyone knows as a heartbeat. The
+/// spike rises the full [height] above the baseline. The sign-in traces
+/// draw with it; the mark and the status ring draw [mediWristPulsePath].
+void addHeartbeat(Path path, double x, double y, {required double width, required double height}) {
+  const points = [
+    (0.0, 0.0),
+    (0.14, 0.0),
+    (0.21, -0.14),
+    (0.28, 0.0),
+    (0.36, 0.0),
+    (0.41, 0.16),
+    (heartbeatPeakAt, -1.0),
+    (0.57, 0.48),
+    (0.63, 0.0),
+    (0.72, 0.0),
+    (0.81, -0.24),
+    (0.9, 0.0),
+    (1.0, 0.0),
+  ];
+  for (final (dx, dy) in points) {
+    path.lineTo(x + dx * width, y + dy * height);
+  }
 }
 
 /// MediWrist's brand mark: a wristband ring with an EKG pulse waveform
@@ -65,7 +93,7 @@ class _MarkPainter extends CustomPainter {
 }
 
 /// The bare circular mark on its own — no background tile, no wordmark.
-/// Defaults to the brand purple.
+/// Defaults to the brand key colour.
 class MediWristMark extends StatelessWidget {
   final double size;
   final Color? ringColor;
@@ -75,7 +103,7 @@ class MediWristMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brand = AppPalettes.violet.zone;
+    final brand = AppPalettes.brand.key;
     return SizedBox(
       width: size,
       height: size,
@@ -86,9 +114,9 @@ class MediWristMark extends StatelessWidget {
   }
 }
 
-/// The mark on a flat tile of the ward color — the wayfinding tab that
-/// opens every caregiver screen. Flat on purpose: a wayfinding sign is
-/// read, not admired, so it carries no gradient and no glow.
+/// The mark on a flat plaque in the key colour: the maker's badge set into
+/// the unit. Flat on purpose: it isn't a key, so it carries no lip, and it
+/// is read, not admired, so it carries no gradient and no glow.
 class MediWristTile extends StatelessWidget {
   final double size;
   final Color? color;
@@ -103,8 +131,8 @@ class MediWristTile extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color ?? AppPalettes.violet.zone,
-        borderRadius: Care.tileRadius(size),
+        color: color ?? AppPalettes.brand.key,
+        borderRadius: Mw.tileRadius(size),
       ),
       child: Center(
         child: MediWristMark(size: size * 0.58, ringColor: glyph, glyphColor: glyph),

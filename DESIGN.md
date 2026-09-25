@@ -1,470 +1,509 @@
 ---
 name: MediWrist
-description: Caregiver app for a fall-detecting wristband, built as a hospital call light that stays unlit until something needs the caregiver.
+description: Caregiver app for a fall-detecting wristband, drawn as the wristband's home base station, a moulded appliance where raised keys are pressed and recessed windows are read.
 colors:
-  amethyst-zone: "#6941A1"
-  amethyst-deep: "#512E80"
-  on-zone: "#FFFFFF"
-  amethyst-lens: "#EAE1FE"
-  on-lens: "#3F2365"
-  amethyst-wall: "#F7F6FA"
-  amethyst-band: "#E6DEF5"
-  on-band: "#3F2365"
-  enamel-plate: "#FEFDFF"
-  sunk-well: "#EDEAF2"
-  hairline: "#DDD9E4"
-  control-edge: "#837C90"
-  lens-milk: "#E6E2EE"
-  ink: "#201B2B"
-  ink-soft: "#50495C"
-  ink-faint: "#645E70"
-  night-wall: "#121015"
-  night-plate: "#1B191F"
-  night-sunk: "#25232B"
-  night-hairline: "#333039"
-  night-edge: "#777182"
-  night-lens-milk: "#3A3741"
-  night-ink: "#EAE8EE"
-  night-ink-soft: "#BCB8C5"
-  night-ink-faint: "#A09CA9"
-  night-amethyst-zone: "#C2A8F1"
-  night-on-zone: "#2B1845"
-  night-amethyst-lens: "#3D3054"
-  night-on-lens: "#E9DEFF"
-  night-amethyst-band: "#37284F"
-  clinic-blue-zone: "#155AA7"
-  scrubs-teal-zone: "#00696E"
-  graphite-zone: "#535B6B"
-  safe-lamp: "#2C9E58"
-  safe-ink: "#1B6C3A"
-  safe-wash: "#E4F9E9"
-  warn-lamp: "#F2AB35"
-  warn-ink: "#8D5416"
-  warn-wash: "#FFF3DA"
-  danger-lamp: "#CC2E2C"
-  danger-ink: "#A32321"
-  danger-wash: "#FFECEB"
-  danger-fill: "#C22826"
-  night-safe-lamp: "#5EC57F"
-  night-safe-ink: "#98DEAA"
-  night-safe-wash: "#132819"
-  night-warn-lamp: "#F2B54A"
-  night-warn-ink: "#F1CC7E"
-  night-warn-wash: "#2F220C"
-  night-danger-lamp: "#ED615C"
-  night-danger-ink: "#FDB1AA"
+  porcelain-body: "#EBEBE8"
+  window: "#DBDCDB"
+  shade: "#BDBFBE"
+  glint: "#F8F8F7"
+  face: "#FBFBFA"
+  lip: "#C1C2C0"
+  groove: "#CDCECD"
+  hairline: "#C9CAC9"
+  edge: "#747776"
+  ink: "#1A1C1D"
+  ink-soft: "#45484A"
+  ink-faint: "#585B5D"
+  graphite-key: "#2A2D2F"
+  graphite-key-lip: "#101213"
+  on-key: "#FFFFFF"
+  steel-accent: "#455468"
+  steel-wash: "#CFD5DC"
+  on-steel-wash: "#26303C"
+  charcoal-body: "#171818"
+  night-window: "#080909"
+  night-shade: "#000000"
+  night-glint: "#292A2A"
+  night-face: "#2A2B2B"
+  night-lip: "#0B0B0B"
+  night-groove: "#2D2E2E"
+  night-hairline: "#303131"
+  night-edge: "#7A7C7D"
+  night-ink: "#EAEBEB"
+  night-ink-soft: "#B7B9BA"
+  night-ink-faint: "#989B9C"
+  night-graphite-key: "#DDDFDF"
+  night-graphite-key-lip: "#8A8D8E"
+  night-on-key: "#151617"
+  night-steel-accent: "#AEBDCC"
+  night-steel-wash: "#2B323A"
+  night-on-steel-wash: "#D8E0E8"
+  indigo-body: "#E9EAF3"
+  indigo-key: "#2F314E"
+  indigo-accent: "#3A3D72"
+  indigo-wash: "#DDDEF0"
+  night-indigo-body: "#15162A"
+  night-indigo-key: "#C9CBEB"
+  night-indigo-accent: "#B5B8E6"
+  night-indigo-wash: "#2A2C4B"
+  teal-body: "#E3EDEF"
+  teal-key: "#2E5A63"
+  teal-accent: "#2B616D"
+  teal-wash: "#D3E6EA"
+  night-teal-body: "#0F1C1F"
+  night-teal-key: "#BEDCE2"
+  night-teal-accent: "#8FC7D2"
+  night-teal-wash: "#1A3940"
+  rose-body: "#F1E8EC"
+  rose-key: "#7C3050"
+  rose-accent: "#873457"
+  rose-wash: "#F1DBE4"
+  night-rose-body: "#1F1418"
+  night-rose-key: "#EDC6D6"
+  night-rose-accent: "#EBA3C1"
+  night-rose-wash: "#4A2234"
+  safe: "#238551"
+  safe-ink: "#17643A"
+  safe-wash: "#D9EFE1"
+  safe-lip: "#8CC4A2"
+  warn: "#E3A02F"
+  warn-ink: "#85500F"
+  warn-wash: "#F8ECD3"
+  danger: "#C42B22"
+  danger-ink: "#A0221B"
+  danger-wash: "#F9E1DE"
+  danger-key: "#C42B22"
+  danger-lip: "#7E170F"
+  night-safe: "#5AC486"
+  night-safe-ink: "#8FDCAE"
+  night-safe-wash: "#13291C"
+  night-warn: "#EFB24B"
+  night-warn-ink: "#F0CC83"
+  night-warn-wash: "#2E220E"
+  night-danger: "#EF675D"
+  night-danger-ink: "#FBB2AB"
   night-danger-wash: "#3B1917"
-  night-danger-fill: "#CA3732"
+  night-danger-key: "#C73A30"
+  night-danger-lip: "#6A1812"
 typography:
-  headline-status:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "28px"
-    fontWeight: 800
-    lineHeight: "34px"
-    letterSpacing: "-0.4px"
-  headline-dialog:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "24px"
-    fontWeight: 800
-    lineHeight: "30px"
-    letterSpacing: "-0.3px"
-  title-bar:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "20px"
-    fontWeight: 700
-    lineHeight: "26px"
-    letterSpacing: "-0.2px"
-  title-medium:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "17px"
-    fontWeight: 700
-    lineHeight: "23px"
-  title-small:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "15px"
-    fontWeight: 700
-    lineHeight: "20px"
-  body-large:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "16px"
-    fontWeight: 400
-    lineHeight: "24px"
-  body-medium:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: "22px"
-  body-small:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "13.5px"
-    fontWeight: 400
-    lineHeight: "19px"
-  label-large:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "16px"
-    fontWeight: 700
-    lineHeight: "20px"
-  label-medium:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "13px"
-    fontWeight: 700
-    lineHeight: "16px"
-  label-small:
-    fontFamily: "Atkinson Hyperlegible Next, sans-serif"
-    fontSize: "12px"
-    fontWeight: 700
-    lineHeight: "16px"
-    letterSpacing: "0.2px"
-  figure-hero:
-    fontFamily: "Atkinson Hyperlegible Mono, monospace"
-    fontSize: "44px"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "-0.035em"
-    fontFeature: "\"tnum\""
-  figure-countdown:
-    fontFamily: "Atkinson Hyperlegible Mono, monospace"
-    fontSize: "52px"
-    fontWeight: 700
-    lineHeight: 1
-    letterSpacing: "-0.035em"
-    fontFeature: "\"tnum\""
-  figure-stamp:
-    fontFamily: "Atkinson Hyperlegible Mono, monospace"
-    fontSize: "13.5px"
+  reading-figure:
+    fontFamily: "Rubik"
+    fontSize: "56px"
     fontWeight: 500
-    lineHeight: 1
+    lineHeight: 1.05
+    letterSpacing: "-0.84px"
     fontFeature: "\"tnum\""
+  headline:
+    fontFamily: "Rubik"
+    fontSize: "28px"
+    fontWeight: 600
+    lineHeight: 1.21
+    letterSpacing: "0"
+  headline-critical:
+    fontFamily: "Rubik"
+    fontSize: "28px"
+    fontWeight: 700
+    lineHeight: 1.21
+    letterSpacing: "0"
+  page-title:
+    fontFamily: "Rubik"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: 1.25
+    letterSpacing: "0"
+  headline-small:
+    fontFamily: "Rubik"
+    fontSize: "22px"
+    fontWeight: 600
+    lineHeight: 1.27
+    letterSpacing: "0"
+  window-legend:
+    fontFamily: "Rubik"
+    fontSize: "16px"
+    fontWeight: 500
+    lineHeight: 1.31
+    letterSpacing: "0"
+  value:
+    fontFamily: "PublicSans"
+    fontSize: "16px"
+    fontWeight: 500
+    lineHeight: 1.375
+    letterSpacing: "0"
+  body-large:
+    fontFamily: "PublicSans"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "0"
+  body:
+    fontFamily: "PublicSans"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.4
+    letterSpacing: "0"
+  caption:
+    fontFamily: "PublicSans"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.38
+    letterSpacing: "0"
+  key-legend:
+    fontFamily: "Rubik"
+    fontSize: "16px"
+    fontWeight: 500
+    lineHeight: 1.25
+    letterSpacing: "0"
+  section-legend:
+    fontFamily: "Rubik"
+    fontSize: "14px"
+    fontWeight: 500
+    lineHeight: 1.29
+    letterSpacing: "0"
+  small-print:
+    fontFamily: "PublicSans"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: 1.33
+    letterSpacing: "0"
+  unit:
+    fontFamily: "PublicSans"
+    fontSize: "15px"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0"
 rounded:
-  tooltip: "8px"
-  control: "14px"
-  plate: "18px"
-  dialog: "26px"
-  pill: "9999px"
+  chip: "14px"
+  well: "16px"
+  window: "22px"
+  panel: "28px"
+  stadium: "9999px"
 spacing:
-  hairline-gap: "2px"
-  tight: "6px"
-  inline: "8px"
-  stack: "12px"
-  gutter: "16px"
-  section: "28px"
-  page-bottom: "32px"
+  space-1: "4px"
+  space-2: "8px"
+  space-3: "12px"
+  space-4: "16px"
+  space-5: "20px"
+  space-6: "24px"
+  space-8: "32px"
+  space-12: "48px"
 components:
-  button-primary:
-    backgroundColor: "{colors.amethyst-zone}"
-    textColor: "{colors.on-zone}"
-    typography: "{typography.label-large}"
-    rounded: "{rounded.control}"
-    padding: "14px 20px"
+  key-primary:
+    backgroundColor: "{colors.graphite-key}"
+    textColor: "{colors.on-key}"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    padding: "12px 22px"
     height: "52px"
-  button-primary-disabled:
-    backgroundColor: "{colors.sunk-well}"
-    textColor: "{colors.ink-faint}"
-    rounded: "{rounded.control}"
-  button-outlined:
-    backgroundColor: "{colors.enamel-plate}"
+  key-face:
+    backgroundColor: "{colors.face}"
     textColor: "{colors.ink}"
-    typography: "{typography.label-large}"
-    rounded: "{rounded.control}"
-    padding: "14px 20px"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    padding: "12px 22px"
     height: "52px"
-  button-text:
-    textColor: "{colors.amethyst-zone}"
-    rounded: "{rounded.control}"
-    padding: "10px 12px"
+  key-latch:
+    backgroundColor: "{colors.steel-wash}"
+    textColor: "{colors.on-steel-wash}"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    padding: "10px 18px"
     height: "48px"
-  button-call:
-    backgroundColor: "{colors.danger-fill}"
-    textColor: "{colors.on-zone}"
-    typography: "{typography.label-large}"
-    rounded: "{rounded.control}"
-    padding: "14px 20px"
+  key-danger:
+    backgroundColor: "{colors.danger-key}"
+    textColor: "{colors.on-key}"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    padding: "12px 22px"
     height: "52px"
-  button-mark-safe:
+  key-safe:
     backgroundColor: "{colors.safe-wash}"
     textColor: "{colors.safe-ink}"
-    typography: "{typography.label-large}"
-    rounded: "{rounded.control}"
-    padding: "14px 20px"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    padding: "12px 22px"
     height: "52px"
-  plate:
-    backgroundColor: "{colors.enamel-plate}"
-    rounded: "{rounded.plate}"
+  key-outlined-danger:
+    backgroundColor: "{colors.porcelain-body}"
+    textColor: "{colors.danger-ink}"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    padding: "12px 22px"
+    height: "52px"
+  key-text:
+    textColor: "{colors.steel-accent}"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    padding: "10px 12px"
+    height: "48px"
+  call-key:
+    backgroundColor: "{colors.danger-key}"
+    textColor: "{colors.on-key}"
+    typography: "{typography.key-legend}"
+    rounded: "{rounded.stadium}"
+    size: "148px"
+  window:
+    backgroundColor: "{colors.window}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.window}"
     padding: "16px"
-  status-door-fall:
+  status-panel-check:
+    backgroundColor: "{colors.warn-wash}"
+    textColor: "{colors.warn-ink}"
+    rounded: "{rounded.window}"
+    padding: "24px 16px"
+  status-panel-fall:
     backgroundColor: "{colors.danger-wash}"
     textColor: "{colors.danger-ink}"
-    typography: "{typography.headline-status}"
-    rounded: "{rounded.plate}"
-    padding: "22px 20px 20px"
-  input-field:
-    backgroundColor: "{colors.enamel-plate}"
+    rounded: "{rounded.window}"
+    padding: "24px 16px"
+  text-field:
+    backgroundColor: "{colors.window}"
     textColor: "{colors.ink}"
     typography: "{typography.body-large}"
-    rounded: "{rounded.control}"
-    padding: "16px"
-  navigation-bar:
-    backgroundColor: "{colors.enamel-plate}"
+    rounded: "{rounded.well}"
+    padding: "17px 16px"
+  choice-latched:
+    backgroundColor: "{colors.steel-wash}"
+    textColor: "{colors.on-steel-wash}"
+    typography: "{typography.value}"
+    rounded: "{rounded.well}"
+    height: "52px"
+  choice-raised:
+    backgroundColor: "{colors.face}"
+    textColor: "{colors.ink}"
+    typography: "{typography.value}"
+    rounded: "{rounded.well}"
+    height: "52px"
+  nav-bar:
+    backgroundColor: "{colors.porcelain-body}"
     textColor: "{colors.ink-soft}"
-    typography: "{typography.label-medium}"
-    height: "72px"
-  navigation-indicator:
-    backgroundColor: "{colors.amethyst-lens}"
-    textColor: "{colors.on-lens}"
-    rounded: "{rounded.pill}"
-  segmented-selected:
-    backgroundColor: "{colors.amethyst-lens}"
-    textColor: "{colors.on-lens}"
-    rounded: "{rounded.pill}"
-    height: "48px"
-  segmented-unselected:
-    backgroundColor: "{colors.enamel-plate}"
-    textColor: "{colors.ink-soft}"
-    rounded: "{rounded.pill}"
-    height: "48px"
+    typography: "{typography.small-print}"
+    height: "76px"
+  nav-indicator:
+    backgroundColor: "{colors.steel-wash}"
+    textColor: "{colors.on-steel-wash}"
+    rounded: "{rounded.stadium}"
   top-bar:
-    backgroundColor: "{colors.amethyst-band}"
-    textColor: "{colors.on-band}"
-    typography: "{typography.title-bar}"
-    height: "64px"
-  top-bar-night:
-    backgroundColor: "{colors.night-amethyst-band}"
-    textColor: "{colors.night-on-lens}"
-    typography: "{typography.title-bar}"
-    height: "64px"
-  ward-band-stripe:
-    backgroundColor: "{colors.amethyst-band}"
-    height: "96px"
-  zone-tab:
-    backgroundColor: "{colors.amethyst-zone}"
-    textColor: "{colors.on-zone}"
-    size: "36px"
-  section-header:
-    textColor: "{colors.amethyst-zone}"
-    typography: "{typography.title-small}"
-    height: "32px"
-  button-acknowledge:
-    backgroundColor: "{colors.amethyst-lens}"
-    textColor: "{colors.on-lens}"
-    typography: "{typography.label-large}"
-    rounded: "{rounded.control}"
-    padding: "10px 18px"
-    height: "44px"
-  count-pill:
-    backgroundColor: "{colors.sunk-well}"
+    backgroundColor: "{colors.porcelain-body}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.pill}"
-    padding: "2px 10px"
+    typography: "{typography.page-title}"
+    height: "64px"
   dialog:
-    backgroundColor: "{colors.enamel-plate}"
+    backgroundColor: "{colors.face}"
     textColor: "{colors.ink}"
-    typography: "{typography.headline-dialog}"
-    rounded: "{rounded.dialog}"
+    typography: "{typography.headline-small}"
+    rounded: "{rounded.panel}"
   snackbar:
     backgroundColor: "{colors.ink}"
-    textColor: "{colors.enamel-plate}"
-    rounded: "{rounded.control}"
+    textColor: "{colors.face}"
+    typography: "{typography.body}"
+    rounded: "{rounded.chip}"
 ---
 
 # Design System: MediWrist
 
+This file describes the caregiver side only. Sizes are Android dp, and type sizes are sp; the frontmatter writes both as `px`. The source of truth is `lib/theme/` (`palette.dart`, `tokens.dart`, `typography.dart`, `molding.dart`, `theme_data.dart`, `components/`). If this file and the code disagree, the code wins.
+
 ## Overview
 
-**Creative North Star: "The Call Light"**
+**Creative North Star: "The Base Station"**
 
-The caregiver's phone is the call light over one person's door in a hospital ward. It stays unlit while all is well and lights only when something needs the caregiver. Every screen is made from matte enamel plates on a near-neutral wall, under a band in the ward's tone, like the signage stripe over a ward entrance. By day the band is a pale ward tone with deep ward ink; by night the wall becomes a night corridor and the band a deep ward tone. In both, the band is a quiet tone step, never a block of full-strength color. A small set of milky lens lamps (green, amber, red) carries every status signal in the app, and the ward color (amethyst by default) only shows the way. It paints the ward band (status bar, top bar and a stripe behind the first plate), section headers, the navigation lens and primary actions. It never reports status.
+The phone is drawn as the wristband's home unit, the kind of moulded appliance that sits on a hall table in a home-care alarm kit. It is matte polymer: porcelain by day, soft-touch charcoal by night. A small set of physical rules carries all the meaning. What you press stands up off the body as a key with a moulded lip, and sinks when held. What you read is recessed into the body as a window with a shaded top edge. What is selected is latched down into a well. There is one red key, and it calls the wearer.
 
-The system is quiet on purpose. A normal glance shows an unlit dome with "All clear", two readings on their drawn safe ranges, and nothing moving. Density is moderate: one 16px gutter, 12px between plates, 28px between groups. Readings are set in a monospaced cut of the same hyperlegible family, so digits keep their width when values change. During a fall, the status plate takes over as the emergency: red wash, a breathing red dome, and two full-width responses stacked within thumb reach.
+The system is calm and dense enough to read in one glance. A caregiver opens Vitals, sees the status ring whole and green, reads "All clear" and two large figures in their windows, and leaves. When something is wrong the unit changes its shape as well as its colour: the ring notches for a reading out of range and breaks for a fall. During a fall the ring's place is taken by the round Call key, with "Mark as safe" beneath it. Depth comes only from light falling across the moulding. There are no drop shadows, no gradients, no glass and no cards floating on the page.
 
-The build rejects the category default of pastel metric tiles, glass cards and gradient-violet chrome. Surfaces are opaque and flat-colored. Depth comes from steps on one hue-tinted neutral ramp, plus a faint ink-tinted shadow in light mode only.
+Four colourways share one body of rules. Graphite, the default, is untinted. Indigo, Teal and Rose tint the body in their own hue, but what the caregiver reads (windows, faces, text) and what the status says never change with the theme.
 
 **Key Characteristics:**
-- One hue-tinted neutral ramp paints every surface and text tone (wall, plate, sunk well, hairline; ink, ink-soft, ink-faint).
-- The ward band heads every tab: status bar, top bar and a 96px stripe that the first plate overlaps.
-- The ward color orients and never signals. Lamps signal and never decorate.
-- Lamp colors are identical across all four ward colors, so an alert never changes meaning with the theme.
-- Atkinson Hyperlegible Next for text, Atkinson Hyperlegible Mono for every live figure, countdown, timestamp and chart axis.
-- Light and dark are separate treatments of one ramp: shadowed plates by day, tone-stepped plates by night.
-- Motion belongs to the lamps. Everything else is still, a short cross-fade, or a loading outline breathing on the lamp's cycle. The two brand moments are the exceptions: the sign-in trace draws in once, and the launch sequence builds the logo. All of it honors Android's "Remove animations".
+- Raised means press, recessed means read, latched means selected.
+- Depth is light across the moulding (a lip under keys, a shade inside windows), never a cast shadow.
+- Status is said by a mark, words and colour together, and its colours are the same in every colourway.
+- Rubik for everything moulded into the unit (titles, legends, figures); Public Sans for everything written.
+- Motion is mechanical and short: keys sink, digits roll, marks redraw, and nothing loops.
 
 ## Colors
 
-A hue-tinted neutral ramp with one wayfinding hue, carried at region scale by the ward band, and three status lamps that never change.
+Matte neutrals carry almost everything. The colourway lives on the body and the keys, and green, amber and red are kept for status alone.
 
 ### Primary
-- **Amethyst Zone** (amethyst-zone): the ward color of the default Purple theme, at full strength. It fills the zone tab (the brand tile in the top bar) by day, and colors section headers and alert group titles, primary filled buttons, the focused-field outline, switch tracks when on, text buttons, progress indicators and the text cursor. It is not used for status, charts or decoration.
-- **Amethyst Deep** (amethyst-deep): the pressed/tertiary step of the zone. Use it rarely.
-- **Amethyst Lens** (amethyst-lens) with **On Lens** (on-lens): the tonal container used for the navigation indicator, the selected segment of a segmented button and a selected theme choice. In dark mode the zone lifts to a pale tint (night-amethyst-zone) with dark text on it (night-on-zone), so it still reads as the brand.
-- **Amethyst Band** (amethyst-band) with **On Band** (on-band): the band by day, a pale ward tone with deep ward ink for the title, icons and status-bar icons. It replaced a full-strength zone band, which turned the top of every tab into a block of saturated color: the stock app-template look.
-- **Night Amethyst Band** (night-amethyst-band): the band in dark mode. It is a deep ward tone rather than the lifted zone, so the night corridor stays calm, and its title and icons use night-on-lens.
+- **Graphite Key** (graphite-key): the colourway's primary key by day, used for Sign in, Save, Refresh, the selected switch track and the brand plaque. By night the keys turn pale (night-graphite-key) with dark legends, so they still read as the thing to press on a charcoal body. Indigo, Teal and Rose each supply their own key in the same roles.
+- **Steel Legend** (steel-accent by day, night-steel-accent by night): the default colourway's accent. It colours links and text keys, the Trend key's legend, the focus outline, the floating field label, the cursor and progress. It is deliberately low in chroma so that it never reads as a stock Material blue, and it sits more than 60° in hue from every status colour.
+- **Steel Wash** (steel-wash with on-steel-wash): the latched well. It fills the current tab's indicator, the chosen segment and theme, and the Acknowledge key.
 
 ### Secondary
-- **Ward alternatives**: Clinic blue (clinic-blue-zone), Scrubs teal (scrubs-teal-zone) and Graphite (graphite-zone). Each is a full ward, meaning its own neutral ramp plus zone, lens, band and ink steps, in light and dark (see `lib/theme_palette.dart`). The caregiver picks one in Profile, Appearance. They fill exactly the roles Amethyst fills and nothing else. In light mode each band is a pale ward tone with the ward's deep ink on it. In dark mode it is a deep ward tone with the ward's on-lens. The picker order is Purple, Clinic blue, Scrubs teal, Graphite. Retired ids map sky to blue, haiti to graphite, and ruby or unknown to purple.
+- **Colourway bodies** (indigo-body, teal-body, rose-body and their night twins): when the caregiver picks a colourway, the body (the page, top bar and nav bar) takes an even tint of its hue. Each colourway also supplies its key, key lip, accent and wash. Nothing else it supplies is read against.
 
-### Tertiary (status lamps)
-- **Safe Lamp** (safe-lamp): a reading in its range. Used for the lit lamp, the safe band stroke on range scales, and the presence light inside an unlit dome. **Safe Ink** (safe-ink) is the text beside it ("In safe range"). **Safe Wash** (safe-wash) fills the safe band on range scales and the "Mark as safe" button.
-- **Warn Lamp** (warn-lamp): a reading out of its range. It is too pale to stand alone on white, so a warn lamp always carries a 1px warn-ink ring and warn-ink text beside it.
-- **Danger Lamp** (danger-lamp): a fall, and only a fall. Used for the lit dome, the Alerts badge, the countdown ring, step lamps and error borders. **Danger Ink** (danger-ink) is for headlines and text. **Danger Wash** (danger-wash) is the emergency plate ground and the countdown track. **Danger Fill** (danger-fill) is the "Call patient" / "Call now" button and error snackbars, always with white text.
-- Dark mode uses the night-* lamp steps, which are lifted so they read as lit rather than muddy.
+### Tertiary (status)
+- **Safe Green** (safe, safe-ink, safe-wash): a reading in range, the connection indicator, and the "Mark as safe" key.
+- **Caution Amber** (warn, warn-ink, warn-wash): a reading out of range. Amber is too pale to read on a light window, so any amber that must be read, including the notched ring, the headline and the indicator's bezel, is drawn in warn-ink.
+- **Alarm Red** (danger, danger-ink, danger-wash, danger-key, danger-lip): a fall. The red key face is used only for calling the wearer and for deleting the account, and error snackbars share it.
 
 ### Neutral
-- **Amethyst Wall** (amethyst-wall / night-wall): the scaffold ground under every screen, below the ward band. Walls are near-neutral in both modes, carrying only a whisper of the ward's hue. The band carries the ward, not the wall.
-- **Enamel Plate** (enamel-plate / night-plate): cards, the navigation bar, dialogs, input fills, unselected segments.
-- **Sunk Well** (sunk-well / night-sunk): recessed tracks for range scales, off switches, disabled button fills.
-- **Hairline** (hairline / night-hairline): plate edges, dividers, the navigation bar's top rule. It is decorative and never the only boundary of a control.
-- **Control Edge** (control-edge / night-edge): the outline of anything you can type into or toggle. It clears 3:1 against plate and sunk well.
-- **Lens Milk** (lens-milk / night-lens-milk): the milky acrylic of an unlit lamp and of the dome's rim.
-- **Ink / Ink Soft / Ink Faint**: primary text, secondary text and icons, and tertiary text (captions, axis labels, units).
+- **Porcelain Body** (porcelain-body) / **Charcoal Body** (charcoal-body): the moulded face every screen is set in, and Graphite's untinted body.
+- **Window** (window / night-window): a recess, a step darker than the body. Readings, lists, inputs and the status panel sit in it.
+- **Face** (face / night-face) and **Lip** (lip / night-lip): a raised light key and its moulded underside. Dialogs use the face tone too.
+- **Shade** and **Glint**: the light across the moulding. Shade is the top edge inside a recess and the dark side of an engraved line. Glint is the catch-light below.
+- **Groove** (groove): channels cut into a window, such as the range groove, the ring's track, an off switch and loading outlines.
+- **Hairline** (hairline): rules between rows and a dialog's edge. It is decorative and never the only edge of a control.
+- **Edge** (edge): the outline of anything typed into or toggled. It clears 3:1 on the body, a window and a face.
+- **Ink ramp** (ink, ink-soft, ink-faint): text, supporting lines, captions and units.
 
 ### Named Rules
-**The One Cause Rule.** Each color has one cause. The ward color orients. Green means in range, amber means out of range, and red means a fall. Nothing else is red or green. A red brand theme (Ruby) was retired because it sat too close to the danger lamp.
+**The Shared Ramp Rule.** A colourway tints the body and supplies the keys and accent. It never tints a window, a face, a lip, a groove or a text tone. Those form one neutral ramp, shared by all four colourways in each brightness, so a reading always sits on the same ground.
 
-**The Constant Lamp Rule.** Lamp, wash, ink and fill values depend only on brightness, never on the ward color. `test/theme_contrast_test.dart` enforces this.
+**The One Cause Rule.** Each status colour has one cause: green in range, amber out of range, red a fall. They are identical in every colourway. Nothing the caregiver can press uses a status colour, except the two emergency keys whose colour is their meaning.
 
-**The Signage Rule.** The ward band and section headers are the ward color at region scale: orientation, never status. The band never changes color, depth or motion because of a reading or a fall. The lamps and the status door carry that. `test/theme_contrast_test.dart` pins on-band contrast for every ward in both modes, and that the band stays a visible step from the wall and the plates.
-
-**The Ramp Rule.** Every surface and text tone is a step of the ward's own tinted neutral. Retune values against the contrast test (WCAG AA: 4.5:1 text, 3:1 graphics and control outlines), not by eye.
+**The Steel Legend Rule.** The default accent is a low-chroma steel, kept more than 60° in hue from every status colour. It must never drift toward a stock Material blue or toward the safe green.
 
 ## Typography
 
-**Display Font:** Atkinson Hyperlegible Next (bundled in `assets/fonts`, weights 400 to 800)
-**Body Font:** Atkinson Hyperlegible Next
-**Label/Mono Font:** Atkinson Hyperlegible Mono (bundled, weights 400 to 700), for measurements only
+**Display Font:** Rubik (bundled in `assets/fonts`)
+**Body Font:** Public Sans (bundled in `assets/fonts`)
 
-**Character:** One family designed for low-vision readers, with distinct Il1, O0 and rn/m, set heavy for headings and plain for prose. Its monospaced cut gives readings the steady look of an instrument readout.
+**Character:** Rubik's softened corners read like lettering pressed into plastic, so it carries everything moulded into the unit. Public Sans was drawn for public-service forms and stays plain at small sizes, so it carries everything written.
 
 ### Hierarchy
-- **Headline, status** (800, 28px/34px, -0.4px): the status-door state ("All clear", "Fall detected"), colored ink, warn-ink or danger-ink by state.
-- **Headline, dialog** (800, 24px/30px, -0.3px): dialog titles and the countdown's "Fall detected".
-- **Title, bar** (700, 20px/26px, -0.2px): the page title in the top bar, in on-band.
-- **Title medium / small** (700, 17px/23px and 15px/20px): plate titles, motion values, section headers and alert group titles (small, in the ward zone, sentence case), open-alert headlines (medium).
-- **Body large / medium / small** (400, 16/24, 15/22, 13.5/19): list-tile titles (large at 600), explanations (medium, ink-soft), captions and range notes (small, ink-faint).
-- **Label large / medium / small** (700, 16/20, 13/16, 12/16 at +0.2px): button text, status words beside lamps and nav labels (medium; nav selected is 800, unselected 600), and countdown step labels (small).
-- **Figures** (Mono, tabular): hero readings at 44px/600, countdown seconds at 52px/700, battery at 28px, trend stats at 22px, alert readings at 17px/600 (digits only, as the unit stays in Next), the alert count at 14px/600, and bare clock times (the Vitals "Updated" time, set after the word in the text face) and chart axes at 11 to 15px/500. A time written with words ("Today, 9:14 PM" on Alerts and Device) is set in the text face. Tracking tightens by -0.035em at 28px and above, and is 0 below that.
+- **Reading figure** (Rubik 500, 56, line 1.05, tracking -1.5%, tabular figures): a live reading in its window, and the largest figure in the app. Smaller figures (trend summaries, the countdown, alert readings, counts) use the same figure style at their own size. Under 32 they drop the tracking and open the line height to 1.2.
+- **Headline** (Rubik 600, 28/34): the status headline, such as "All clear" or "Heart rate high".
+- **Critical headline** (Rubik 700, 28/34): "Fall detected", and the only 700 in the app.
+- **Page title** (Rubik 600, 24/30): the tab name in the top bar.
+- **Headline small** (Rubik 600, 22/28): dialog titles, the product name on sign-in and the patient's name.
+- **Window legend** (Rubik 500, 16/21): a window's name, such as "Heart rate", "Battery" or an open alert.
+- **Value** (Public Sans 500, 16/22): written values in profile fields, settings rows and choices.
+- **Body large** (Public Sans 400, 16/24): what the caregiver types.
+- **Body** (Public Sans 400, 15/21, ink-soft): explanations and supporting lines.
+- **Caption** (Public Sans 400, 13/18, ink-faint): ranges, timestamps and field help.
+- **Key legend** (Rubik 500, 16/20): the words on keys.
+- **Section legend** (Rubik 500, 14/18, ink-soft): the sentence-case legend above a group, and the status words under a reading.
+- **Small print** (Public Sans 500, 12/16): chart axes and countdown steps. Nav labels use this size in Rubik, at 600 when selected and 500 otherwise.
+- **Unit** (Public Sans 500, 15, ink-faint): "bpm" or "%" on the figure's baseline, as a quiet note.
 
 ### Named Rules
-**The Role Rule.** Screens pick a role from `careTextTheme`. They don't pick a size by hand. Any number that a device measured, and any bare clock time, is set with `Care.figure`; everything else, including times written with words, uses Next.
+**The Moulded and Written Rule.** Rubik is for what the unit says: titles, legends, key legends and figures. Public Sans is for what a person writes or reads at length. Don't swap them.
 
-**The Sentence Case Rule.** Every heading, label and group header is sentence case, at normal or tight tracking. The system has no uppercase labels.
+**The One Heavy Headline Rule.** Weights are 400 to read, 500 for legends, values and figures, and 600 for titles. Only the fall headline is 700. Screens pick a role from the theme; a `copyWith` on a role changes its colour only.
 
 ## Layout
 
-Single column, phone first, Android only. Every tab body scrolls inside `Care.page`: 16px gutters, 8px top, 32px bottom. Behind it, `WardBackdrop` continues the band as a 96px stripe. With only 8px of top padding, the first plate of every tab overlaps the band's lower edge, and the wall shows below it. The stripe shrinks by the tab's own vertical scroll offset and returns to full depth on a tab change. It sits behind the tab switcher, so tabs cross-fade over a steady band. Plates in a stack are 12px apart, and groups under a section header are 28px apart. Section headers sit 8px above their plate, with a 32px minimum height. The rhythm is built on 4px, and 2px, 6px and 10px steps appear inside plates.
+Every screen is set on a 16 gutter, with page padding of 8 above and 32 below. Windows stack 12 apart (`stackGap`), and each group sits 24 below the last (`sectionGap`) under its own section legend. Spacing is one 4-step scale (4, 8, 12, 16, 20, 24, 32, 48). Every touch target is at least 48 tall, and filled keys are 52.
 
-The two readout plates (heart rate, blood oxygen) sit side by side only while the available width divided by the text scale is at least 300. Otherwise they stack rather than shrink. Segmented controls never break a label across lines: their icons drop first when space is tight, and past that Profile's light/dark choice becomes a list and Trends' metric switch stacks vertically. The theme grid switches from two columns to one below 280 by the same scale-aware test, and `test/caregiver_layout_test.dart` checks that every choice label stays on one line. Figures inside fixed instruments (readouts, the countdown ring) scale down with `FittedBox` rather than clip. The countdown dialog is capped at 420px wide, and its two actions are pinned below a scrollable body so they never scroll out of reach. `test/caregiver_layout_test.dart` pins no-overflow for every tab and for the countdown dialog, on phones down to 320dp and at large font scales.
+The top bar (64 tall) holds the brand plaque and the page title (Log out is in Profile only), above an engraved seam that deepens from 2 to 3 once content scrolls under it. During a fall, tabs that don't lead with the fall panel say "Fall detected" in the bar instead of the page name. The nav bar (76 tall) is docked under a matching seam: five labelled destinations, with labels always visible and the current one latched: the whole destination sits in a steel-wash well with the lamp bar under its label (hand-built, not Material's NavigationBar).
 
-The top bar is 64px tall and the docked navigation bar is 72px. All touch targets are at least 48px, and filled and outlined buttons are 52px.
+Vitals is the status panel, then heart rate and blood oxygen as two windows side by side (while width ÷ text scale ≥ 300; stacked below that), then motion in a full-width window. Each tab has its own structure: Trends is one chart window, Alerts has one compact window per open alert (headline and reading on one line, the range and Acknowledge on the last) with an acknowledged history below, Device reads battery (with Updated and Refresh in its footer) and signal, and Profile is a profile summary: a "Profile Summary" header with Edit, an identity window (96dp photo in a well with a round camera key, name, age, the phone as a copy chip), then windows titled inside for Emergency Contact, Appearance, Privacy and Account. Every header is Title Case.
+
+Controls reflow rather than truncate. Segmented choices drop their icons below 320 and stack below 240 (both in width ÷ text scale). The colour picker goes to one column below 310. A section legend's key drops under its words at large text. Figures scale down rather than clip. `test/caregiver_layout_test.dart` renders every screen at 320, 360 and 412 wide, at 1.0×, 1.3× and 2.0× text, light and dark, and fails on overflow.
 
 ## Elevation & Depth
 
-Plates are flat and opaque. They are lifted by tone first and by shadow only in light mode. Light mode gives each plate a short contact shadow plus a soft ambient one, both tinted from ink at 5% alpha, so the lift reads as shade rather than smudge. Dark mode uses no plate shadow: plates sit one tone step above the night wall and are edged by the hairline. Material's tonal surface tint is disabled everywhere. The top bar is the head of the ward band. At rest it runs flush into the stripe below as one continuous band, and it gains a shade only when plates scroll under it. Dialogs are the only raised layer.
+Nothing casts a shadow. Material elevation, shadow colour and surface tint are zeroed throughout the theme. Depth is the light falling across two moulded shapes. A raised key shows its darker underside: a 2 band in the key's own lip colour, following its curve, below the face. A recessed window shows a shaded top edge 2.5 deep, softened by a hair of blur and following the corners down, with a 1 glint along its lower edge. Engraved rules and traces are a cut line with a glint line 1 below it.
 
 ### Shadow Vocabulary
-- **Plate lift, light only** (`0 1px 2px rgba(ink,0.05), 0 6px 16px rgba(ink,0.05)`): every plate and the status door. In dark mode the value is `none`.
-- **Scrolled-under bar** (Material elevation 2, black at 30% in light and 60% in dark): the top bar only, and only while content is beneath it.
-- **Dialog** (Material elevation 6, black at 25% in light and 60% in dark): dialogs, including the fall countdown.
+- **Key lip** (a solid band of the key's `lip`/`keyLip`/`dangerLip` colour, 2 deep, under the face): every key at rest. Kept shallow so the moulding reads as texture, not depth. When held, the face sinks 1.5 and leaves 0.5 of lip showing, while the box the key occupies stays put.
+- **Window recess** (`shade` inset along the top edge, 2.5 deep with a 1.25 blur, plus a 1 `glint` along the bottom): windows, the latched well, text fields, glyph wells and the count pill. The range groove and holding bar use a shallower 1.5.
+- **Engraving** (a `shade` or `hairline` cut with a `glint` line offset 1 below): the top-bar and nav seams, the rule above the status footer, and the sign-in traces.
 
 ### Named Rules
-**The Lit-From-Within Rule.** A lit lamp carries its light inside the lens: an inner radial brightening and a white glint. No halo, glow or blur spills onto the plate or wall. Breathing brightens and dims the core.
+**The Raised-Means-Press Rule.** Only what can be pressed stands up. Only what is read or selected is recessed. A window that opens something still reads as a window, and promises its action with a raised key inside it (the Trend key).
 
-**The Opaque Plate Rule.** No blur, no translucency, no glass. Depth is a tone step on the ramp.
+**The Lips Belong to Keys Rule.** Dialogs are plain face panels with a hairline edge over a scrim. They have no lip and no shadow, because they aren't keys.
 
 ## Shapes
 
-Softened rectangles in three sizes plus pills. Plates use an 18px radius, controls (buttons, fields, snackbars, list-tile ink) use 14px, and dialogs use 26px. Segmented buttons and the navigation indicator are stadium pills. The zone tab's radius is 28% of its size (36px tile). Lamps are perfect circles, and range scales are 8px tracks with fully rounded ends. The status dome is a half-ellipse (46% as tall as it is wide) on a rounded fitting bar. Plates never nest. A multi-row plate (Device status, Profile details) divides its rows with hairlines instead of holding inner cards.
+Corners are generous and moulded. Windows are 22, dialogs (panels) 28, wells, text fields and latched choices 16, and snackbars and tooltips 14. Keys, the nav indicator, text keys and the count pill are stadiums. The Call key and glyph wells are round. Brand tiles round in proportion to their size (28% of the side), so a small plaque and a large one read as one shape. Windows never nest. A window with several parts divides them with hairlines that start where the row's words start.
 
 ## Components
 
-### Buttons
-Plain and definite: flat fills, no elevation, no glow.
-- **Shape:** gently rounded (14px), 52px tall, 20px by 14px padding, label-large text.
-- **Primary:** amethyst zone fill with white text ("Refresh status", sign-in). Pressed overlay is on-zone at 12%, and focus or hover at 8%.
-- **Disabled:** sunk-well fill with ink-faint text.
-- **Outlined:** ink text on a control-edge outline, which becomes hairline when disabled.
-- **Text:** zone-colored at 15px, 48px minimum height.
-- **Emergency pair:** "Call patient" / "Call now" uses the danger fill with white text and a phone icon. "Mark as safe" uses the safe wash with safe-ink text, a safe-lamp outline at 70% and a check-circle icon. They are always stacked full width with 10px between them, and each shows its own inline spinner ("Calling…", "Clearing…") while busy.
+### Keys
+Every button is a key: a raised face with its lip showing, which sinks when held.
+- **Shape:** stadium, 52 tall (48 for the latch key), padded 12 × 22.
+- **Primary:** the colourway key with its on-key legend: Sign in, Save, Refresh, and confirm in dialogs.
+- **Face:** the light face key with an ink legend, the everyday secondary action. Stock outlined and elevated buttons both render as this.
+- **Latch:** the steel wash with a lip in the accent at 35%, used for Acknowledge.
+- **Safe:** the safe wash with a safe-ink legend and a green edge, used only for "Mark as safe".
+- **Danger:** the red key face with a white legend, for calling the wearer and confirming account deletion.
+- **Outlined danger:** the body colour with a red edge and danger-ink legend, for Delete account, so the destructive action never looks like the default.
+- **Text key:** a legend printed on the body in the accent, with no moulding. Used for Cancel, Edit, Clear and links.
+- **Press / Focus:** the face sinks 1.5 onto its lip over 90ms. Pressing overlays the legend colour at 8%, and focus or hover at 6%.
 
-### Chips
-- **Connection chip:** a plate-colored, softly rounded box (14px control radius, hairline edge, 12px by 8px padding) holding a 9px safe lamp and label-medium ink text. Its text, "Connected to Device", is fixed at the caregiver's request.
+### Status ring and panel (signature)
+The status panel is a window holding the ring, a headline and one supporting line, all centred like the face of the unit.
+- **Ring:** the MediWrist mark's own ring (148), lit in a moulded groove channel, with the mark's pulse inside. Its mark changes with the state. Clear is a whole green ring. Check is a ring notched at the top, in warn-ink. Fall is six broken arcs in red. Waiting is a ring of fine dots in the edge tone, with a flat line where the pulse was.
+- **Tint:** check tints the window amber with a warn edge, and fall tints it red with a danger edge. Waiting and clear keep the plain recess.
+- **Footer:** on Vitals, an engraved rule sets off the connection indicator ("Connected to Device", or "Wristband not connected" / "Waiting for the wristband" when real data says so) and "Updated 9:36 AM". The Device battery window uses the same footer for its last report and the Refresh text key.
+- **Change:** a new state redraws its mark once, clockwise from the top, over 320ms, and the headline cross-fades. Nothing loops, even during a fall.
 
-### Cards / Containers
-- **Corner Style:** 18px (plate).
-- **Background:** enamel plate. The status door switches to danger wash during a fall, with a danger edge at 45%, and animates over 240ms.
-- **Shadow Strategy:** plate lift in light mode, none in dark (see Elevation & Depth).
-- **Border:** 1px hairline.
-- **Internal Padding:** 16px by default, 20 to 22px on the status door, 24 to 28px on empty notices.
-- **Loading notice:** a plate holding a sunk-well outline of what is coming (lamp-and-line rows for alerts, the wristband and the profile; caption, plot and three figures for trends). The outline breathes between 45% and full opacity on the lamp's 1.6s cycle and holds still with animations removed. It is never a spinner, which reads as something stuck, and never an empty notice, so a slow connection doesn't read as "no alerts". It sits on a plate so it reads the same over the band as on the wall. Between sign-in and the first tab, the holding screen shows the brand tile, "Opening MediWrist…" and a slim zone progress bar.
+### Call key (signature)
+The base station's help button: a round red key the size of the ring (148), with a phone glyph and "Call patient". During a fall on Vitals and Alerts it stands where the ring was, so the thing that is wrong and the thing to do about it are the same object. It grows with the caregiver's text size, up to 1.3×, so its legend is never the smallest words on it. "Mark as safe" sits full width beneath it. Where there is no round key (the fall countdown), the red Call key and the green Mark as safe key stack full width.
+
+### Reading window
+Each live reading has its own window:
+- A legend row: a 22 outlined glyph, and a raised **Trend** key (a face key with a steel legend) when the window opens a trend.
+- The window legend, then the figure at 56 with its unit on the baseline. Before the first reading the figure is "--" in ink-faint, with no unit.
+- A range groove: a channel cut into the window, 8 tall, with the safe span lit faintly green. The reading sits in it as a raised bead with a status lens, and slides to a new value over 320ms.
+- An indicator with the status words in the section legend style, coloured by status, then the range as a caption.
+
+### Figures
+Only the digits that change roll. The old digit leaves upward as the new one arrives from below, over 220ms. Digits are matched from the right, so 99 becoming 100 brings in the hundreds on its own. A value never counts through numbers that weren't measured.
+
+### Indicators
+A flat lens in the status colour inside a 1 bezel (shade, or warn-ink for amber, or the edge tone when off). It always sits beside words that say the same thing, crossfades over 320ms, and never blinks.
+
+### Windows and rows
+- **Corner Style:** 22.
+- **Background:** the window tone, or a status wash when tinted.
+- **Shadow Strategy:** the recess only (see Elevation & Depth).
+- **Border:** none, except a status edge on tinted panels.
+- **Internal Padding:** 16.
+- **Rows:** a list inside one window, divided by hairlines indented to the words.
 
 ### Inputs / Fields
-- **Style:** plate fill, 1px control-edge outline, 14px radius, 16px padding, body-medium label.
-- **Focus:** a 2px zone outline, with the floating label turning zone at weight 700.
-- **Error / Disabled:** a danger outline (2px when focused) with danger-ink helper text at body-small. Disabled uses a hairline outline.
+- **Style:** a 16-cornered recess filled with the window tone, with the shaded top edge under a 1 edge outline. Padded 17 × 16.
+- **Focus:** a 2 outline in the accent, and the floating label turns accent at 500.
+- **Error / Disabled:** a danger outline (2 when focused) with a danger-ink message; a hairline outline when disabled.
+- **Switches:** the track is the key colour when on and a groove with an edge outline when off, and the thumb carries a check when on.
+
+### Choices and segments
+One option in a set is latched down into a 16 well in the steel wash, with an on-wash legend and a lamp: an 18×3 bar in the legend colour under it, which takes no width. The others are raised face keys 52 tall. Theme swatches add a tick on the chosen option. Segments put their icons first and drop them when room runs short, then stack rather than break a label.
 
 ### Navigation
-- **Top bar:** painted in the band, with the title, icons and status-bar icons in on-band (status icons follow the band's lightness: dark by day, light by night). The zone tab is a 36px tile inside a 48px target: the solid ward-color brand tile with an on-zone mark by day, and inverted to an on-band tile with the mark in the band color by night. It opens Profile. It is followed by the page title (title-bar, cross-fading over 200ms) and a log-out icon button. The tab body never repeats the page title.
-- **Ward band stripe:** the band continued as a 96px stripe behind the first plate (see Layout).
-- **Navigation bar:** a docked Material bar on a plate with a hairline top rule, 72px tall, five destinations (Vitals, Trends, Alerts, Device, Profile). Labels always show. The selected item uses a stadium indicator in amethyst lens, on-lens icon and ink label at 800, and unselected items use ink-soft at 600. Selected tabs switch to filled icons.
-- **Alerts lamp:** a 10px danger badge on the Alerts icon lights during a fall from any tab, with a semantic label.
-- **Tab change:** Material fade-through, 300ms in with emphasized decelerate from 0.98 scale, 120ms out. Only the visible tab is built.
+- **Top bar:** described in Layout. The page title is in the page-title role.
+- **Nav bar:** the body colour. Destinations are an outlined glyph and a Rubik label, ink-soft at rest. The current tab is latched into a stadium well in the steel wash, with its filled glyph in on-wash and its label in ink at 600. During a fall a red dot on Alerts shows the emergency from every tab.
+- **Tabs:** slide along a shared axis in the direction of travel (300ms in, 160ms out). Tapping a reading's Trend key opens Trends on that reading with the same slide. Only the visible tab is built.
 
-### Sign in with Google
-- **Placement:** below "Sign in", on the sign-in form only, never on "Create account", because Google can't create a MediWrist account. An "or" rule separates the two: the word in body-small, between hairlines.
-- **Button:** Google's neutral style. It's a 52px outlined control in plate fill with the control edge, the official four-color "G" at 20px (`GoogleLogo`, drawn from Google's path data, never recolored) and "Sign in with Google" in Roboto Medium, as Google's branding guidelines ask. While working, the label reads "Signing in…".
-- **Turned away:** an unregistered Google account comes back to this screen with an explanation in an error snackbar. It never sees any of the app.
+### Section legends
+A group's name printed on the body above its window, in the section legend style: small, muted and sentence case, one target tall, with an optional key or count pill beside it.
 
-### Brand moments (sign-in and launch only)
-These two moments sit outside the caregiver's working screens, and nothing like them appears inside the app.
-- **Sign-in wall** (`LoginWall`, `LoginPulseHeader` in `lib/care_brand.dart`), a quiet two-channel bedside monitor:
-  - **Heart channel:** a heartbeat trace (P wave, QRS spike, T wave) runs the full width of the wall through the brand tile, as if the pulse in the mark carries on across the room.
-  - **Oxygen channel:** a blood-oxygen pulse wave (steep rise, rounded crest, dicrotic notch, slow run-off) runs through the free wall below the form. Each oxygen pulse rises 14px after its heartbeat's R spike, the pulse-transit delay a real monitor shows.
-  - **Writing in:** each channel writes itself in once, left to right, with a small writing point at its head: the heart over 1.4s, the oxygen a beat later.
-  - **Tones:** both are engraved in the wall's own ramp (control edge at 45–70%), never the ward color, which only orients.
-  - **Space:** `LoginWall` lays out the form itself and draws the oxygen channel only where free wall holds it, centered there. On a short screen, or with the keyboard up, it steps aside rather than run behind a link.
-- **Launch sequence** (`CareLaunchSequence`), played between sign-in and the first screen while the account's role is checked:
-  - **Drawing (1.1s):** the mark alone, 88px in the ward zone on the wall. The ring draws clockwise from twelve o'clock, then the pulse traces through it. There's no tile and no wordmark.
-  - **Waiting:** if the check is still running, the pulse dims and a bright stretch sweeps along it like a bedside monitor.
-  - **Hand-off:** the app is built beneath the mark as soon as the role is known, so its first build, streams and saved theme all land while it's hidden. The mark then lifts toward the viewer (scale to 1.14, fading after a short hold) and reveals the app, which settles from 0.97, over 650ms. Only cached layers move, so the hand-off stays smooth. The covered app takes no taps and is hidden from screen readers until it's revealed, and the mark keeps the palette it started in.
-  - **Timing:** the app never arrives mid-drawing. With animations removed, the finished mark holds and hands over the moment the app is ready.
-  - **Easing:** the launch uses the settle curve, cubic-bezier(0.32, 0.72, 0, 1). The sign-in channels use a writing curve, cubic-bezier(0.45, 0.05, 0.25, 1).
+### Feedback
+- **Glyph well:** a glyph pressed into a small round well of the body (40). It leads empty notices, alert rows and settings rows. It names a thing in ink-soft, or takes a status wash and ink when it says one.
+- **Empty notice:** a window with a glyph well, a window legend and one line saying what will fill the space. No illustration.
+- **Loading:** an outline of the coming rows or chart in the groove tone, breathing between 45% and 100% opacity on a 1.6s cycle. Never a spinner, and it holds still under Remove animations.
+- **Holding screen:** the brand plaque, "Opening MediWrist…" and a slim bar running in a groove.
+- **Snackbar:** a floating ink strip with face text, 14 corners. Errors use the red key colour with white text.
+- **Dialogs:** face panels, 28 corners, a hairline edge, and a headline-small title. Actions are a text key (Cancel) and a primary key.
 
-### Status Dome (signature)
-The call light. It is an unlit milky acrylic half-dome (plate-to-lens-milk radial) with a specular glint and a fitting bar. A small green presence light shows when readings are in range. It lights amber when a reading is out of range. During a fall it lights red and breathes on a 1.6s cycle. It sits at 132px on the status door, 104px in the countdown dialog and 84px in empty notices, where it stays unlit.
-
-### Lamp and Lamp Bank
-A small circular lens (9 to 18px). Unlit it is lens-milk with a hairline ring. Lit it is a solid lamp color with a white glint (55% alpha in light, 35% in dark), and a warn lamp adds a warn-ink ring. Lamps change color over 240ms (ease-out). Only a danger lamp may breathe. It sits beside every reading's title and in the motion and signal rows. The battery gauge is five 18px lamps, one per fifth of charge.
-
-### Range Scale
-A reading placed on its scale: an 8px sunk-well track, the safe range as a safe-wash band with a safe-lamp stroke, and the reading as a 7px lamp marker with a plate collar. Band position, band width and marker position are all data, and the semantic label speaks the reading and its range. On Trends the same grammar becomes a safe-wash band behind an ink line, with out-of-range points as warn lamps.
-
-### Alerts
-Read like a nurse-call log: one plate per group, rows divided by hairlines.
-- **Order:** a live-fall plate comes first when a fall is active. It has a danger wash, a breathing 14px danger lamp, "Fall detected" in title-large danger ink, the line "The wristband detected a possible fall." and the emergency pair. Then come "Needs attention" and "Acknowledged". When nothing is open but history exists, a "Nothing needs your attention" plate leads.
-- **Group header:** sits inside the plate, with the title in title-small zone. Open alerts add a count pill (Mono 14px/600 on sunk well).
-- **Open row:** a 12px lamp (danger or warn by alert type) and a title-medium headline from `AlertSummary` ("Heart rate high"). Below it, the reading (digits in the figure face, unit in body text) is joined by a dot to its range ("safe range 50–120"), then the time in body-small. A right-aligned Acknowledge button (lens fill, on-lens text, check icon, 44px tall) closes the row, all inside 16px row padding.
-- **Clearing the history:** the Acknowledged group's header carries a quiet "Clear" text button (ink-soft, a sweep icon), never red, because red means a fall. It asks first ("Clear acknowledged alerts?"), removes every acknowledged alert from the log in one write and never touches alerts that still need attention. It shows "Clearing…" while working and "Cleared N alerts" when done, and each clear is written to the audit log.
-- **Acknowledged row:** an ink-faint check-circle icon and one line in ink-soft at 600 ("Heart rate high · 139 bpm"), with the time below.
-
-### Fall Countdown
-A non-dismissible dialog: the dome, "Fall detected" in danger ink, and a three-step track (Detected, Countdown, Calling). In the track, finished steps are checked, the current step is a breathing danger lamp, and later steps are unlit. Below that sits a countdown ring (8px danger stroke on a danger-wash track, draining linearly each second around a 52px Mono figure), the explanation, and the pinned emergency pair.
+### Brand moments
+The sign-in screen engraves a heartbeat trace through the brand plaque across the body, and a blood-oxygen pulse wave in the free body below the form. Each writes itself in once and then holds. Between sign-in and the app, the mark draws itself (ring, then pulse) and lifts away. Both honour Remove animations. The Google sign-in key sets its label in Roboto 500, as Google's branding requires; it is the only Roboto in the app.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** read every color off the `AppPalette` from `AppThemeScope`. Never hardcode a hex in a caregiver screen. White is allowed only as text on danger fill and as a lamp glint.
-- **Do** keep the ward color to wayfinding: the ward band (status bar, top bar, 96px stripe), section headers and group titles, the zone tab, the navigation lens, primary actions, focus and selection.
-- **Do** pair every lamp with words ("In safe range", "Fall detected", "Battery level is good"), so status is never carried by color alone.
-- **Do** set every reading, countdown, timestamp and axis in Atkinson Hyperlegible Mono with tabular figures, and crossfade changing values (`FigureSwitcher`, 220ms).
-- **Do** build screens from plates on the wall under the ward band, with the first plate overlapping the band. Use a 16px gutter, 12px between plates and 28px between groups, with a sentence-case section header above each group.
-- **Do** run `test/theme_contrast_test.dart` after touching any tone and `test/caregiver_layout_test.dart` after touching any layout.
-- **Do** make every animation collapse to a steady state under Android's "Remove animations" (`Care.reduceMotion`).
+- **Do** read every colour off the `AppPalette` (`AppThemeScope.of(context)`), and let Material components take theirs from `buildMediWristTheme()`.
+- **Do** make anything pressable a key (`MwKeys`, or a stock button that inherits them), and put anything read in an `MwWindow`.
+- **Do** say status with a mark and words as well as colour: the ring's shape, the headline, the status words beside an indicator.
+- **Do** draw readable amber in warn-ink, never in the amber itself.
+- **Do** take every measurement from `Mw` and every text style from a theme role or `MwType.figure`/`MwType.unit`.
+- **Do** keep the default accent more than 60° from every status hue, and run `test/theme_contrast_test.dart` after retuning any tone or adding a colourway. Text must clear 4.5:1 and outlines 3:1 on the surface they are actually painted on.
+- **Do** pass every duration through `Mw.motion(context, …)`, so under Remove animations each motion becomes an instant cut and a still frame.
+- **Do** add new screens and states to `test/caregiver_layout_test.dart`, and keep `test/care_status_test.dart` passing (each state has its own mark and colour, only a fall is red and 700, and a pressed key sinks without changing its box).
 
 ### Don't:
-- **Don't** put gradient fills, blur, translucency, glass or glow halos on surfaces. The only gradients in the system are inside a lamp lens (the dome's acrylic and its lit core).
-- **Don't** carry the sign-in wall's monitor traces into the app. The caregiver's working screens stay plain plates on the wall.
-- **Don't** use red, amber or green for anything but a fall, an out-of-range reading and an in-range reading. Don't add a ward color that sits near any of them.
-- **Don't** nest plates inside plates. Divide a multi-row plate with hairlines.
-- **Don't** give dark mode plate shadows or invert light mode's treatment. Separate night plates by tone.
-- **Don't** hide navigation labels or repeat the page title inside a tab body.
-- **Don't** tie the ward band to status. It stays the ward color through a fall, and the alert lives in the lamps and the status door.
-- **Don't** animate anything except lamps, the countdown ring, tab fade-through, figure crossfades, the loading outline and the two brand moments (the sign-in trace and the launch sequence).
-- **Don't** apply this system to the admin console. `lib/Admin section/`, `AppColors`/`AppText` in `lib/app_theme.dart`, `lib/floating_nav_bar.dart` and the frozen `_adminTheme` in `lib/main.dart` are deliberately outside it and keep their own look.
+- **Don't** cast a shadow, use a gradient, blur or glass, or lay a card on the page. Depth is a lip or a recess.
+- **Don't** give a dialog, snackbar or window a lip. Lips belong to keys.
+- **Don't** let a colourway tint a window, face or text tone, or change a status colour.
+- **Don't** use the red key face for anything but calling the wearer and deleting the account.
+- **Don't** loop, pulse or blink anything in the status panel, even during a fall. Loading outlines are the only thing that repeats.
+- **Don't** let a figure count through values that weren't measured, or animate a digit that didn't change.
+- **Don't** use a spinner for loading content, or an illustration in an empty state.
+- **Don't** nest one window inside another.
+- **Don't** write a `TextStyle(` outside `lib/theme/`, or set a weight above 700.
+- **Don't** apply any of this to the admin console. It is out of scope and keeps its own look (`AppColors`/`AppText` in `app_theme.dart`, and `_adminTheme()` in `main.dart`).

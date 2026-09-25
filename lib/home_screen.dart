@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -15,15 +14,15 @@ import 'notification_service.dart';
 import 'background_service.dart';
 import 'audit_service.dart';
 import 'care_errors.dart';
-import 'care_theme.dart';
-import 'care_widgets.dart';
+import 'care_format.dart';
+import 'device_link.dart';
 import 'caregiver/alerts_view.dart';
 import 'caregiver/device_view.dart';
 import 'caregiver/fall_countdown_dialog.dart';
 import 'caregiver/monitor_view.dart';
 import 'caregiver/trends_view.dart';
+import 'theme/mediwrist_theme.dart';
 import 'theme_controller.dart';
-import 'theme_palette.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -48,15 +47,25 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Titles shown in the top bar, indexed by tab — each one echoes its
   /// navigation label so the caregiver always knows where they are. Kept
   /// next to the nav items below so a new tab can't be added unnamed.
-  static const List<String> _pageTitles = ['Live vitals', 'Trends', 'Alerts', 'Device', 'Profile'];
+  static const List<String> _pageTitles = ['Live Vitals', 'Trends', 'Alerts', 'Device', 'Profile'];
 
   StreamSubscription<CurrentVitals>? _vitalsSub;
   StreamSubscription<VitalThresholds>? _thresholdsSub;
+  StreamSubscription<DeviceHealth>? _deviceSub;
+  DeviceHealth _device = DeviceHealth();
+  bool _deviceLoaded = false;
+
+  /// Re-reads the clock once a minute, so "Updated 9:36 AM" becomes
+  /// "Yesterday, 9:36 AM" and an old reading is marked as not current
+  /// without waiting for a new one to arrive.
+  Timer? _clock;
+  bool _acknowledgingAll = false;
+  TrendWindow _trendWindow = TrendWindow.latest;
   VitalThresholds _thresholds = VitalThresholds();
   bool _hrAlertActive = false;
   bool _spo2AlertActive = false;
   CurrentVitals _vitals = CurrentVitals();
-  String _lastUpdatedTime = '--:--:--';
+  String _lastUpdatedTime = '--:--';
   bool _resettingAlert = false;
   bool _clearingAlerts = false;
   bool _fallDialogShown = false;
@@ -75,9 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final wasDanger = _vitals.isDanger;
       setState(() {
         _vitals = vitals;
-        if (vitals.lastUpdated != null) {
-          _lastUpdatedTime = _formatTime(vitals.lastUpdated!);
-        }
+        _refreshUpdatedTime();
       });
 
       if (vitals.isDanger && !wasDanger && !_fallDialogShown) {
@@ -85,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // _fallDialogShown so it only fires once per danger episode, not
         // on every subsequent vitals update while still in Danger state.
         _fallDialogShown = true;
+        HapticFeedback.vibrate();
         _showFallCountdownDialog();
         _showFallSystemNotification();
       } else if (!vitals.isDanger) {
@@ -96,12 +104,30 @@ class _HomeScreenState extends State<HomeScreen> {
       _checkThresholdBreach(vitals);
     });
 
+    // One subscription for the wristband's health: Device shows it, and
+    // the Vitals footer reads its connection flag.
+    _deviceSub = _vitalsService.deviceHealthStream().listen((device) {
+      if (!mounted) return;
+      setState(() {
+        _device = device;
+        _deviceLoaded = true;
+      });
+    });
+
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted) return;
+      final before = (_lastUpdatedTime, readingIsStale(_vitals.lastUpdated, DateTime.now()));
+      _refreshUpdatedTime();
+      // Only rebuild when the minute actually changed what Vitals says.
+      if ((_lastUpdatedTime, readingIsStale(_vitals.lastUpdated, DateTime.now())) != before) setState(() {});
+    });
+
     _notificationService.initialize(
       onForegroundMessage: (RemoteMessage message) {
         if (!mounted) return;
         final title = message.notification?.title ?? 'MediWrist alert';
         final body = message.notification?.body ?? '';
-        showCareSnack(context, _palette, body.isEmpty ? title : '$title\n$body', tone: SnackTone.error);
+        showMwSnack(context, _palette, body.isEmpty ? title : '$title\n$body', tone: SnackTone.error);
       },
     );
 
@@ -126,6 +152,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _vitalsSub?.cancel();
     _thresholdsSub?.cancel();
+    _deviceSub?.cancel();
+    _clock?.cancel();
     super.dispose();
   }
 
@@ -142,8 +170,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Loads the patient's saved appearance once at startup. If this fails
-  /// (e.g. offline), the app just keeps the default Purple theme — same as
-  /// the app's behavior before theming existed.
+  /// (e.g. offline), the app just keeps the default colourway (graphite),
+  /// same as the app's behavior before theming existed.
   Future<void> _loadThemePreference(ThemeController controller) async {
     try {
       final settings = await _profileService.fetchSettings();
@@ -155,11 +183,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  String _formatTime(int ms) {
-    final now = DateTime.fromMillisecondsSinceEpoch(ms);
-    String period = now.hour >= 12 ? 'PM' : 'AM';
-    int hour12 = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
-    return "$hour12:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')} $period";
+  void _refreshUpdatedTime() {
+    if (_vitals.lastUpdated case final at?) _lastUpdatedTime = careUpdatedTime(at);
   }
 
   void _checkThresholdBreach(CurrentVitals vitals) {
@@ -254,7 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       if (number.isEmpty) {
         if (mounted) {
-          showCareSnack(
+          showMwSnack(
             context,
             _palette,
             'No patient phone number saved. Add one in Profile first.',
@@ -281,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // through to the dialer-open fallback below so the user still
         // has a manual path.
         if (mounted && !status.isGranted) {
-          showCareSnack(
+          showMwSnack(
             context,
             _palette,
             'Phone permission is off, so the dialer is opening instead. Turn it on in Settings for automatic calls.',
@@ -293,11 +318,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final launched = await launchUrl(uri);
 
       if (!launched && mounted) {
-        showCareSnack(context, _palette, "Couldn’t open the dialer. Call $number from another phone.", tone: SnackTone.error);
+        showMwSnack(context, _palette, "Couldn’t open the dialer. Call $number from another phone.", tone: SnackTone.error);
       }
     } catch (e) {
       if (mounted) {
-        showCareSnack(
+        showMwSnack(
           context,
           _palette,
           careErrorMessage(e, fallback: "Couldn’t start the call. Try again, or dial the patient’s number yourself."),
@@ -315,7 +340,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await _vitalsService.resetFallAlert();
     } catch (e) {
       if (mounted) {
-        showCareSnack(
+        showMwSnack(
           context,
           _palette,
           careErrorMessage(e, fallback: "Couldn’t mark the patient as safe. Check your connection and try again."),
@@ -327,17 +352,36 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _acknowledgeAll(List<String> ids) async {
+    HapticFeedback.lightImpact();
+    setState(() => _acknowledgingAll = true);
+    try {
+      await _vitalsService.resolveAlerts(ids);
+    } catch (e) {
+      if (mounted) {
+        showMwSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: 'Couldn’t acknowledge the alerts. Check your connection and try again.'),
+          tone: SnackTone.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _acknowledgingAll = false);
+    }
+  }
+
   Future<void> _clearAcknowledgedAlerts() async {
     if (!await confirmCareClearAlerts(context)) return;
     setState(() => _clearingAlerts = true);
     try {
       final cleared = await _vitalsService.clearAcknowledgedAlerts();
       if (mounted) {
-        showCareSnack(context, _palette, cleared == 1 ? 'Cleared 1 alert' : 'Cleared $cleared alerts');
+        showMwSnack(context, _palette, cleared == 1 ? 'Cleared 1 alert' : 'Cleared $cleared alerts');
       }
     } catch (e) {
       if (mounted) {
-        showCareSnack(
+        showMwSnack(
           context,
           _palette,
           careErrorMessage(e, fallback: 'Couldn’t clear the alerts. Check your connection and try again.'),
@@ -354,25 +398,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final palette = _palette;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: careOverlayStyle(palette, navigationBar: palette.plate, onBand: true),
+      value: mwOverlayStyle(palette),
       child: Scaffold(
-        backgroundColor: palette.canvas,
-        appBar: CareTopBar(
+        backgroundColor: palette.body,
+        appBar: MwTopBar(
           palette: palette,
           title: _pageTitles[_currentIndex],
-          onOpenProfile: () => setState(() => _currentIndex = 4),
-          onLogout: () async {
-            if (!await confirmCareLogout(context)) return;
-            await stopMonitoringService();
-            await FirebaseAuth.instance.signOut();
-          },
+          // Vitals and Alerts lead with the fall panel itself; every other
+          // tab says it in the header, in words, not only as the nav dot.
+          fall: _vitals.isDanger && _currentIndex != 0 && _currentIndex != 2,
+          // Log out lives in Profile only: it stops this phone's fall
+          // monitoring, so it doesn't sit one tap away on every tab.
         ),
-        body: WardBackdrop(
-          palette: palette,
-          resetKey: _currentIndex,
-          child: CareTabSwitcher(index: _currentIndex, child: _buildTab(_currentIndex, palette)),
-        ),
-        bottomNavigationBar: CareNavigationBar(
+        body: MwTabSwitcher(index: _currentIndex, child: _buildTab(_currentIndex, palette)),
+        bottomNavigationBar: MwNavigationBar(
           palette: palette,
           selectedIndex: _currentIndex,
           onSelected: (index) => setState(() => _currentIndex = index),
@@ -394,6 +433,15 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _isSyncing = true);
     try {
       await _vitalsService.requestDeviceSync();
+    } catch (e) {
+      if (mounted) {
+        showMwSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: 'Couldn’t reach the wristband. Check your connection and try again.'),
+          tone: SnackTone.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSyncing = false);
     }
@@ -409,14 +457,24 @@ class _HomeScreenState extends State<HomeScreen> {
           vitals: _vitals,
           thresholds: _thresholds,
           lastUpdated: _lastUpdatedTime,
+          stale: readingIsStale(_vitals.lastUpdated, DateTime.now()),
+          link: deviceLink(device: _device, lastReading: _vitals.lastUpdated, now: DateTime.now()),
           contacting: _contactingPatient,
           resetting: _resettingAlert,
           onCallPatient: _contactPatient,
           onMarkSafe: _dismissAlert,
+          onOpenTrend: (metric) => setState(() {
+            _selectedTrendTab = metric;
+            _currentIndex = 1;
+          }),
         );
       case 1:
+        final span = _trendWindow.span;
         return StreamBuilder<List<VitalsHistoryPoint>>(
-          stream: _vitalsService.historyStream(),
+          // A new window starts from nothing rather than showing the last
+          // window's readings under the new window's name.
+          key: ValueKey(_trendWindow),
+          stream: _vitalsService.historyStream(since: span == null ? null : DateTime.now().subtract(span)),
           builder: (context, snapshot) => TrendsView(
             palette: palette,
             points: snapshot.data ?? [],
@@ -424,6 +482,8 @@ class _HomeScreenState extends State<HomeScreen> {
             thresholds: _thresholds,
             metric: _selectedTrendTab,
             onMetricChanged: (i) => setState(() => _selectedTrendTab = i),
+            window: _trendWindow,
+            onWindowChanged: (w) => setState(() => _trendWindow = w),
           ),
         );
       case 2:
@@ -439,20 +499,19 @@ class _HomeScreenState extends State<HomeScreen> {
             onCallPatient: _contactPatient,
             onMarkSafe: _dismissAlert,
             onAcknowledge: _vitalsService.resolveAlert,
+            onAcknowledgeAll: _acknowledgeAll,
+            acknowledgingAll: _acknowledgingAll,
             onClearAcknowledged: _clearAcknowledgedAlerts,
             clearing: _clearingAlerts,
           ),
         );
       case 3:
-        return StreamBuilder<DeviceHealth>(
-          stream: _vitalsService.deviceHealthStream(),
-          builder: (context, snapshot) => DeviceView(
-            palette: palette,
-            device: snapshot.data ?? DeviceHealth(),
-            loading: !snapshot.hasData && !snapshot.hasError,
-            syncing: _isSyncing,
-            onRequestSync: _requestDeviceSync,
-          ),
+        return DeviceView(
+          palette: palette,
+          device: _device,
+          loading: !_deviceLoaded,
+          syncing: _isSyncing,
+          onRequestSync: _requestDeviceSync,
         );
       default:
         return const ProfileScreen();

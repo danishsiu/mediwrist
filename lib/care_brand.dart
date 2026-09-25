@@ -3,13 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'care_theme.dart';
 import 'mediwrist_logo.dart';
-import 'theme_palette.dart';
+import 'theme/mediwrist_theme.dart';
 
 /// The two brand moments outside the caregiver's working screens: the
 /// sign-in wall, and the launch sequence between sign-in and the app.
-/// Both are drawn in the palette's own tones and honor "Remove animations".
+/// Both are cut into the unit's own body and honor "Remove animations".
 
 /// Heavy start, long soft landing: things settle rather than stop.
 const _settleCurve = Cubic(0.32, 0.72, 0, 1);
@@ -27,17 +26,13 @@ const _beatOffsets = [-300.0, -150.0, 92.0, 242.0];
 const _beatWidth = 58.0;
 const _beatHeight = 24.0;
 
-/// The heartbeat channel's R spike, within a beat.
-const _rPeakAt = 0.49;
-
 /// The pulse reaches the fingertip a moment after the heart beats; a real
 /// monitor shows the oxygen wave's rise just behind the ECG spike.
 const _pulseTransit = 14.0;
 
-/// The engraved tone both channels are drawn in: the wall's own ramp, not
-/// the ward color, which only ever orients.
-Color _engraved(AppPalette p, {double light = 0.55, double dark = 0.7}) =>
-    p.edge.withValues(alpha: p.isDark ? dark : light);
+/// The cut both channels are engraved with. By day the moulding's own
+/// shade is enough; charcoal swallows it, so by night the cut is lighter.
+Color _cut(AppPalette p) => p.isDark ? p.edge.withValues(alpha: 0.55) : p.shade;
 
 /// Where a left-to-right trace crosses x, for its writing point.
 Offset? _pointAt(Path path, double x) {
@@ -60,24 +55,25 @@ Offset? _pointAt(Path path, double x) {
   return null;
 }
 
-/// Draws [path] up to [head], with a monitor's writing point while it's
-/// still being written.
-void _writeTrace(Canvas canvas, Path path, Rect bounds, double progress, Paint paint, Color point) {
+/// Engraves [path] up to [head], with a monitor's writing point in the
+/// accent while it's still being cut.
+void _writeTrace(Canvas canvas, Path path, Rect bounds, double progress, AppPalette palette) {
   final head = bounds.left + bounds.width * progress;
   canvas.save();
   canvas.clipRect(Rect.fromLTRB(bounds.left - 2, bounds.top, head, bounds.bottom));
-  canvas.drawPath(path, paint);
+  engrave(canvas, path, palette, width: 1.75, cut: _cut(palette));
   canvas.restore();
   if (progress > 0 && progress < 1) {
     final at = _pointAt(path, head);
-    if (at != null) canvas.drawCircle(at, 3, Paint()..color = point);
+    if (at != null) canvas.drawCircle(at, 3, Paint()..color = palette.accent);
   }
 }
 
-/// The sign-in screen's wall. Centers the form on it and, in the free wall
-/// below the form, runs the second channel of a bedside monitor: the
-/// blood-oxygen pulse wave, answering the heartbeat trace that runs through
-/// the brand tile above. It writes itself in just after the heartbeat does.
+/// The sign-in screen's body. Centers the form on it and, in the free body
+/// below the form, engraves the second channel of a bedside monitor: the
+/// blood-oxygen pulse wave, answering the heartbeat trace cut through the
+/// brand plaque above. It writes itself in once, just after the heartbeat
+/// does, and then holds still.
 ///
 /// It lays the form out itself, so it knows exactly where the form ends and
 /// only ever draws into empty wall: on a short screen, or with the keyboard
@@ -106,7 +102,7 @@ class _LoginWallState extends State<LoginWall> with SingleTickerProviderStateMix
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (Care.reduceMotion(context)) {
+    if (Mw.reduceMotion(context)) {
       _draw.value = 1;
     } else {
       _draw.forward();
@@ -200,7 +196,7 @@ class _RenderLoginWall extends RenderBox with RenderObjectWithChildMixin<RenderB
   }
 
   BoxConstraints _formConstraints(double width) =>
-      BoxConstraints(maxWidth: math.max(0, math.min(_maxFormWidth, width - Care.gutter * 2)));
+      BoxConstraints(maxWidth: math.max(0, math.min(_maxFormWidth, width - Mw.gutter * 2)));
 
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) {
@@ -268,7 +264,7 @@ class _RenderLoginWall extends RenderBox with RenderObjectWithChildMixin<RenderB
     const w = _waveWidth;
     const a = _waveHeight;
     final starts =
-        [for (final o in _beatOffsets) mid + o + _beatWidth * _rPeakAt + _pulseTransit]
+        [for (final o in _beatOffsets) mid + o + _beatWidth * heartbeatPeakAt + _pulseTransit]
             .where((x) => x > 0 && x < size.width)
             .toList()
           ..sort();
@@ -285,27 +281,14 @@ class _RenderLoginWall extends RenderBox with RenderObjectWithChildMixin<RenderB
     }
     if (end < size.width) path.lineTo(size.width, y);
 
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.75
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = _engraved(_palette, light: 0.45, dark: 0.6);
-    _writeTrace(
-      canvas,
-      path,
-      Rect.fromLTRB(0, y - a * 2, size.width, y + a),
-      _progress.value,
-      paint,
-      _palette.edge,
-    );
+    _writeTrace(canvas, path, Rect.fromLTRB(0, y - a * 2, size.width, y + a), _progress.value, _palette);
   }
 }
 
-/// The brand tile on the sign-in screen, sitting on a heartbeat trace that
-/// runs the width of the wall, as if the pulse inside the mark carries on
-/// across the room. The trace writes itself in once, left to right, when
-/// the screen opens.
+/// The brand plaque on the sign-in screen, set on a heartbeat trace cut the
+/// width of the body, as if the pulse inside the mark carries on across the
+/// unit. The trace engraves itself once, left to right, when the screen
+/// opens.
 class LoginPulseHeader extends StatefulWidget {
   final AppPalette palette;
   final Widget tile;
@@ -327,7 +310,7 @@ class _LoginPulseHeaderState extends State<LoginPulseHeader> with SingleTickerPr
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (Care.reduceMotion(context)) {
+    if (Mw.reduceMotion(context)) {
       _draw.value = 1;
     } else {
       _draw.forward();
@@ -390,39 +373,11 @@ class _TracePainter extends CustomPainter {
       ..sort();
     final path = Path()..moveTo(left, y);
     for (final x in starts) {
-      _addBeat(path, x, y);
+      addHeartbeat(path, x, y, width: _beatWidth, height: _beatHeight);
     }
     path.lineTo(right, y);
 
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.75
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..color = _engraved(palette);
-    _writeTrace(canvas, path, Rect.fromLTRB(left, -size.height, right, size.height * 2), progress, paint, palette.edge);
-  }
-
-  /// P wave, QRS spike, T wave: the shape everyone knows as a heartbeat.
-  static void _addBeat(Path path, double x, double y) {
-    const points = [
-      (0.0, 0.0),
-      (0.14, 0.0),
-      (0.21, -0.14),
-      (0.28, 0.0),
-      (0.36, 0.0),
-      (0.41, 0.16),
-      (_rPeakAt, -1.0),
-      (0.57, 0.48),
-      (0.63, 0.0),
-      (0.72, 0.0),
-      (0.81, -0.24),
-      (0.9, 0.0),
-      (1.0, 0.0),
-    ];
-    for (final (dx, dy) in points) {
-      path.lineTo(x + dx * _beatWidth, y + dy * _beatHeight);
-    }
+    _writeTrace(canvas, path, Rect.fromLTRB(left, -size.height, right, size.height * 2), progress, palette);
   }
 
   @override
@@ -517,7 +472,7 @@ class _CareLaunchSequenceState extends State<CareLaunchSequence> with TickerProv
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reduce = Care.reduceMotion(context);
+    _reduce = Mw.reduceMotion(context);
     if (!_started) {
       _started = true;
       if (_reduce) {
@@ -634,7 +589,7 @@ class _CareLaunchSequenceState extends State<CareLaunchSequence> with TickerProv
   Widget _launchScreen() {
     final p = _markPalette ??= widget.palette;
     final screen = ColoredBox(
-      color: p.canvas,
+      color: p.body,
       child: Semantics(
         label: 'Opening MediWrist',
         liveRegion: true,
@@ -659,7 +614,7 @@ class _CareLaunchSequenceState extends State<CareLaunchSequence> with TickerProv
       ),
     );
     // Once the mark starts to leave, the status bar follows the app.
-    return _leaving ? screen : AnnotatedRegion<SystemUiOverlayStyle>(value: careOverlayStyle(p), child: screen);
+    return _leaving ? screen : AnnotatedRegion<SystemUiOverlayStyle>(value: mwOverlayStyle(p), child: screen);
   }
 }
 
@@ -675,7 +630,7 @@ class _LaunchMarkPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final ink = palette.zone;
+    final ink = palette.key;
 
     if (ring > 0) {
       canvas.drawArc(

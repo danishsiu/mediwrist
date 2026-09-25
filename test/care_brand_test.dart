@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediwrist/care_brand.dart';
-import 'package:mediwrist/care_theme.dart';
-import 'package:mediwrist/theme_palette.dart';
+import 'package:mediwrist/theme/mediwrist_theme.dart';
 
 /// The launch sequence decides when the caregiver reaches the app, so its
 /// hand-over rules are pinned here: never mid-intro, never before the
 /// account check answers, and at once when animations are removed.
 void main() {
-  final palette = AppPalettes.resolve('violet');
+  final palette = AppPalettes.brand;
   const app = Text('vitals page');
 
   Widget host(Widget? destination, {bool reduceMotion = false}) => MaterialApp(
-    theme: buildCareTheme(palette),
+    theme: buildMediWristTheme(palette),
     builder: (context, child) =>
         MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion), child: child!),
     home: CareLaunchSequence(palette: palette, destination: destination),
@@ -101,5 +100,35 @@ void main() {
     expect(tester.hasRunningAnimations, isTrue);
     await tester.pump(const Duration(milliseconds: 1800));
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  // The oxygen channel is engraved only into free body, so it has to
+  // survive a screen with no free space at all rather than relying on
+  // there being room below the form.
+  testWidgets('the oxygen channel fits any wall, in both modes', (tester) async {
+    for (final p in [AppPalettes.resolve('blue'), AppPalettes.resolve('blue', isDark: true)]) {
+      for (final wallHeight in [120.0, 320.0, 600.0, 900.0]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildMediWristTheme(p),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: LoginWall(
+                  palette: p,
+                  minHeight: wallHeight,
+                  child: const SizedBox(height: 260, width: 300),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 1800));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'wall of ${wallHeight}dp, ${p.isDark ? 'dark' : 'light'}',
+        );
+      }
+    }
   });
 }

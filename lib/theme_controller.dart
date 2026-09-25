@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'theme_palette.dart';
+import 'theme/palette.dart';
 
 /// How the app decides between the light and dark appearance. Stored as
 /// the string values below so the preference round-trips through Firebase

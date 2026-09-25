@@ -14,8 +14,7 @@ import 'profile_service.dart';
 import 'sign_in_policy.dart';
 import 'app_theme.dart';
 import 'care_brand.dart';
-import 'care_theme.dart';
-import 'care_widgets.dart';
+import 'theme/mediwrist_theme.dart';
 import 'theme_controller.dart';
 import 'Admin section/admin_dashboard.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -84,7 +83,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
           return MaterialApp(
             title: 'MediWrist',
             debugShowCheckedModeBanner: false,
-            theme: buildCareTheme(_themeController.palette),
+            theme: buildMediWristTheme(_themeController.palette),
             // StreamBuilder listens live to Firebase auth state. If a user
             // logs in, it switches screens instantly. The actual
             // Admin-vs-Patient routing decision happens inside _RoleGate
@@ -200,7 +199,7 @@ class _AuthGateState extends State<_AuthGate> {
       // Nothing of the app is built until this is settled, so an
       // unregistered account never starts monitoring, saves a
       // notification token or touches patient data.
-      final holding = CareHoldingScreen(palette: AppThemeScope.of(context).palette);
+      final holding = MwHoldingScreen(palette: AppThemeScope.of(context).palette);
       if (_createdByThisSignIn) {
         // No lookup needed: an account this sign-in created can't be
         // registered, and it goes whatever the connection is doing.
@@ -253,7 +252,7 @@ class _AuthGateState extends State<_AuthGate> {
       future: _isAdminFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return CareHoldingScreen(palette: AppThemeScope.of(context).palette);
+          return MwHoldingScreen(palette: AppThemeScope.of(context).palette);
         }
         if (snapshot.data == true) {
           return _RoleGate(user: widget.user);

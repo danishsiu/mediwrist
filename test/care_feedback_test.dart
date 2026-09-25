@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mediwrist/care_theme.dart';
-import 'package:mediwrist/care_widgets.dart';
 import 'package:mediwrist/caregiver/alerts_view.dart';
-import 'package:mediwrist/theme_palette.dart';
+import 'package:mediwrist/theme/mediwrist_theme.dart';
 import 'package:mediwrist/vitals_service.dart';
 
 /// The feedback pieces the layout matrix can't judge: logging out (which
@@ -11,10 +9,10 @@ import 'package:mediwrist/vitals_service.dart';
 /// alert history must never happen on one stray tap, and a slow load must
 /// read as loading rather than as a spinner or an empty screen.
 void main() {
-  final palette = AppPalettes.resolve('violet');
+  final palette = AppPalettes.brand;
 
   Widget app(Widget home, {bool reduceMotion = false}) => MaterialApp(
-    theme: buildCareTheme(palette),
+    theme: buildMediWristTheme(palette),
     builder: (context, child) =>
         MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion), child: child!),
     home: home,
@@ -39,10 +37,10 @@ void main() {
       );
       await tester.tap(find.text('Log out icon'));
       await tester.pumpAndSettle();
-      expect(find.text('Log out?'), findsOneWidget);
+      expect(find.text('Log Out?'), findsOneWidget);
       await respond();
       await tester.pumpAndSettle();
-      expect(find.text('Log out?'), findsNothing);
+      expect(find.text('Log Out?'), findsNothing);
       return result;
     }
 
@@ -131,7 +129,7 @@ void main() {
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
-      expect(find.text('Clear acknowledged alerts?'), findsOneWidget);
+      expect(find.text('Clear Acknowledged Alerts?'), findsOneWidget);
       await tester.tap(find.text(answer));
       await tester.pumpAndSettle();
       return result;
@@ -153,7 +151,7 @@ void main() {
         await tester.pumpWidget(
           app(
             Scaffold(
-              body: LoadingNotice(palette: palette, label: 'Loading readings', shape: shape),
+              body: MwLoadingNotice(palette: palette, label: 'Loading readings', shape: shape),
             ),
           ),
         );
@@ -169,7 +167,7 @@ void main() {
     testWidgets('holds still when Android animations are removed', (tester) async {
       await tester.pumpWidget(
         app(
-          Scaffold(body: LoadingNotice(palette: palette, label: 'Loading alerts')),
+          Scaffold(body: MwLoadingNotice(palette: palette, label: 'Loading alerts')),
           reduceMotion: true,
         ),
       );

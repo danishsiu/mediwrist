@@ -187,9 +187,14 @@ class VitalsService {
     });
   }
 
-  /// Last 50 historical readings, oldest first, for the Trends chart.
-  Stream<List<VitalsHistoryPoint>> historyStream() {
-    return _historyRef.orderByChild('timestamp').limitToLast(50).onValue.map((event) {
+  /// Historical readings, oldest first, for the Trends chart: the latest 50,
+  /// or, given [since], every reading from that moment on (capped, so a
+  /// week of frequent readings can't flood the phone).
+  Stream<List<VitalsHistoryPoint>> historyStream({DateTime? since}) {
+    final query = since == null
+        ? _historyRef.orderByChild('timestamp').limitToLast(50)
+        : _historyRef.orderByChild('timestamp').startAt(since.millisecondsSinceEpoch).limitToLast(2000);
+    return query.onValue.map((event) {
       final data = event.snapshot.value as Map<dynamic, dynamic>?;
       if (data == null) return <VitalsHistoryPoint>[];
       final points = data.values
@@ -246,6 +251,14 @@ class VitalsService {
   /// Marks a historical alert as acknowledged/resolved.
   Future<void> resolveAlert(String alertId) async {
     await _alertsRef.child(alertId).update({'resolved': true});
+  }
+
+  /// Marks several alerts acknowledged in one atomic write, so "Acknowledge
+  /// all" can't leave half the list open on a dropped connection.
+  Future<void> resolveAlerts(Iterable<String> alertIds) async {
+    final updates = <String, Object?>{for (final id in alertIds) '$id/resolved': true};
+    if (updates.isEmpty) return;
+    await _alertsRef.update(updates);
   }
 
   /// Removes every acknowledged alert from the log in one atomic write,

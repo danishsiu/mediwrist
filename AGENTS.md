@@ -17,7 +17,7 @@ Target users: patients (likely elderly/at-risk) wearing a monitoring device, and
 
 ## Tech stack
 
-- **Client**: Flutter (Dart SDK `^3.12.2`), Material 3. Caregiver side: `care_theme.dart` with bundled Atkinson Hyperlegible Next/Mono. Admin side: `app_theme.dart` with Google Fonts Inter/Sora.
+- **Client**: Flutter (Dart SDK `^3.12.2`), Material 3. Caregiver side: the Base Station design system in `lib/theme/`, with bundled Rubik and Public Sans. Admin side: `app_theme.dart` with Google Fonts Inter/Sora.
 - **Backend**: Firebase — Auth, Realtime Database, Cloud Messaging (FCM), Cloud Functions (Node 24, `firebase-functions` v7 / `firebase-admin` v13).
 - **Charts**: `fl_chart` for vitals visualization.
 - **Background work**: `flutter_background_service` (+ Android variant) for in-app background monitoring; `notification_service.dart` + `flutter_local_notifications` for local/FCM notifications with action buttons (e.g. call patient).
@@ -37,10 +37,17 @@ lib/
   admin_service.dart         # Shared data access for admin screens
   audit_service.dart         # Writes/reads audit_log
   app_theme.dart             # AppColors/AppText — admin-side colors and type only
-  theme_palette.dart         # AppPalette/AppPalettes: 4 ward colors x light/dark + lamp colors
-  theme_controller.dart      # Selected hue + brightness mode, AppThemeScope
-  care_theme.dart            # Caregiver type scale, motion/spacing tokens, buildCareTheme()
-  care_widgets.dart          # Caregiver kit: Plate, Lamp, StatusDome, RangeScale, top/nav bars
+  theme/                     # The Base Station design system; screens import theme/mediwrist_theme.dart
+    palette.dart             # AppPalette/AppPalettes: 4 colourways x light/dark, status colours, LedState
+    tokens.dart              # Mw: spacing, radii, sizes, motion, reduceMotion()
+    typography.dart          # MwType (Rubik + Public Sans, figure/unit) and mwTextTheme()
+    molding.dart             # MwKeyShape (raised key), MwWellShape/MwWellInputBorder (recess), engrave()
+    theme_data.dart          # buildMediWristTheme(), MwKeys (key styles), mwOverlayStyle()
+    components/              # window, status (ring, panel, Call key), reading_window, figure (digit roll),
+                             # indicators (LED, range groove, engraved rule), navigation, controls, feedback
+  theme_controller.dart      # Selected colourway + brightness mode, AppThemeScope
+  care_format.dart           # careEventTime/careUpdatedTime: times as a caregiver says them
+  device_link.dart           # kSeededDemoData switch; readingIsStale() and deviceLink(): when a reading stops counting, what the Vitals link line says
   care_errors.dart           # careErrorMessage(): failures as plain-language, actionable sentences
   care_brand.dart            # Brand moments: sign-in wall (LoginWall, LoginPulseHeader) and CareLaunchSequence
   password_rule.dart         # passwordProblem(): the one password rule for sign-up and change password
@@ -49,7 +56,7 @@ lib/
   caregiver/                 # Pure caregiver views (data in, callbacks out; no Firebase)
     monitor_view.dart, trends_view.dart, alerts_view.dart, device_view.dart,
     profile_body.dart, fall_countdown_dialog.dart
-  mediwrist_logo.dart        # Brand mark (ring + EKG) and the flat ward-color tile
+  mediwrist_logo.dart        # Brand mark (ring + EKG), the brand plaque (MediWristTile), and addHeartbeat() (the one heartbeat shape)
   floating_nav_bar.dart      # Admin console's floating bottom nav pill (admin-only)
   Admin section/
     admin_dashboard.dart     # Admin shell/nav
@@ -60,8 +67,10 @@ lib/
 functions/
   index.js                   # Cloud Functions (server-side fall detection watcher)
 test/
-  theme_contrast_test.dart   # WCAG AA for every ward color in both modes
-  caregiver_layout_test.dart # Every caregiver screen/state x 3 phone widths x 3 text sizes x light/dark
+  theme_contrast_test.dart   # WCAG AA for every token pair, 4 colourways x light/dark; windows recessed, keys raised; body tinted only
+  care_ux_test.dart          # Demo switch, stale readings, link line, Acknowledge all, trend thinning, Device refresh, Profile header, latch lamp
+  care_status_test.dart      # Ring marks and colours per state; Call key in a fall; figures never show unmeasured values; keys sink; 48dp targets
+  caregiver_layout_test.dart # Every caregiver screen/state x 3 phone widths x 3 text sizes x light/dark; reading windows open their trend
   care_errors_test.dart      # careErrorMessage: plain-language errors, raw exception text never shown
   care_feedback_test.dart    # Log-out confirmation; loading outline (no spinner, honors Remove animations)
   care_brand_test.dart       # Launch sequence hand-over rules; sign-in traces settle
@@ -69,7 +78,7 @@ test/
   google_sign_in_test.dart   # Google sign-in rules, button placement, turned-away notice, logo geometry
   floating_nav_bar_test.dart # Admin nav pill
   widget_test.dart           # Stale Flutter starter test (fails; predates the app)
-assets/fonts/                # Bundled Atkinson Hyperlegible Next + Mono (OFL)
+assets/fonts/                # Bundled Rubik and Public Sans (Google Fonts, OFL)
 PRODUCT.md / DESIGN.md       # Product record and design system (Impeccable); .impeccable/ holds its briefs
 android/ ios/ linux/ macos/ web/ windows/   # Flutter platform scaffolding
 ```
@@ -99,18 +108,31 @@ Firebase config lives in `firebase.json` / `.firebaserc` (project `mediwrist-f35
 - **Role gating**: admin vs. patient is decided once per sign-in in `_RoleGate` (`main.dart`) by checking `/admins/{uid}` in RTDB — don't duplicate this check elsewhere; extend it there if routing logic changes.
 - **Use-case references**: some validation/business logic is annotated with `UC n.0` comments (e.g. `system_audit.dart`, `users_links.dart`) tying code to a formal use-case spec (FYP documentation) — preserve these comments when editing that logic, and add them for new use-case-driven validation.
 - **Fall alerting has two independent paths**: the Flutter background service (app installed, backgrounded/killed-but-serviced) and the Cloud Function `notifyOnFallDetected` (server-side, fires regardless of app/device state). Changes to alert behavior usually need to be considered on both sides.
-- **The caregiver side is the "Call Light" design** (see `DESIGN.md` and `PRODUCT.md`): the phone as the nurse-call light over one person's door — calm and unlit when all is well, lit only when something needs the caregiver. Its rules, which the code relies on:
-  - Surfaces are opaque enamel plates (`Plate`) on the `canvas` wall, separated by tone steps of one hue-tinted neutral ramp (`canvas → plate → sunk → hairline`, `ink → inkSoft → inkFaint`). No glass, blur, gradient fills or glow halos — those were the old look.
-  - The ward color (`zone`, `lens`, `band`) only orients, and it never signals status. It appears in:
-    - the ward band: the top bar plus `WardBackdrop`'s 96dp stripe behind each tab's first plate, which sits behind the tab switcher so tab changes don't flash it;
-    - section headers;
-    - the navigation indicator;
-    - primary buttons and links.
+- **The caregiver side is the "Base Station"** (see `DESIGN.md` and `PRODUCT.md`): the phone drawn as the wristband's home unit, a moulded care appliance. It replaced the calm clinical monitor on 2026-09-24, when the owner asked for a complete redesign that someone could recognise as MediWrist from a screenshot. Its rules, which the code relies on:
+  - **Raised means press, recessed means read.** Readings, lists and panels sit in recessed windows (`MwWindow`: a `MwWellShape` with a shaded top edge and a catch-light below). Everything pressable is a raised key (`MwKeyShape`: a face with its darker lip showing). The current tab, segment and theme are latched: a well in `accentWash`. A latched segment also carries a short lit bar (the lamp) under its legend, since a sunk key alone reads dimmer than the raised ones beside it; lists with a tick (colour theme) use the tick instead. Nothing floats: no cards on the page, no drop shadows, no gradients, glass or glow.
+  - **The body carries the colourway.** The page (`body`) is the unit's moulded face, tinted with the chosen colourway. Windows, keys and text are one neutral ramp shared by all four colourways, so a reading always sits on the same ground. A test fails if a window, key or text tone picks up a tint, if the body loses its tint, or if a window stops sitting below the body (or a key above it).
+  - **Keys:** `MwKeys` holds every key style (`primary`, `face`, `danger`, `safe`, `latch`, `outlinedDanger`), and `buildMediWristTheme()` gives Material's own buttons the same moulding. A key stands 2dp off the body (`Mw.lip`) and its face sinks 1.5dp onto the lip when pressed, without its box changing size; windows read 2.5dp deep (`Mw.recess`). Kept shallow on purpose (2026-09-25, the owner's "subtler" option) so the moulding is a quiet texture, not depth. Text keys are legends printed on the body in `accent`.
+  - **Status:** one cause per colour: green = in range, amber = out of range, red = fall (`LedState`, `palette.ledColor/ledInk`). Status colours are identical in every colourway, and a test enforces this. Status is always said by shape and words as well as colour:
+    - `MwStatusPanel` on Vitals and the Alerts live-fall panel: the `MwStatusRing` (the brand mark's ring lit in the status colour, with its pulse inside) above a 28sp headline and a supporting line. The ring's shape carries the state: whole (clear), notched (check), broken (fall), a ring of dots with a flat line (waiting). On Vitals the footer holds the link line and "Updated 9:36 AM" under an engraved rule. The link line comes from `deviceLink()` (`device_link.dart`): "Connected to Device" (exact wording kept), "Wristband not connected" or "Waiting for the wristband". A reading older than `readingFreshFor` (10 min) puts the panel in the waiting ring with "No recent readings" and marks each reading "Not current"; a fall still wins.
+    - During a fall the ring's place is taken by the round red `MwCallKey`, with "Mark as safe" (`MwEmergencyKeys`, `showCall: false`) beneath: the problem and the response are one object.
+    - severity glyph wells on open alert rows, and status words in their status ink under each reading. Indicator lights (`MwLed`) are rationed to places nothing else shows the state: the Vitals connection line and the Device signal line. Reading tiles, Motion and Battery have none, because the groove bead or ring already shows it.
+  - **Layout:** each tab has a structure that fits it.
+    - **Vitals:** the status panel, then heart rate and blood oxygen as two `MwReadingWindow`s (side by side while width ÷ text scale ≥ 300), then motion. Each reading window opens Trends on that reading (`MonitorView.onOpenTrend`) and shows its round Trend key only when it can.
+    - **Trends:** `MwSegmented` metric keys, then one window: its header, the span as text tabs (Latest / 24 Hours / 7 Days, the current one in ink with the latch lamp; above the notice when there's nothing to chart), stats, an engraved rule, the chart.
+    - **Alerts:** each open alert in a compact window: severity and time, then the headline with its reading beside it, the range groove, then the safe range and a legend-sized Acknowledge key on one line (stacked when narrow). "Acknowledge all" (one atomic write, `VitalsService.resolveAlerts`) appears beside the count while two or more are open. Acknowledged ones are an engraved timeline on the body. Headlines are sentence case, the same words Vitals uses.
+    - **Device:** battery as a ring gauge moulded like the status ring, with "Updated …" and a Refresh text key in its footer, then signal. Pull-to-refresh asks too. Vitals has no pull-to-refresh on purpose: it's a live stream, so a pull would only pretend.
+    - **Profile:** laid out as a profile summary (the owner's reference, 2026-09-25). The top bar's "Profile" is the only heading. First comes an identity window: the patient's photo (116dp, with a small 32dp camera key on its edge; the photo itself is also a target), and beside it the name and "Patient, 78 years", vertically centred on the photo. Below that is the patient phone as a raised chip that copies it, with the Edit pencil (an icon-only key; a cross while editing) at the right. Then windows titled inside: Emergency Contact (two-column grid), Appearance, Privacy, and Account ("Signed in as …", Change Password, Log Out). Delete Account is set apart below. Editing swaps Emergency Contact for the form, as wells on the body.
+    - **Profile photo:** picked with `image_picker` (gallery or camera, scaled to 512px, JPEG 80), stored as base64 at `patients/{uid}/profile_photo` (`ProfileService.fetchPhoto/savePhoto/removePhoto`), apart from `profile` so the fall flow's profile reads never download it. No Firebase Storage needed. iOS usage strings are in `Info.plist`.
+  - **Dark mode:** soft-touch charcoal (or the colourway's deep tone), windows sunk near black, keys lifted pale with dark legends.
+- **Theming (caregiver side)**: never hardcode a colour or size in a caregiver screen. Import `theme/mediwrist_theme.dart`, read colours off the `AppPalette` from `AppThemeScope.of(context)`, measurements off `Mw`, and let Material components pick theirs up from `buildMediWristTheme()` (cached per palette, so rebuilding a screen never animates a theme change). Colourway and brightness are independent axes (`themeMode` + `brightnessMode` in `patients/{uid}/settings`). Ids are `graphite | indigo | teal | rose` in picker order; the four are the ids older builds already stored, so saved choices keep their colour, and retired ids (`sky`, `blue`, `violet`, `ruby`, `haiti`) and anything unknown fall through to `AppPalettes.defaultHueId`. **The default is `graphite`**: graphite keys with a petrol accent (`#1C4A78`), which a test pins more than 60° from every status hue in light and dark. Adding a colourway means supplying its tinted `body` and its `key`/`keyLip`/`onKey`/`accent`/`accentWash`/`onAccentWash` for light and dark, then running the contrast test. `AppPalettes.brand` is the default colourway in light, and what the mark and plaque paint themselves in when nothing hands them a palette.
 
-    A tab's first element must read on the band. Use a plate, or a light control like the connection chip — never bare wall text.
-  - Status is carried by lamps, one cause per color: green = in range, amber = out of range, red = fall (`LampState`, `palette.lampColor/lampInk`). Lamp colors are identical across all four ward colors so an alert never changes meaning with the theme — a test enforces this.
-  - Dark mode is a night corridor (near-neutral wall, plates one tone up, pale ward color), not an inverted light theme. Light mode is its day twin: near-neutral wall, white plates, and the band as a pale ward tone with deep ward ink. Never paint the band in full-strength ward color; that reads as a stock template header.
-- **Theming (caregiver side)**: never hardcode a color in a caregiver screen — read it off the `AppPalette` from `AppThemeScope.of(context)` and let Material components pick theirs up from `buildCareTheme()`. Hue and brightness are independent axes (`themeMode` + `brightnessMode` in `patients/{uid}/settings`); ward ids are `violet | blue | teal | graphite`, and retired ids map in `AppPalettes.resolve` (`sky→blue`, `haiti→graphite`, `ruby→violet`). Type roles come from the theme's text scale; `Care.figure()` (the Mono cut) is for measurements only — readings, countdowns, timestamps. Fonts are bundled in `assets/fonts`, not fetched at runtime.
+  **Type:**
+  - Two faces from Google Fonts, bundled in `assets/fonts`: **Rubik** for everything moulded into the unit (page titles, the status headline, key and window legends, every figure) and **Public Sans** for everything written (explanations, values, captions, input). Roles come from `mwTextTheme` in `theme/typography.dart`.
+  - Weights: 400 to read, 500 for legends, values and figures, 600 for titles. `TextTheme.criticalHeadline` (700) is the fall headline and the only 700.
+  - No widget picks a size, weight or family by hand: no `TextStyle(` outside `theme/typography.dart` (Google's own button label is the one exception, `MwType.googleButtonLabel`), and a `.copyWith` on a role changes its colour only.
+  - `MwType.figure()` is Rubik with tabular figures, for readings, countdowns and chart axes; `MwType.unit()` sets "bpm" or "%" on the baseline. Live figures go through `MwFigure`, which rolls only the digits that changed and never counts through values that weren't measured.
+  - Times never show seconds, and a reading from another day names the day (`careUpdatedTime`, `careEventTime` in `care_format.dart`).
+  - Fonts are never fetched at runtime. Adding a weight means adding its `.ttf` to `assets/fonts`, to `pubspec.yaml`, and to `_loadFonts` in `test/caregiver_layout_test.dart`, which loads the real files so the layout matrix measures real metrics.
 - **Admin theming is frozen**: `AppColors`/`AppText` are the admin console's palette, and `main.dart` wraps `AdminDashboard` in `_adminTheme()`, a copy of the Material theme the admin screens were built against. Caregiver design changes must not touch either.
 - **Sign in with Google is for registered accounts only** (`sign_in_policy.dart`, enforced in `_AuthGate` before any of the app is built, ahead of `_RoleGate`).
   - **Checked:** every account without a `password` provider. This fails closed.
@@ -118,11 +140,21 @@ Firebase config lives in `firebase.json` / `.firebaserc` (project `mediwrist-f35
   - **Removed:** an account created by this very sign-in (server `creationTime` == `lastSignInTime`) is deleted and signed out. Any other unregistered account is only signed out.
   - **Why the marker:** don't infer "registered" from the password provider alone. Firebase's trusted-provider rule replaces an unverified password with Google for @gmail.com addresses.
   - **Console:** keep "Enable delete" on under Authentication > Settings > User actions, and "Link accounts that use the same email" on.
+- **Headers are Title Case** (owner's rule, 2026-09-25): page titles, window and section titles, status and alert headlines, empty-state and dialog titles, field labels ("Live Vitals", "Heart Rate High", "No Readings in the Last 24 Hours", "Contact Phone"). Minor words (of, the, in, or, and, to, for) stay lower case mid-title. Sentences, status words beside LEDs, and ordinary buttons stay in sentence case. `AlertSummary` headlines follow the rule, and so do the fall notification titles in `notification_service.dart` and `functions/index.js`.
+- **Empty tabs** show their `MwEmptyNotice` at the top of the page, under the top bar (the owner prefers it there over centring).
+- **Seeded demo data**: the wristband isn't built, so everything in RTDB is seeded by hand. `kSeededDemoData` in `lib/device_link.dart` is `true`, which switches off stale-reading detection and the real connection check so the demo keeps showing "All clear" and "Connected to Device". Set it to `false` once hardware writes `current_vitals` and `device_health`; `test/care_ux_test.dart` pins it `true` so it can't flip unnoticed. HomeScreen re-reads the clock once a minute, so "Updated" names the day and a reading goes stale without waiting for a new one.
+- **Trends windows**: Latest (the last 50 readings, the default), 24 hours and 7 days (`TrendWindow`, `VitalsService.historyStream(since:)`, capped at 2000). The chart draws at most 60 points via `trendSample()`, which keeps each stretch's latest reading unless one was out of range, so thinning never hides an alarm. Stats are from every reading. Over 36 hours the axis names days. `trendAxisTicks` labels both ends and spreads the rest evenly.
+- **Haptics**: selection click on choices and tab changes, light impact on Acknowledge, medium on Mark as safe, heavy on Call patient, and a vibration when a fall starts. Keep new keys to the same scale.
 - **Caregiver-facing errors** go through `careErrorMessage(e, fallback: ...)` in `care_errors.dart`: never interpolate an exception into a snackbar or field. Logging out stops this phone's background fall monitoring, so every log-out entry point goes through `confirmCareLogout()`.
 - **Caregiver views are pure**: `lib/caregiver/*` widgets take data and callbacks only. Streams, Firebase calls, dialogs and all behavior stay in `HomeScreen` / `ProfileScreen` / the auth screens. That split is what lets `test/caregiver_layout_test.dart` render every state without Firebase — keep it.
-- **Patient navigation**: five flat tabs on a docked Material `NavigationBar` (`CareNavigationBar`), no nested stacks. The top bar names the current tab from `_pageTitles` (echoing the nav labels), so tab bodies must *not* repeat their own page heading. Nav labels stay visible for every tab. The Alerts lamp (`alertLit`) is wired to `_vitals.isDanger` only, not to unresolved entries in `alertsStream`.
-- **Motion** is the lamp ritual and little else: lamps fade (240ms), a fall's dome breathes (1.6s), loading outlines breathe on the same cycle, tabs fade through, figures crossfade. The only other motion is the two brand moments in `care_brand.dart`: the sign-in wall's heart and oxygen traces write in once, and `CareLaunchSequence` draws the mark between sign-in and the app. `_RoleGate` hands it the destination, and it never hands over mid-intro. Everything honors Android's "Remove animations" via `Care.reduceMotion()`. Never hand `AnimatedSize` a zero duration — it relayouts itself mid-layout and throws; skip the widget instead.
-- **Contrast**: `test/theme_contrast_test.dart` asserts WCAG AA (4.5:1 text, 3:1 graphics and control outlines) for every ward color in both modes against the surface each tone is actually painted on. Retuning a tone or adding a ward color means running it.
+- **Patient navigation**: five flat tabs on `MwNavigationBar`, no nested stacks. It is built by hand, not on Material's `NavigationBar`, whose pill behind the icon read as stock. The current tab is a latched key: the whole destination sits in a steel-wash well, with the `MwLatchLamp` bar under its label (the same lamp as latched segments). The top bar (`MwTopBar`) holds only the brand plaque and the page name (Log out lives in Profile only, since it stops fall monitoring). It names the current tab from `_pageTitles` (echoing the nav labels), so tab bodies must *not* repeat their own page heading. Nav labels stay visible for every tab. The Alerts indicator (`alertLit`) is wired to `_vitals.isDanger` only, not to unresolved entries in `alertsStream`.
+- **Motion** is small and has one grammar (durations and curves in `Mw`):
+  - Keys sink onto their lip while held (90ms). Tabs slide along a shared axis in the direction of travel (`MwTabSwitcher`, 300ms). A status change redraws the ring's mark once, clockwise from the top, and the panel's tint follows (320ms). Changed digits roll (220ms); the range bead and battery arc slide to a new value.
+  - Loading outlines breathe on a 1.6s cycle, and a test requires it.
+  - Nothing in the status panel loops, even during a fall. In an emergency the countdown ring draining is the only thing that keeps moving.
+  - The brand moments in `care_brand.dart`: the sign-in wall's heart and oxygen traces are engraved in once and then hold still; `CareLaunchSequence` draws the mark between sign-in and the app. `_RoleGate` hands it the destination, and it never hands over mid-intro.
+  - Everything honors Android's "Remove animations" via `Mw.reduceMotion()` / `Mw.motion()`. Never hand `AnimatedSize` a zero duration — it relayouts itself mid-layout and throws; skip the widget instead.
+- **Contrast**: `test/theme_contrast_test.dart` asserts WCAG AA (4.5:1 text, 3:1 graphics and control outlines) for every colourway in both modes against the surface each tone is actually painted on: the body, a window, a key face, the amber and red panel tints, every ring state on its panel, every glyph well, and the emergency keys. It also pins the moulding (windows below the body, keys above it), the shared untinted ramp, the tinted body, and constant status colours. Retuning a tone or adding a colourway means running it. `test/care_status_test.dart` pins that every ring state keeps its own mark and colour, that only a fall's headline is heavier, that figures never show an unmeasured value, and that every key is a full 48dp target.
 - **Layout on phones**: `test/caregiver_layout_test.dart` lays out every caregiver screen and state on 320/360/412dp phones at 1.0×, 1.3× and 2.0× text in light and dark, and fails on any overflow. Add new screens and states to its matrix rather than trusting one emulator size.
 - **Audit log**: prefer writing through `audit_service.dart` client-side, or `admin.database()` + `ServerValue.TIMESTAMP` server-side (as in `functions/index.js`), so entries stay consistent.
 - Comments in this codebase generally explain *why*, not *what* — match that style; don't add narration comments.

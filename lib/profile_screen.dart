@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:image_picker/image_picker.dart';
 import 'password_rule.dart';
 import 'profile_service.dart';
 import 'background_service.dart';
 import 'care_errors.dart';
-import 'care_theme.dart';
-import 'care_widgets.dart';
 import 'caregiver/profile_body.dart';
 import 'theme_controller.dart';
-import 'theme_palette.dart';
+import 'theme/mediwrist_theme.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -27,6 +27,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _emergencyContactController = TextEditingController();
 
   SettingsData _settings = SettingsData();
+
+  /// The patient's photo, loaded apart from the profile so a slow or
+  /// missing picture never holds the page up.
+  Uint8List? _photo;
+  bool _photoBusy = false;
   bool _loading = true;
   bool _editingInfo = false;
   bool _saving = false;
@@ -40,6 +45,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _loadData();
+    _loadPhoto();
+  }
+
+  Future<void> _loadPhoto() async {
+    try {
+      final photo = await _service.fetchPhoto();
+      if (mounted) setState(() => _photo = photo);
+    } catch (e) {
+      // The initial stands in; the rest of the page doesn't depend on it.
+      debugPrint('MediWrist: failed to load profile photo: $e');
+    }
+  }
+
+  /// The largest photo kept. The picker already scales to 512px, so this
+  /// only turns away something unusual (a huge PNG) before it's uploaded.
+  static const int _maxPhotoBytes = 1024 * 1024;
+
+  Future<void> _changePhoto() async {
+    final palette = AppThemeScope.of(context).palette;
+    final choice = await showModalBottomSheet<_PhotoChoice>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: palette.body,
+      builder: (ctx) => _PhotoSheet(palette: palette, canRemove: _photo != null),
+    );
+    if (choice == null || !mounted) return;
+
+    if (choice == _PhotoChoice.remove) {
+      setState(() => _photoBusy = true);
+      try {
+        await _service.removePhoto();
+        if (mounted) setState(() => _photo = null);
+      } catch (e) {
+        _showSnack(careErrorMessage(e, fallback: "Couldn’t remove the photo. Check your connection and try again."), isError: true);
+      } finally {
+        if (mounted) setState(() => _photoBusy = false);
+      }
+      return;
+    }
+
+    final XFile? file;
+    try {
+      file = await ImagePicker().pickImage(
+        source: choice == _PhotoChoice.camera ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+        requestFullMetadata: false,
+      );
+    } on PlatformException catch (e) {
+      _showSnack(
+        e.code.contains('access_denied')
+            ? 'MediWrist isn’t allowed to use the ${choice == _PhotoChoice.camera ? 'camera' : 'photos'}. Turn it on in Settings.'
+            : 'Couldn’t open the ${choice == _PhotoChoice.camera ? 'camera' : 'photos'}. Try again.',
+        isError: true,
+      );
+      return;
+    }
+    if (file == null || !mounted) return;
+
+    setState(() => _photoBusy = true);
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.length > _maxPhotoBytes) {
+        _showSnack('That photo is too large. Choose a smaller one.', isError: true);
+        return;
+      }
+      await _service.savePhoto(bytes);
+      if (mounted) setState(() => _photo = bytes);
+      _showSnack('Profile photo updated');
+    } catch (e) {
+      _showSnack(careErrorMessage(e, fallback: "Couldn’t save the photo. Check your connection and try again."), isError: true);
+    } finally {
+      if (mounted) setState(() => _photoBusy = false);
+    }
+  }
+
+  Future<void> _copyPhone(String phone) async {
+    await Clipboard.setData(ClipboardData(text: phone));
+    _showSnack('Phone number copied');
   }
 
   @override
@@ -175,7 +260,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showSnack(String message, {bool isError = false}) {
     if (!mounted) return;
-    showCareSnack(
+    showMwSnack(
       context,
       AppThemeScope.of(context).palette,
       message,
@@ -191,7 +276,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Change password'),
+        title: const Text('Change Password'),
         scrollable: true,
         content: Form(
           key: formKey,
@@ -206,7 +291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 decoration: const InputDecoration(labelText: 'Current password'),
                 validator: (v) => (v == null || v.isEmpty) ? 'Required' : null,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: Mw.space4),
               TextFormField(
                 controller: newController,
                 obscureText: true,
@@ -265,14 +350,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete account?'),
+        title: const Text('Delete Account?'),
         scrollable: true,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Text('This permanently deletes your account and all vitals history. This cannot be undone.'),
-            const SizedBox(height: 16),
+            const SizedBox(height: Mw.space4),
             TextField(
               controller: currentController,
               obscureText: true,
@@ -284,7 +369,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: palette.dangerFill, foregroundColor: Colors.white),
+            style: MwKeys.danger(palette),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -329,8 +414,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (_loading) {
       return SingleChildScrollView(
-        padding: Care.page,
-        child: LoadingNotice(palette: palette, label: 'Loading profile'),
+        padding: Mw.page,
+        child: MwLoadingNotice(palette: palette, label: 'Loading profile'),
       );
     }
 
@@ -368,6 +453,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onChangePassword: _showChangePasswordDialog,
       onLogout: _confirmLogout,
       onDeleteAccount: _confirmDeleteAccount,
+      photo: _photo,
+      photoBusy: _photoBusy,
+      onChangePhoto: _changePhoto,
+      onCopyPhone: _copyPhone,
     );
   }
 }
@@ -383,22 +472,77 @@ class _LoadError extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return SingleChildScrollView(
-      padding: Care.page,
-      child: Plate(
+      padding: Mw.page,
+      child: MwWindow(
         palette: palette,
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(Mw.space5),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Lamp(palette: palette, state: LampState.warn, size: 14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                MwGlyphWell(palette: palette, icon: Icons.warning_amber_rounded, color: palette.warnInk, fill: palette.warnWash),
+                const SizedBox(width: Mw.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: Mw.space1),
+                      Text("Couldn’t Load the Profile", style: text.titleSmall),
+                      const SizedBox(height: Mw.space1),
+                      Text(message, style: text.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
-            Text("Couldn’t load the profile", textAlign: TextAlign.center, style: text.titleMedium),
-            const SizedBox(height: 6),
-            Text(message, textAlign: TextAlign.center, style: text.bodyMedium),
-            const SizedBox(height: 18),
+            const SizedBox(height: Mw.space4),
             FilledButton(onPressed: onRetry, child: const Text('Try again')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _PhotoChoice { gallery, camera, remove }
+
+/// Where a new profile photo comes from, or taking the current one away.
+class _PhotoSheet extends StatelessWidget {
+  final AppPalette palette;
+  final bool canRemove;
+
+  const _PhotoSheet({required this.palette, required this.canRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    Widget option(_PhotoChoice choice, IconData icon, String label, {bool destructive = false}) => ListTile(
+      leading: MwGlyphWell(
+        palette: p,
+        icon: icon,
+        color: destructive ? p.dangerInk : null,
+        fill: destructive ? p.dangerWash : null,
+      ),
+      title: Text(label, style: destructive ? text.titleMedium!.copyWith(color: p.dangerInk) : text.titleMedium),
+      onTap: () => Navigator.pop(context, choice),
+    );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: Mw.space3),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Mw.gutter + Mw.space1, 0, Mw.gutter, Mw.space2),
+              child: Semantics(header: true, child: Text('Profile Photo', style: text.titleLarge)),
+            ),
+            option(_PhotoChoice.gallery, Icons.photo_library_outlined, 'Choose from Gallery'),
+            option(_PhotoChoice.camera, Icons.photo_camera_outlined, 'Take a Photo'),
+            if (canRemove) option(_PhotoChoice.remove, Icons.delete_outline_rounded, 'Remove Photo', destructive: true),
           ],
         ),
       ),

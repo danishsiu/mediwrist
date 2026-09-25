@@ -1,793 +1,1287 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-18T11:58:22+00:00",
+  "generatedAt": "2026-09-24T15:03:27+00:00",
   "title": "Design System: MediWrist",
   "extensions": {
     "colorMeta": {
-      "amethyst-zone": {
-        "role": "primary",
-        "displayName": "Amethyst Zone",
-        "canonical": "#6941A1",
-        "oklch": "oklch(47.0% 0.150 299.9)",
+      "porcelain-body": {
+        "role": "neutral",
+        "displayName": "Porcelain Body",
+        "canonical": "#EBEBE8",
+        "oklch": "oklch(93.9% 0.004 106.5)",
         "tonalRamp": [
-          "#120028",
-          "#2C134C",
-          "#4A2D73",
-          "#6A489C",
-          "#8F68CC",
-          "#B190EB",
-          "#D6BAFF",
-          "#F8E0FF"
+          "#0B0B09",
+          "#252523",
+          "#424240",
+          "#61615F",
+          "#828280",
+          "#A5A5A2",
+          "#C9C9C6",
+          "#EFEFEC"
         ]
       },
-      "amethyst-deep": {
-        "role": "primary",
-        "displayName": "Amethyst Deep",
-        "canonical": "#512E80",
-        "oklch": "oklch(38.9% 0.133 299.9)",
-        "tonalRamp": [
-          "#110124",
-          "#2B1647",
-          "#49306D",
-          "#684C95",
-          "#8D6CC3",
-          "#B093E3",
-          "#D4BCFF",
-          "#F7E2FF"
-        ]
-      },
-      "on-zone": {
-        "role": "primary",
-        "displayName": "On Zone",
-        "canonical": "#FFFFFF",
-        "oklch": "oklch(100.0% 0.000 89.9)",
+      "window": {
+        "role": "neutral",
+        "displayName": "Window",
+        "canonical": "#DBDCDB",
+        "oklch": "oklch(89.3% 0.002 145.6)",
         "tonalRamp": [
           "#0B0B0B",
-          "#242424",
-          "#404040",
-          "#5D5D5D",
-          "#808080",
-          "#A4A4A4",
-          "#CACACA",
-          "#EEEEEE"
+          "#242524",
+          "#414241",
+          "#616161",
+          "#828282",
+          "#A4A5A4",
+          "#C8C9C8",
+          "#EEEFEE"
         ]
       },
-      "amethyst-lens": {
-        "role": "primary",
-        "displayName": "Amethyst Lens",
-        "canonical": "#EAE1FE",
-        "oklch": "oklch(92.6% 0.040 299.8)",
-        "tonalRamp": [
-          "#0D0913",
-          "#26212F",
-          "#423C4E",
-          "#60596F",
-          "#837B95",
-          "#A8A0B8",
-          "#CDC6DC",
-          "#F1EBFE"
-        ]
-      },
-      "on-lens": {
-        "role": "primary",
-        "displayName": "On Lens",
-        "canonical": "#3F2365",
-        "oklch": "oklch(33.0% 0.112 299.8)",
-        "tonalRamp": [
-          "#100321",
-          "#2A1A42",
-          "#473466",
-          "#66508D",
-          "#8A70B9",
-          "#AE97D9",
-          "#D2BFFA",
-          "#F5E4FF"
-        ]
-      },
-      "amethyst-wall": {
+      "shade": {
         "role": "neutral",
-        "displayName": "Amethyst Wall",
-        "canonical": "#F2EEFB",
-        "oklch": "oklch(95.6% 0.018 300.1)",
+        "displayName": "Shade",
+        "canonical": "#BDBFBE",
+        "oklch": "oklch(80.3% 0.003 165.1)",
         "tonalRamp": [
-          "#121015",
-          "#1B191F",
-          "#25232B",
-          "#333039",
-          "#837C90",
-          "#DDD9E4",
-          "#EDEAF2",
-          "#F2EEFB"
-        ],
-        "note": "Uses the Purple ward's own surface steps (night wall, plate, sunk, hairline; edge; hairline, sunk, wall) rather than a synthesized ramp."
-      },
-      "enamel-plate": {
-        "role": "neutral",
-        "displayName": "Enamel Plate",
-        "canonical": "#FEFDFF",
-        "oklch": "oklch(99.5% 0.003 308.4)",
-        "tonalRamp": [
-          "#0B0B0C",
-          "#242425",
-          "#403F41",
-          "#5E5D5F",
-          "#818081",
-          "#A5A4A6",
-          "#CBCACB",
-          "#EFEEEF"
+          "#0A0C0B",
+          "#232625",
+          "#404342",
+          "#5F6261",
+          "#808382",
+          "#A3A6A5",
+          "#C7CAC9",
+          "#ECEFEE"
         ]
       },
-      "sunk-well": {
+      "glint": {
         "role": "neutral",
-        "displayName": "Sunk Well",
-        "canonical": "#EDEAF2",
-        "oklch": "oklch(94.2% 0.011 303.1)",
+        "displayName": "Glint",
+        "canonical": "#F8F8F7",
+        "oklch": "oklch(97.9% 0.001 106.4)",
         "tonalRamp": [
-          "#0C0B0D",
-          "#252327",
-          "#413F44",
-          "#5F5C62",
-          "#817F86",
-          "#A6A3AA",
-          "#CBC9CF",
-          "#EFEDF3"
+          "#0B0B0B",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#A5A5A4",
+          "#C9C9C8",
+          "#EEEEED"
+        ]
+      },
+      "face": {
+        "role": "neutral",
+        "displayName": "Face",
+        "canonical": "#FBFBFA",
+        "oklch": "oklch(98.8% 0.001 106.4)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252524",
+          "#424241",
+          "#616160",
+          "#828281",
+          "#A5A5A4",
+          "#C9C9C8",
+          "#EEEEED"
+        ]
+      },
+      "lip": {
+        "role": "neutral",
+        "displayName": "Lip",
+        "canonical": "#C1C2C0",
+        "oklch": "oklch(81.3% 0.003 128.5)",
+        "tonalRamp": [
+          "#0B0B0A",
+          "#252524",
+          "#414241",
+          "#616160",
+          "#828381",
+          "#A4A5A3",
+          "#C8C9C7",
+          "#EEEFED"
+        ]
+      },
+      "groove": {
+        "role": "neutral",
+        "displayName": "Groove",
+        "canonical": "#CDCECD",
+        "oklch": "oklch(85.0% 0.002 145.6)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#242524",
+          "#414241",
+          "#606161",
+          "#828282",
+          "#A4A5A4",
+          "#C8C9C8",
+          "#EEEFEE"
         ]
       },
       "hairline": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "#DDD9E4",
-        "oklch": "oklch(89.2% 0.015 302.5)",
+        "canonical": "#C9CAC9",
+        "oklch": "oklch(83.8% 0.002 145.6)",
         "tonalRamp": [
-          "#0C0A0E",
-          "#252328",
-          "#413E45",
-          "#5F5C64",
-          "#827E88",
-          "#A6A3AC",
-          "#CCC9D1",
-          "#F0EDF4"
+          "#0B0B0B",
+          "#242524",
+          "#414241",
+          "#606160",
+          "#828282",
+          "#A4A5A4",
+          "#C8C9C8",
+          "#EEEFEE"
         ]
       },
-      "control-edge": {
+      "edge": {
         "role": "neutral",
-        "displayName": "Control Edge",
-        "canonical": "#837C90",
-        "oklch": "oklch(59.9% 0.031 301.4)",
+        "displayName": "Edge",
+        "canonical": "#747776",
+        "oklch": "oklch(56.6% 0.004 174.4)",
         "tonalRamp": [
-          "#0C0911",
-          "#26222C",
-          "#423D4B",
-          "#605A6B",
-          "#837C90",
-          "#A7A1B3",
-          "#CDC7D8",
-          "#F1ECFA"
-        ]
-      },
-      "lens-milk": {
-        "role": "neutral",
-        "displayName": "Lens Milk",
-        "canonical": "#E6E2EE",
-        "oklch": "oklch(91.9% 0.017 301.2)",
-        "tonalRamp": [
-          "#0C0A0E",
-          "#252329",
-          "#413E46",
-          "#5F5C65",
-          "#827E89",
-          "#A6A3AD",
-          "#CCC9D2",
-          "#EFEDF5"
+          "#0A0C0B",
+          "#232625",
+          "#404342",
+          "#5F6261",
+          "#808382",
+          "#A3A6A5",
+          "#C7CAC9",
+          "#ECEFEE"
         ]
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "canonical": "#201B2B",
-        "oklch": "oklch(23.6% 0.031 298.3)",
+        "canonical": "#1A1C1D",
+        "oklch": "oklch(22.5% 0.004 229.0)",
         "tonalRamp": [
-          "#0C0A11",
-          "#25222D",
-          "#413D4B",
-          "#5F5B6B",
-          "#827D91",
-          "#A6A1B4",
-          "#CCC8D8",
-          "#F0ECFB"
+          "#0A0B0C",
+          "#232526",
+          "#404243",
+          "#5F6263",
+          "#808384",
+          "#A3A5A7",
+          "#C7CACB",
+          "#ECEFF0"
         ]
       },
       "ink-soft": {
         "role": "neutral",
         "displayName": "Ink Soft",
-        "canonical": "#50495C",
-        "oklch": "oklch(42.0% 0.032 301.8)",
+        "canonical": "#45484A",
+        "oklch": "oklch(40.0% 0.005 236.6)",
         "tonalRamp": [
-          "#0C0911",
-          "#26222D",
-          "#423D4B",
-          "#605A6B",
-          "#837C91",
-          "#A8A1B4",
-          "#CDC7D8",
-          "#F1EBFB"
+          "#090C0D",
+          "#232527",
+          "#3F4244",
+          "#5F6264",
+          "#7F8385",
+          "#A2A5A8",
+          "#C6CACC",
+          "#EBEFF1"
         ]
       },
       "ink-faint": {
         "role": "neutral",
         "displayName": "Ink Faint",
-        "canonical": "#645E70",
-        "oklch": "oklch(49.4% 0.029 300.5)",
+        "canonical": "#585B5D",
+        "oklch": "oklch(46.9% 0.005 236.6)",
         "tonalRamp": [
-          "#0C0A11",
-          "#25222C",
-          "#413D4A",
-          "#605B6A",
-          "#837D8F",
-          "#A7A1B3",
-          "#CDC7D7",
-          "#F0ECFA"
+          "#090B0D",
+          "#232527",
+          "#404244",
+          "#5F6264",
+          "#808385",
+          "#A2A5A8",
+          "#C6CACC",
+          "#EBEFF1"
         ]
       },
-      "night-wall": {
-        "role": "neutral",
-        "displayName": "Night Wall",
-        "canonical": "#121015",
-        "oklch": "oklch(17.8% 0.011 303.5)",
+      "graphite-key": {
+        "role": "primary",
+        "displayName": "Graphite Key",
+        "canonical": "#2A2D2F",
+        "oklch": "oklch(29.5% 0.006 236.7)",
         "tonalRamp": [
-          "#0C0B0D",
-          "#252327",
-          "#403F43",
-          "#5F5C62",
-          "#817F86",
-          "#A6A3A9",
-          "#CBC9CF",
-          "#EFEDF2"
+          "#090C0D",
+          "#232527",
+          "#3F4245",
+          "#5E6264",
+          "#7F8385",
+          "#A2A6A8",
+          "#C6CACC",
+          "#EBEFF2"
         ]
       },
-      "night-plate": {
-        "role": "neutral",
-        "displayName": "Night Plate",
-        "canonical": "#1B191F",
-        "oklch": "oklch(21.8% 0.012 300.6)",
+      "graphite-key-lip": {
+        "role": "primary",
+        "displayName": "Graphite Key Lip",
+        "canonical": "#101213",
+        "oklch": "oklch(18.0% 0.004 229.0)",
         "tonalRamp": [
-          "#0C0B0E",
-          "#252327",
-          "#403F44",
-          "#5E5C63",
-          "#817F86",
-          "#A5A3AA",
-          "#CBC9D0",
-          "#EFEDF3"
+          "#0A0B0C",
+          "#232526",
+          "#404244",
+          "#5F6263",
+          "#808384",
+          "#A3A5A7",
+          "#C7CACB",
+          "#ECEFF0"
         ]
       },
-      "night-sunk": {
-        "role": "neutral",
-        "displayName": "Night Sunk",
-        "canonical": "#25232B",
-        "oklch": "oklch(26.2% 0.015 296.8)",
+      "on-key": {
+        "role": "primary",
+        "displayName": "On Key",
+        "canonical": "#FFFFFF",
+        "oklch": "oklch(100.0% 0.000 89.9)",
         "tonalRamp": [
-          "#0B0A0E",
-          "#242328",
-          "#403F45",
-          "#5E5C64",
-          "#817E88",
-          "#A5A3AC",
-          "#CBC9D1",
-          "#EFEDF4"
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "steel-accent": {
+        "role": "primary",
+        "displayName": "Steel Accent",
+        "canonical": "#455468",
+        "oklch": "oklch(44.1% 0.038 255.7)",
+        "tonalRamp": [
+          "#020B1B",
+          "#182637",
+          "#354356",
+          "#536277",
+          "#748499",
+          "#96A7BD",
+          "#B9CBE2",
+          "#E5F0FE"
+        ]
+      },
+      "steel-wash": {
+        "role": "primary",
+        "displayName": "Steel Wash",
+        "canonical": "#CFD5DC",
+        "oklch": "oklch(87.0% 0.012 252.1)",
+        "tonalRamp": [
+          "#080C10",
+          "#21262B",
+          "#3E4348",
+          "#5D6268",
+          "#7D8389",
+          "#A0A6AC",
+          "#C4CAD1",
+          "#E9EFF6"
+        ]
+      },
+      "on-steel-wash": {
+        "role": "primary",
+        "displayName": "On Steel Wash",
+        "canonical": "#26303C",
+        "oklch": "oklch(30.5% 0.026 253.2)",
+        "tonalRamp": [
+          "#040C16",
+          "#1C2631",
+          "#384350",
+          "#576270",
+          "#788492",
+          "#9AA6B5",
+          "#BECBDA",
+          "#E4F0FF"
+        ]
+      },
+      "charcoal-body": {
+        "role": "neutral",
+        "displayName": "Charcoal Body",
+        "canonical": "#171818",
+        "oklch": "oklch(20.8% 0.002 197.0)",
+        "tonalRamp": [
+          "#0A0B0B",
+          "#242525",
+          "#414242",
+          "#606161",
+          "#818282",
+          "#A4A5A5",
+          "#C8C9C9",
+          "#EDEFEF"
+        ]
+      },
+      "night-window": {
+        "role": "neutral",
+        "displayName": "Night Window",
+        "canonical": "#080909",
+        "oklch": "oklch(13.8% 0.002 196.9)",
+        "tonalRamp": [
+          "#0A0B0B",
+          "#242525",
+          "#414242",
+          "#606161",
+          "#818383",
+          "#A4A5A5",
+          "#C8C9C9",
+          "#EDEFEF"
+        ]
+      },
+      "night-shade": {
+        "role": "neutral",
+        "displayName": "Night Shade",
+        "canonical": "#000000",
+        "oklch": "oklch(0.0% 0.000 0.0)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "night-glint": {
+        "role": "neutral",
+        "displayName": "Night Glint",
+        "canonical": "#292A2A",
+        "oklch": "oklch(28.4% 0.001 197.1)",
+        "tonalRamp": [
+          "#0A0B0B",
+          "#242525",
+          "#414242",
+          "#606161",
+          "#818282",
+          "#A4A5A5",
+          "#C8C9C9",
+          "#EDEFEF"
+        ]
+      },
+      "night-face": {
+        "role": "neutral",
+        "displayName": "Night Face",
+        "canonical": "#2A2B2B",
+        "oklch": "oklch(28.8% 0.001 197.1)",
+        "tonalRamp": [
+          "#0A0B0B",
+          "#242525",
+          "#414242",
+          "#606161",
+          "#818282",
+          "#A4A5A5",
+          "#C8C9C9",
+          "#EDEFEF"
+        ]
+      },
+      "night-lip": {
+        "role": "neutral",
+        "displayName": "Night Lip",
+        "canonical": "#0B0B0B",
+        "oklch": "oklch(15.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "night-groove": {
+        "role": "neutral",
+        "displayName": "Night Groove",
+        "canonical": "#2D2E2E",
+        "oklch": "oklch(30.0% 0.001 197.1)",
+        "tonalRamp": [
+          "#0A0B0B",
+          "#242525",
+          "#414242",
+          "#606161",
+          "#818282",
+          "#A4A5A5",
+          "#C8C9C9",
+          "#EDEFEF"
         ]
       },
       "night-hairline": {
         "role": "neutral",
         "displayName": "Night Hairline",
-        "canonical": "#333039",
-        "oklch": "oklch(31.6% 0.016 300.7)",
+        "canonical": "#303131",
+        "oklch": "oklch(31.2% 0.001 197.1)",
         "tonalRamp": [
-          "#0C0A0E",
-          "#252329",
-          "#413E46",
-          "#5F5C65",
-          "#827E89",
-          "#A6A3AC",
-          "#CCC9D2",
-          "#EFEDF5"
+          "#0A0B0B",
+          "#242525",
+          "#414242",
+          "#606161",
+          "#818282",
+          "#A4A5A5",
+          "#C8C9C9",
+          "#EDEFEF"
         ]
       },
       "night-edge": {
         "role": "neutral",
         "displayName": "Night Edge",
-        "canonical": "#777182",
-        "oklch": "oklch(56.0% 0.027 301.6)",
+        "canonical": "#7A7C7D",
+        "oklch": "oklch(58.5% 0.003 228.8)",
         "tonalRamp": [
-          "#0C0A10",
-          "#25222B",
-          "#423D49",
-          "#605B69",
-          "#837D8E",
-          "#A7A1B1",
-          "#CDC8D6",
-          "#F0ECF9"
-        ]
-      },
-      "night-lens-milk": {
-        "role": "neutral",
-        "displayName": "Night Lens Milk",
-        "canonical": "#3A3741",
-        "oklch": "oklch(34.4% 0.018 299.2)",
-        "tonalRamp": [
-          "#0C0A0F",
-          "#252329",
-          "#413E46",
-          "#5F5C65",
-          "#817E8A",
-          "#A6A3AD",
-          "#CBC9D2",
-          "#EFEDF5"
+          "#0A0B0C",
+          "#242526",
+          "#404243",
+          "#606162",
+          "#818384",
+          "#A3A5A6",
+          "#C7C9CA",
+          "#EDEFF0"
         ]
       },
       "night-ink": {
         "role": "neutral",
         "displayName": "Night Ink",
-        "canonical": "#EAE8EE",
-        "oklch": "oklch(93.4% 0.008 301.4)",
+        "canonical": "#EAEBEB",
+        "oklch": "oklch(93.9% 0.001 197.1)",
         "tonalRamp": [
-          "#0B0B0D",
-          "#242326",
-          "#403F43",
-          "#5E5D61",
-          "#817F84",
-          "#A5A4A8",
-          "#CBCACE",
-          "#EFEEF2"
+          "#0B0B0B",
+          "#242525",
+          "#414242",
+          "#606161",
+          "#818282",
+          "#A4A5A5",
+          "#C8C9C9",
+          "#EEEFEF"
         ]
       },
       "night-ink-soft": {
         "role": "neutral",
         "displayName": "Night Ink Soft",
-        "canonical": "#BCB8C5",
-        "oklch": "oklch(79.0% 0.019 300.0)",
+        "canonical": "#B7B9BA",
+        "oklch": "oklch(78.4% 0.003 228.8)",
         "tonalRamp": [
-          "#0C0A0F",
-          "#252329",
-          "#413E46",
-          "#5F5C66",
-          "#827E8A",
-          "#A6A2AE",
-          "#CCC9D3",
-          "#EFEDF6"
+          "#0A0B0C",
+          "#242526",
+          "#414243",
+          "#606162",
+          "#818383",
+          "#A3A5A6",
+          "#C7C9CA",
+          "#EDEFF0"
         ]
       },
       "night-ink-faint": {
         "role": "neutral",
         "displayName": "Night Ink Faint",
-        "canonical": "#A09CA9",
-        "oklch": "oklch(70.0% 0.019 299.9)",
+        "canonical": "#989B9C",
+        "oklch": "oklch(68.7% 0.004 219.5)",
         "tonalRamp": [
-          "#0C0A0F",
-          "#252329",
-          "#413E47",
-          "#5F5C66",
-          "#827E8A",
-          "#A6A2AE",
-          "#CCC9D3",
-          "#EFEDF6"
+          "#090C0C",
+          "#232526",
+          "#404243",
+          "#5F6263",
+          "#808384",
+          "#A2A6A7",
+          "#C6CACB",
+          "#ECEFF0"
         ]
       },
-      "night-amethyst-zone": {
+      "night-graphite-key": {
         "role": "primary",
-        "displayName": "Night Amethyst Zone",
-        "canonical": "#C2A8F1",
-        "oklch": "oklch(78.0% 0.105 300.3)",
+        "displayName": "Night Graphite Key",
+        "canonical": "#DDDFDF",
+        "oklch": "oklch(90.2% 0.002 197.1)",
         "tonalRamp": [
-          "#10041F",
-          "#2A1A40",
-          "#473564",
-          "#66508A",
-          "#8A71B6",
-          "#AE97D6",
-          "#D2BFF8",
-          "#F5E5FF"
+          "#0A0B0B",
+          "#242525",
+          "#414242",
+          "#606262",
+          "#818383",
+          "#A3A5A5",
+          "#C7C9C9",
+          "#EDEFEF"
         ]
       },
-      "night-on-zone": {
+      "night-graphite-key-lip": {
         "role": "primary",
-        "displayName": "Night On Zone",
-        "canonical": "#2B1845",
-        "oklch": "oklch(26.1% 0.082 300.3)",
+        "displayName": "Night Graphite Key Lip",
+        "canonical": "#8A8D8E",
+        "oklch": "oklch(64.1% 0.004 219.6)",
         "tonalRamp": [
-          "#0E061B",
-          "#281D3A",
-          "#45385C",
-          "#645480",
-          "#8875AA",
-          "#AB9BCB",
-          "#D1C2EE",
-          "#F4E7FF"
+          "#090C0C",
+          "#232526",
+          "#404243",
+          "#5F6263",
+          "#808384",
+          "#A2A6A7",
+          "#C6CACB",
+          "#ECEFF0"
         ]
       },
-      "night-amethyst-lens": {
+      "night-on-key": {
         "role": "primary",
-        "displayName": "Night Amethyst Lens",
-        "canonical": "#3D3054",
-        "oklch": "oklch(34.0% 0.063 299.7)",
+        "displayName": "Night On Key",
+        "canonical": "#151617",
+        "oklch": "oklch(20.0% 0.003 248.0)",
         "tonalRamp": [
-          "#0D0718",
-          "#271F35",
-          "#433A56",
-          "#625779",
-          "#8678A1",
-          "#A99DC3",
-          "#CFC4E6",
-          "#F2E9FF"
+          "#0A0B0C",
+          "#242526",
+          "#414243",
+          "#606163",
+          "#818284",
+          "#A4A5A6",
+          "#C8C9CB",
+          "#EDEFF0"
         ]
       },
-      "night-on-lens": {
+      "night-steel-accent": {
         "role": "primary",
-        "displayName": "Night On Lens",
-        "canonical": "#E9DEFF",
-        "oklch": "oklch(91.9% 0.046 300.7)",
+        "displayName": "Night Steel Accent",
+        "canonical": "#AEBDCC",
+        "oklch": "oklch(79.2% 0.027 248.2)",
         "tonalRamp": [
-          "#0D0914",
-          "#262131",
-          "#433C50",
-          "#615971",
-          "#847A98",
-          "#A89FBB",
-          "#CEC6DE",
-          "#F1EAFF"
+          "#030C16",
+          "#1B2632",
+          "#374350",
+          "#556370",
+          "#768492",
+          "#98A7B6",
+          "#BCCBDA",
+          "#E2F0FF"
         ]
       },
-      "night-amethyst-band": {
+      "night-steel-wash": {
         "role": "primary",
-        "displayName": "Night Amethyst Band",
-        "canonical": "#37284F",
-        "oklch": "oklch(31.4% 0.070 300.2)",
+        "displayName": "Night Steel Wash",
+        "canonical": "#2B323A",
+        "oklch": "oklch(31.4% 0.017 251.8)",
         "tonalRamp": [
-          "#0E0719",
-          "#281F37",
-          "#443958",
-          "#63567B",
-          "#8777A4",
-          "#AA9CC6",
-          "#CFC3E9",
-          "#F3E8FF"
-        ],
-        "note": "Dark-mode ward band; text and icons on it use night-on-lens."
+          "#060C12",
+          "#1F262D",
+          "#3B434B",
+          "#5A626B",
+          "#7B838D",
+          "#9DA6B0",
+          "#C1CAD4",
+          "#E6F0FA"
+        ]
       },
-      "clinic-blue-zone": {
+      "night-on-steel-wash": {
+        "role": "primary",
+        "displayName": "Night On Steel Wash",
+        "canonical": "#D8E0E8",
+        "oklch": "oklch(90.3% 0.014 248.0)",
+        "tonalRamp": [
+          "#070C11",
+          "#20262C",
+          "#3C4349",
+          "#5B6269",
+          "#7C838A",
+          "#9EA6AE",
+          "#C2CAD2",
+          "#E7F0F8"
+        ]
+      },
+      "indigo-body": {
         "role": "secondary",
-        "displayName": "Clinic Blue Zone",
-        "canonical": "#155AA7",
-        "oklch": "oklch(47.1% 0.140 255.0)",
+        "displayName": "Indigo Body",
+        "canonical": "#E9EAF3",
+        "oklch": "oklch(93.9% 0.012 281.1)",
         "tonalRamp": [
-          "#00082A",
-          "#00224F",
-          "#0E3F77",
-          "#265EA1",
-          "#4081D2",
-          "#6EA7F0",
-          "#9BCEFF",
-          "#C6F2FF"
+          "#0A0B10",
+          "#24242B",
+          "#414148",
+          "#606168",
+          "#81828A",
+          "#A3A4AD",
+          "#C7C8D1",
+          "#EDEEF7"
         ]
       },
-      "scrubs-teal-zone": {
+      "indigo-key": {
         "role": "secondary",
-        "displayName": "Scrubs Teal Zone",
-        "canonical": "#00696E",
-        "oklch": "oklch(47.4% 0.081 200.5)",
+        "displayName": "Indigo Key",
+        "canonical": "#2F314E",
+        "oklch": "oklch(32.5% 0.051 280.1)",
         "tonalRamp": [
-          "#001013",
-          "#002B2E",
-          "#02494D",
-          "#1F696E",
-          "#3B8F94",
-          "#6CB2B6",
-          "#9BD7DB",
-          "#C6FAFD"
+          "#080720",
+          "#20223D",
+          "#3D3F5D",
+          "#5B5E7E",
+          "#7C7FA1",
+          "#9EA2C5",
+          "#C2C6EB",
+          "#EBEDFE"
         ]
       },
-      "graphite-zone": {
+      "indigo-accent": {
         "role": "secondary",
-        "displayName": "Graphite Zone",
-        "canonical": "#535B6B",
-        "oklch": "oklch(47.0% 0.028 264.3)",
+        "displayName": "Indigo Accent",
+        "canonical": "#3A3D72",
+        "oklch": "oklch(38.5% 0.089 278.9)",
         "tonalRamp": [
-          "#080B12",
-          "#20242D",
-          "#3A404B",
-          "#575E6C",
-          "#788091",
-          "#9DA5B5",
-          "#C4CBD9",
-          "#E8EFFB"
+          "#08012F",
+          "#1D1D4F",
+          "#383B70",
+          "#565B93",
+          "#777DB7",
+          "#99A0DD",
+          "#BDC4FE",
+          "#EBEDFE"
         ]
       },
-      "safe-lamp": {
+      "indigo-wash": {
+        "role": "secondary",
+        "displayName": "Indigo Wash",
+        "canonical": "#DDDEF0",
+        "oklch": "oklch(90.5% 0.024 283.4)",
+        "tonalRamp": [
+          "#0A0A15",
+          "#232431",
+          "#40404F",
+          "#5F606F",
+          "#808191",
+          "#A2A3B4",
+          "#C6C7D9",
+          "#ECEDFF"
+        ]
+      },
+      "night-indigo-body": {
+        "role": "secondary",
+        "displayName": "Night Indigo Body",
+        "canonical": "#15162A",
+        "oklch": "oklch(21.0% 0.039 280.3)",
+        "tonalRamp": [
+          "#08091B",
+          "#212338",
+          "#3E4057",
+          "#5D5F78",
+          "#7D809A",
+          "#A0A3BE",
+          "#C4C7E3",
+          "#EBEDFE"
+        ]
+      },
+      "night-indigo-key": {
+        "role": "secondary",
+        "displayName": "Night Indigo Key",
+        "canonical": "#C9CBEB",
+        "oklch": "oklch(85.1% 0.044 282.6)",
+        "tonalRamp": [
+          "#09081D",
+          "#22223A",
+          "#3E3F59",
+          "#5D5E7A",
+          "#7E7F9D",
+          "#A0A2C1",
+          "#C4C6E6",
+          "#ECEDFF"
+        ]
+      },
+      "night-indigo-accent": {
+        "role": "secondary",
+        "displayName": "Night Indigo Accent",
+        "canonical": "#B5B8E6",
+        "oklch": "oklch(79.6% 0.065 281.9)",
+        "tonalRamp": [
+          "#090525",
+          "#212043",
+          "#3C3D64",
+          "#5B5D86",
+          "#7C7EA9",
+          "#9EA1CE",
+          "#C2C5F3",
+          "#EBEDFE"
+        ]
+      },
+      "night-indigo-wash": {
+        "role": "secondary",
+        "displayName": "Night Indigo Wash",
+        "canonical": "#2A2C4B",
+        "oklch": "oklch(30.7% 0.056 279.8)",
+        "tonalRamp": [
+          "#080722",
+          "#20213F",
+          "#3C3F5F",
+          "#5B5E81",
+          "#7B7FA4",
+          "#9DA2C8",
+          "#C1C6EE",
+          "#EBEDFF"
+        ]
+      },
+      "teal-body": {
+        "role": "secondary",
+        "displayName": "Teal Body",
+        "canonical": "#E3EDEF",
+        "oklch": "oklch(93.9% 0.011 211.0)",
+        "tonalRamp": [
+          "#060C0E",
+          "#1F2728",
+          "#3C4445",
+          "#5A6365",
+          "#7B8486",
+          "#9EA7A9",
+          "#C1CBCD",
+          "#E7F1F3"
+        ]
+      },
+      "teal-key": {
+        "role": "secondary",
+        "displayName": "Teal Key",
+        "canonical": "#2E5A63",
+        "oklch": "oklch(44.0% 0.051 212.5)",
+        "tonalRamp": [
+          "#000E12",
+          "#022B32",
+          "#1C4952",
+          "#3D6972",
+          "#5E8B94",
+          "#80AEB8",
+          "#A4D3DD",
+          "#D0F6FF"
+        ]
+      },
+      "teal-accent": {
+        "role": "secondary",
+        "displayName": "Teal Accent",
+        "canonical": "#2B616D",
+        "oklch": "oklch(46.1% 0.060 214.4)",
+        "tonalRamp": [
+          "#000E12",
+          "#012B33",
+          "#104A56",
+          "#346A76",
+          "#568C99",
+          "#79AFBC",
+          "#9CD4E1",
+          "#D3F6FE"
+        ]
+      },
+      "teal-wash": {
+        "role": "secondary",
+        "displayName": "Teal Wash",
+        "canonical": "#D3E6EA",
+        "oklch": "oklch(91.2% 0.021 211.8)",
+        "tonalRamp": [
+          "#020D10",
+          "#19282B",
+          "#354548",
+          "#546568",
+          "#75868A",
+          "#97A9AD",
+          "#BACDD1",
+          "#DFF3F7"
+        ]
+      },
+      "night-teal-body": {
+        "role": "secondary",
+        "displayName": "Night Teal Body",
+        "canonical": "#0F1C1F",
+        "oklch": "oklch(21.6% 0.019 213.8)",
+        "tonalRamp": [
+          "#030D10",
+          "#1A282B",
+          "#374548",
+          "#556468",
+          "#768689",
+          "#98A8AC",
+          "#BCCDD1",
+          "#E1F2F6"
+        ]
+      },
+      "night-teal-key": {
+        "role": "secondary",
+        "displayName": "Night Teal Key",
+        "canonical": "#BEDCE2",
+        "oklch": "oklch(87.4% 0.033 211.1)",
+        "tonalRamp": [
+          "#000E12",
+          "#0F292E",
+          "#2D474C",
+          "#4C676C",
+          "#6C888E",
+          "#8EABB1",
+          "#B2CFD5",
+          "#D6F5FB"
+        ]
+      },
+      "night-teal-accent": {
+        "role": "secondary",
+        "displayName": "Night Teal Accent",
+        "canonical": "#8FC7D2",
+        "oklch": "oklch(79.5% 0.060 211.1)",
+        "tonalRamp": [
+          "#000E11",
+          "#002B32",
+          "#0E4A54",
+          "#346A75",
+          "#568C97",
+          "#78B0BA",
+          "#9CD4DF",
+          "#CFF7FF"
+        ]
+      },
+      "night-teal-wash": {
+        "role": "secondary",
+        "displayName": "Night Teal Wash",
+        "canonical": "#1A3940",
+        "oklch": "oklch(32.4% 0.039 214.2)",
+        "tonalRamp": [
+          "#000E12",
+          "#0A2A31",
+          "#28474F",
+          "#47676F",
+          "#688991",
+          "#8AACB4",
+          "#AED0D9",
+          "#D2F6FF"
+        ]
+      },
+      "rose-body": {
+        "role": "secondary",
+        "displayName": "Rose Body",
+        "canonical": "#F1E8EC",
+        "oklch": "oklch(93.9% 0.011 348.4)",
+        "tonalRamp": [
+          "#0F090C",
+          "#292326",
+          "#474043",
+          "#665F62",
+          "#888083",
+          "#ABA2A6",
+          "#CFC6CA",
+          "#F5ECF0"
+        ]
+      },
+      "rose-key": {
+        "role": "secondary",
+        "displayName": "Rose Key",
+        "canonical": "#7C3050",
+        "oklch": "oklch(42.6% 0.111 356.6)",
+        "tonalRamp": [
+          "#1D000C",
+          "#490026",
+          "#6D2243",
+          "#914362",
+          "#B66484",
+          "#DD87A6",
+          "#FEAECA",
+          "#FFE7EF"
+        ]
+      },
+      "rose-accent": {
+        "role": "secondary",
+        "displayName": "Rose Accent",
+        "canonical": "#873457",
+        "oklch": "oklch(45.2% 0.120 356.7)",
+        "tonalRamp": [
+          "#1D000C",
+          "#490026",
+          "#701E43",
+          "#944062",
+          "#BA6184",
+          "#E084A6",
+          "#FEAECA",
+          "#FFE7EF"
+        ]
+      },
+      "rose-wash": {
+        "role": "secondary",
+        "displayName": "Rose Wash",
+        "canonical": "#F1DBE4",
+        "oklch": "oklch(91.2% 0.027 350.9)",
+        "tonalRamp": [
+          "#14070D",
+          "#2F2027",
+          "#4E3C44",
+          "#6E5B63",
+          "#907C84",
+          "#B39EA7",
+          "#D8C2CB",
+          "#FEE8F1"
+        ]
+      },
+      "night-rose-body": {
+        "role": "secondary",
+        "displayName": "Night Rose Body",
+        "canonical": "#1F1418",
+        "oklch": "oklch(20.7% 0.019 355.3)",
+        "tonalRamp": [
+          "#12080B",
+          "#2D2125",
+          "#4B3E42",
+          "#6B5D62",
+          "#8D7E83",
+          "#B0A0A5",
+          "#D4C4CA",
+          "#FAE9EF"
+        ]
+      },
+      "night-rose-key": {
+        "role": "secondary",
+        "displayName": "Night Rose Key",
+        "canonical": "#EDC6D6",
+        "oklch": "oklch(86.5% 0.049 351.6)",
+        "tonalRamp": [
+          "#19030D",
+          "#371A28",
+          "#563745",
+          "#775664",
+          "#9A7786",
+          "#BE99A8",
+          "#E3BDCD",
+          "#FFE7F1"
+        ]
+      },
+      "night-rose-accent": {
+        "role": "secondary",
+        "displayName": "Night Rose Accent",
+        "canonical": "#EBA3C1",
+        "oklch": "oklch(79.3% 0.093 352.8)",
+        "tonalRamp": [
+          "#1D000D",
+          "#440A29",
+          "#662A46",
+          "#894A66",
+          "#AD6A87",
+          "#D38DAA",
+          "#F9B0CF",
+          "#FEE8F0"
+        ]
+      },
+      "night-rose-wash": {
+        "role": "secondary",
+        "displayName": "Night Rose Wash",
+        "canonical": "#4A2234",
+        "oklch": "oklch(31.4% 0.065 353.2)",
+        "tonalRamp": [
+          "#1D000D",
+          "#3C1628",
+          "#5D3345",
+          "#7E5264",
+          "#A27286",
+          "#C695A8",
+          "#ECB8CD",
+          "#FEE7F0"
+        ]
+      },
+      "safe": {
         "role": "tertiary",
-        "displayName": "Safe Lamp",
-        "canonical": "#2C9E58",
-        "oklch": "oklch(62.0% 0.145 151.9)",
+        "displayName": "Safe",
+        "canonical": "#238551",
+        "oklch": "oklch(54.8% 0.120 155.2)",
         "tonalRamp": [
-          "#001300",
-          "#003008",
-          "#004F1F",
-          "#007137",
-          "#239852",
-          "#60BB7C",
-          "#92E0A7",
-          "#BFFFD0"
+          "#000F05",
+          "#012E17",
+          "#02502B",
+          "#037442",
+          "#399762",
+          "#60BB84",
+          "#85E1A7",
+          "#C5FFD8"
         ]
       },
       "safe-ink": {
         "role": "tertiary",
         "displayName": "Safe Ink",
-        "canonical": "#1B6C3A",
-        "oklch": "oklch(47.1% 0.111 151.8)",
+        "canonical": "#17643A",
+        "oklch": "oklch(44.6% 0.100 154.4)",
         "tonalRamp": [
-          "#001101",
-          "#002D11",
-          "#124C28",
-          "#2B6D41",
-          "#47935E",
-          "#75B686",
-          "#A2DBB0",
-          "#CCFDD7"
+          "#001005",
+          "#002E16",
+          "#01502A",
+          "#287247",
+          "#4C9467",
+          "#70B889",
+          "#94DDAC",
+          "#C6FFD7"
         ]
       },
       "safe-wash": {
         "role": "tertiary",
         "displayName": "Safe Wash",
-        "canonical": "#E4F9E9",
-        "oklch": "oklch(96.2% 0.031 152.9)",
+        "canonical": "#D9EFE1",
+        "oklch": "oklch(93.2% 0.030 157.9)",
         "tonalRamp": [
-          "#060D08",
-          "#1D271F",
-          "#37443A",
-          "#536256",
-          "#738678",
-          "#99AA9D",
-          "#C0CFC3",
-          "#E5F3E8"
+          "#020F07",
+          "#182A1F",
+          "#35473C",
+          "#53675B",
+          "#74887C",
+          "#96AB9E",
+          "#BACFC2",
+          "#DFF5E7"
         ]
       },
-      "warn-lamp": {
+      "safe-lip": {
         "role": "tertiary",
-        "displayName": "Warn Lamp",
-        "canonical": "#F2AB35",
-        "oklch": "oklch(79.0% 0.150 75.1)",
+        "displayName": "Safe Lip",
+        "canonical": "#8CC4A2",
+        "oklch": "oklch(77.2% 0.076 157.4)",
         "tonalRamp": [
-          "#1D0200",
-          "#3E1800",
-          "#623300",
-          "#874F00",
-          "#B37000",
-          "#D49735",
-          "#F6C072",
-          "#FFE6A4"
+          "#000F06",
+          "#002E19",
+          "#164E32",
+          "#386E50",
+          "#5A9070",
+          "#7CB492",
+          "#A0D9B6",
+          "#C5FFDB"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Warn",
+        "canonical": "#E3A02F",
+        "oklch": "oklch(75.3% 0.144 75.3)",
+        "tonalRamp": [
+          "#130900",
+          "#352000",
+          "#5A3B00",
+          "#825705",
+          "#AE7500",
+          "#D99620",
+          "#FEBB52",
+          "#FFEBD2"
         ]
       },
       "warn-ink": {
         "role": "tertiary",
         "displayName": "Warn Ink",
-        "canonical": "#8D5416",
-        "oklch": "oklch(50.1% 0.105 62.3)",
+        "canonical": "#85500F",
+        "oklch": "oklch(48.2% 0.102 64.6)",
         "tonalRamp": [
-          "#1B0400",
-          "#3B1A00",
-          "#5D3406",
-          "#82501E",
-          "#AC7138",
-          "#CE9867",
-          "#F1C095",
-          "#FFE5C0"
+          "#150800",
+          "#381E01",
+          "#603702",
+          "#885314",
+          "#AC743B",
+          "#D1975E",
+          "#F8BB81",
+          "#FEEBD9"
         ]
       },
       "warn-wash": {
         "role": "tertiary",
         "displayName": "Warn Wash",
-        "canonical": "#FFF3DA",
-        "oklch": "oklch(96.7% 0.035 85.4)",
+        "canonical": "#F8ECD3",
+        "oklch": "oklch(94.6% 0.035 85.4)",
         "tonalRamp": [
-          "#0F0B03",
-          "#292317",
-          "#463F2F",
-          "#665D4A",
-          "#8A7F69",
-          "#ADA48F",
-          "#D2CAB7",
-          "#F5EEDE"
+          "#110A00",
+          "#2D2410",
+          "#4B412C",
+          "#6A604A",
+          "#8C816B",
+          "#AFA48C",
+          "#D4C8B0",
+          "#F9EDD4"
         ]
       },
-      "danger-lamp": {
+      "danger": {
         "role": "tertiary",
-        "displayName": "Danger Lamp",
-        "canonical": "#CC2E2C",
-        "oklch": "oklch(55.4% 0.195 26.9)",
+        "displayName": "Danger",
+        "canonical": "#C42B22",
+        "oklch": "oklch(53.7% 0.190 28.8)",
         "tonalRamp": [
-          "#2A0000",
-          "#520000",
-          "#7C010A",
-          "#A92221",
-          "#DC403A",
-          "#FE7368",
-          "#FFA296",
-          "#FFCDC1"
+          "#1F0000",
+          "#4D0001",
+          "#810102",
+          "#B41612",
+          "#DD4539",
+          "#FF7464",
+          "#FFB3A8",
+          "#FFE9E5"
         ]
       },
       "danger-ink": {
         "role": "tertiary",
         "displayName": "Danger Ink",
-        "canonical": "#A32321",
-        "oklch": "oklch(47.0% 0.165 27.0)",
+        "canonical": "#A0221B",
+        "oklch": "oklch(46.2% 0.163 28.6)",
         "tonalRamp": [
-          "#260000",
-          "#4C0002",
-          "#741816",
-          "#9F332D",
-          "#D05047",
-          "#F27D72",
-          "#FFAA9E",
-          "#FFD3C8"
+          "#1F0000",
+          "#4D0101",
+          "#810003",
+          "#AA2D24",
+          "#D25346",
+          "#FA7868",
+          "#FEB3A8",
+          "#FEE9E6"
         ]
       },
       "danger-wash": {
         "role": "tertiary",
         "displayName": "Danger Wash",
-        "canonical": "#FFECEB",
-        "oklch": "oklch(95.8% 0.021 21.2)",
+        "canonical": "#F9E1DE",
+        "oklch": "oklch(92.8% 0.027 26.2)",
         "tonalRamp": [
-          "#100909",
-          "#2A2121",
-          "#483D3C",
-          "#685A59",
-          "#8C7C7B",
-          "#B0A0A0",
-          "#D5C7C6",
-          "#F8EBEA"
+          "#150706",
+          "#31201E",
+          "#4F3D3A",
+          "#705C59",
+          "#927D7A",
+          "#B59F9C",
+          "#DAC3C0",
+          "#FFE9E6"
         ]
       },
-      "danger-fill": {
+      "danger-key": {
         "role": "tertiary",
-        "displayName": "Danger Fill",
-        "canonical": "#C22826",
-        "oklch": "oklch(53.1% 0.190 27.2)",
+        "displayName": "Danger Key",
+        "canonical": "#C42B22",
+        "oklch": "oklch(53.7% 0.190 28.8)",
         "tonalRamp": [
-          "#2A0000",
-          "#510000",
-          "#7B060B",
-          "#A82522",
-          "#DB423B",
-          "#FC7569",
-          "#FFA496",
-          "#FFCEC1"
+          "#1F0000",
+          "#4D0001",
+          "#810102",
+          "#B41612",
+          "#DD4539",
+          "#FF7464",
+          "#FFB3A8",
+          "#FFE9E5"
         ]
       },
-      "night-safe-lamp": {
+      "danger-lip": {
         "role": "tertiary",
-        "displayName": "Night Safe Lamp",
-        "canonical": "#5EC57F",
-        "oklch": "oklch(74.4% 0.140 152.0)",
+        "displayName": "Danger Lip",
+        "canonical": "#7E170F",
+        "oklch": "oklch(38.7% 0.139 29.5)",
         "tonalRamp": [
-          "#001300",
-          "#002F09",
-          "#004F20",
-          "#087038",
-          "#2A9754",
-          "#63BB7E",
-          "#94DFA8",
-          "#C1FFD1"
+          "#1F0000",
+          "#4D0100",
+          "#7B140C",
+          "#A13A2E",
+          "#C85D4F",
+          "#EF8171",
+          "#FFB3A7",
+          "#FFE9E5"
+        ]
+      },
+      "night-safe": {
+        "role": "tertiary",
+        "displayName": "Night Safe",
+        "canonical": "#5AC486",
+        "oklch": "oklch(74.1% 0.134 155.4)",
+        "tonalRamp": [
+          "#000F05",
+          "#012E17",
+          "#01502C",
+          "#027442",
+          "#28995E",
+          "#53BE80",
+          "#7AE3A3",
+          "#C5FFD8"
         ]
       },
       "night-safe-ink": {
         "role": "tertiary",
         "displayName": "Night Safe Ink",
-        "canonical": "#98DEAA",
-        "oklch": "oklch(84.0% 0.101 151.8)",
+        "canonical": "#8FDCAE",
+        "oklch": "oklch(83.2% 0.100 157.2)",
         "tonalRamp": [
-          "#001101",
-          "#022D13",
-          "#194B2A",
-          "#326C44",
-          "#4D9161",
-          "#79B589",
-          "#A6DAB2",
-          "#CFFCD9"
+          "#001005",
+          "#002E18",
+          "#03502E",
+          "#22724A",
+          "#48946A",
+          "#6CB88C",
+          "#90DDAF",
+          "#C5FFDA"
         ]
       },
       "night-safe-wash": {
         "role": "tertiary",
         "displayName": "Night Safe Wash",
-        "canonical": "#132819",
-        "oklch": "oklch(25.4% 0.039 151.9)",
+        "canonical": "#13291C",
+        "oklch": "oklch(25.8% 0.038 156.6)",
         "tonalRamp": [
-          "#050E07",
-          "#1B281E",
-          "#344538",
-          "#4F6454",
-          "#6F8775",
-          "#95AB9A",
-          "#BDD0C1",
-          "#E3F4E6"
+          "#000F05",
+          "#152B1D",
+          "#31483A",
+          "#506859",
+          "#718979",
+          "#93AD9C",
+          "#B6D1BF",
+          "#DBF7E4"
         ]
       },
-      "night-warn-lamp": {
+      "night-warn": {
         "role": "tertiary",
-        "displayName": "Night Warn Lamp",
-        "canonical": "#F2B54A",
-        "oklch": "oklch(81.1% 0.140 78.3)",
+        "displayName": "Night Warn",
+        "canonical": "#EFB24B",
+        "oklch": "oklch(80.2% 0.137 77.5)",
         "tonalRamp": [
-          "#1B0400",
-          "#3B1B00",
-          "#5E3600",
-          "#825200",
-          "#AD7300",
-          "#CE9A3F",
-          "#F1C278",
-          "#FFE8A9"
+          "#120900",
+          "#342100",
+          "#593C00",
+          "#815800",
+          "#AB7707",
+          "#D4982C",
+          "#FABD57",
+          "#FEECD1"
         ]
       },
       "night-warn-ink": {
         "role": "tertiary",
         "displayName": "Night Warn Ink",
-        "canonical": "#F1CC7E",
-        "oklch": "oklch(86.0% 0.105 84.9)",
+        "canonical": "#F0CC83",
+        "oklch": "oklch(86.0% 0.100 84.2)",
         "tonalRamp": [
-          "#160800",
-          "#332000",
-          "#533B00",
-          "#76590E",
-          "#9D7B2A",
-          "#BFA05E",
-          "#E3C78E",
-          "#FFECBA"
+          "#110A00",
+          "#312200",
+          "#553E03",
+          "#7C5B03",
+          "#9E7D33",
+          "#C3A057",
+          "#E8C47B",
+          "#FFECC9"
         ]
       },
       "night-warn-wash": {
         "role": "tertiary",
         "displayName": "Night Warn Wash",
-        "canonical": "#2F220C",
-        "oklch": "oklch(26.2% 0.040 78.6)",
+        "canonical": "#2E220E",
+        "oklch": "oklch(26.1% 0.037 78.7)",
         "tonalRamp": [
-          "#100A03",
-          "#2B2315",
-          "#493E2D",
-          "#695C47",
-          "#8D7E65",
-          "#B1A28C",
-          "#D6C9B5",
-          "#F8EDDC"
+          "#120900",
+          "#2F230F",
+          "#4D402B",
+          "#6D5F49",
+          "#8F806A",
+          "#B2A38B",
+          "#D7C7AF",
+          "#FCECD3"
         ]
       },
-      "night-danger-lamp": {
+      "night-danger": {
         "role": "tertiary",
-        "displayName": "Night Danger Lamp",
-        "canonical": "#ED615C",
-        "oklch": "oklch(67.0% 0.174 25.0)",
+        "displayName": "Night Danger",
+        "canonical": "#EF675D",
+        "oklch": "oklch(68.1% 0.170 26.7)",
         "tonalRamp": [
-          "#280000",
-          "#4E0002",
-          "#771217",
-          "#A22D2E",
-          "#D44A48",
-          "#F67A73",
-          "#FFA79F",
-          "#FFD1C8"
+          "#1F0001",
+          "#4D0003",
+          "#81000A",
+          "#AD2826",
+          "#D54F47",
+          "#FE7469",
+          "#FFB3AA",
+          "#FEE9E6"
         ]
       },
       "night-danger-ink": {
         "role": "tertiary",
         "displayName": "Night Danger Ink",
-        "canonical": "#FDB1AA",
-        "oklch": "oklch(83.1% 0.090 25.0)",
+        "canonical": "#FBB2AB",
+        "oklch": "oklch(83.1% 0.087 25.2)",
         "tonalRamp": [
-          "#1C0202",
-          "#3C1715",
-          "#5F302D",
-          "#854B47",
-          "#B06A65",
-          "#D2918B",
-          "#F4BAB4",
-          "#FFE0DB"
+          "#1F0001",
+          "#460D0D",
+          "#692D2A",
+          "#8C4C48",
+          "#B06D68",
+          "#D69089",
+          "#FDB4AD",
+          "#FFE9E6"
         ]
       },
       "night-danger-wash": {
@@ -796,414 +1290,346 @@
         "canonical": "#3B1917",
         "oklch": "oklch(26.3% 0.054 24.9)",
         "tonalRamp": [
-          "#160605",
-          "#331D1B",
-          "#543735",
-          "#765350",
-          "#9E7470",
-          "#C19A96",
-          "#E4C1BD",
-          "#FFE6E3"
+          "#1D0102",
+          "#3B1917",
+          "#5C3633",
+          "#7D5552",
+          "#A17672",
+          "#C59894",
+          "#EBBCB8",
+          "#FFE9E6"
         ]
       },
-      "night-danger-fill": {
+      "night-danger-key": {
         "role": "tertiary",
-        "displayName": "Night Danger Fill",
-        "canonical": "#CA3732",
-        "oklch": "oklch(55.9% 0.185 27.0)",
+        "displayName": "Night Danger Key",
+        "canonical": "#C73A30",
+        "oklch": "oklch(55.7% 0.179 28.4)",
         "tonalRamp": [
-          "#290000",
-          "#500000",
-          "#7A0B0E",
-          "#A62825",
-          "#D8453E",
-          "#FA776B",
-          "#FFA598",
-          "#FFCFC3"
+          "#1F0000",
+          "#4D0001",
+          "#800204",
+          "#B1211C",
+          "#D94B3F",
+          "#FE7465",
+          "#FEB3A8",
+          "#FEE9E6"
+        ]
+      },
+      "night-danger-lip": {
+        "role": "tertiary",
+        "displayName": "Night Danger Lip",
+        "canonical": "#6A1812",
+        "oklch": "oklch(34.9% 0.116 28.8)",
+        "tonalRamp": [
+          "#1F0000",
+          "#4D0001",
+          "#73211A",
+          "#984339",
+          "#BE6559",
+          "#E5887B",
+          "#FFB3A8",
+          "#FFE9E5"
         ]
       }
     },
     "typographyMeta": {
-      "headline-status": {
-        "displayName": "Headline, status",
-        "purpose": "The status-door state line; ink, warn-ink or danger-ink by state."
+      "reading-figure": {
+        "displayName": "Reading Figure",
+        "purpose": "A live reading in its window; the largest figure in the app. Tabular; smaller figures reuse the style at their own size."
       },
-      "headline-dialog": {
-        "displayName": "Headline, dialog",
-        "purpose": "Dialog titles and the countdown heading."
+      "headline": {
+        "displayName": "Status Headline",
+        "purpose": "\"All clear\", \"Heart rate high\"."
       },
-      "title-bar": {
-        "displayName": "Title, bar",
-        "purpose": "Page title in the top bar, in on-band."
+      "headline-critical": {
+        "displayName": "Critical Headline",
+        "purpose": "\"Fall detected\" only; the one 700 in the app."
       },
-      "title-medium": {
-        "displayName": "Title medium",
-        "purpose": "Empty-state titles, the motion value and open-alert headlines."
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The tab name in the top bar."
       },
-      "title-small": {
-        "displayName": "Title small",
-        "purpose": "Plate titles, sentence-case section headers and alert group titles (ward zone)."
+      "headline-small": {
+        "displayName": "Headline Small",
+        "purpose": "Dialog titles, the product name on sign-in, the patient's name."
+      },
+      "window-legend": {
+        "displayName": "Window Legend",
+        "purpose": "A window's name: \"Heart rate\", \"Battery\", an open alert."
+      },
+      "value": {
+        "displayName": "Written Value",
+        "purpose": "Profile fields, settings rows, choices."
       },
       "body-large": {
-        "displayName": "Body large",
-        "purpose": "Field text and list-tile titles (at 600)."
+        "displayName": "Typed Text",
+        "purpose": "What the caregiver types."
       },
-      "body-medium": {
-        "displayName": "Body medium",
-        "purpose": "Explanations, in ink-soft."
+      "body": {
+        "displayName": "Body",
+        "purpose": "Explanations and supporting lines."
       },
-      "body-small": {
-        "displayName": "Body small",
-        "purpose": "Captions, range notes and helper text, in ink-faint."
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Ranges, timestamps, field help."
       },
-      "label-large": {
-        "displayName": "Label large",
-        "purpose": "Button labels."
+      "key-legend": {
+        "displayName": "Key Legend",
+        "purpose": "Words on keys."
       },
-      "label-medium": {
-        "displayName": "Label medium",
-        "purpose": "Status words beside lamps, navigation labels, chip text."
+      "section-legend": {
+        "displayName": "Section Legend",
+        "purpose": "Sentence-case group legends, and status words under a reading."
       },
-      "label-small": {
-        "displayName": "Label small",
-        "purpose": "Countdown step labels."
+      "small-print": {
+        "displayName": "Small Print",
+        "purpose": "Chart axes, countdown steps; nav labels at this size in Rubik."
       },
-      "figure-hero": {
-        "displayName": "Figure, hero",
-        "purpose": "Live readings on readout plates (Mono, tabular). Smaller cuts in use: battery 28, trend stats 22, alert readings 17, alert count 14, axes and stamps 12 to 15."
-      },
-      "figure-countdown": {
-        "displayName": "Figure, countdown",
-        "purpose": "Seconds inside the countdown ring, in danger-ink."
-      },
-      "figure-stamp": {
-        "displayName": "Figure, stamp",
-        "purpose": "Update times and last-synced stamps."
+      "unit": {
+        "displayName": "Unit",
+        "purpose": "\"bpm\" / \"%\" on the figure's baseline."
       }
     },
     "shadows": [
       {
-        "name": "plate-lift",
-        "value": "0 1px 2px rgba(32,27,43,0.05), 0 6px 16px rgba(32,27,43,0.05)",
-        "purpose": "Every plate in light mode, tinted from ink. Dark mode: none; plates separate by tone."
+        "name": "key-lip",
+        "value": "0 2px 0 <lip colour>",
+        "purpose": "A raised key's moulded underside (lip, keyLip, dangerLip, safeLip), following the key's curve. A solid band, not a cast shadow."
       },
       {
-        "name": "bar-scrolled-under",
-        "value": "Material elevation 2; black @30% (light) / @60% (dark)",
-        "purpose": "Top bar only, only while plates scroll under it; at rest the bar runs flush into the band stripe."
+        "name": "key-lip-pressed",
+        "value": "0 0.5px 0 <lip colour>; face translateY(1.5px)",
+        "purpose": "A key held down: the face sinks 1.5dp and 0.5dp of lip stays showing; the key's box doesn't move."
       },
       {
-        "name": "dialog",
-        "value": "Material elevation 6; black @25% (light) / @60% (dark)",
-        "purpose": "Dialogs, including the fall countdown."
+        "name": "window-recess",
+        "value": "inset 0 2.5px 1.25px -1px #BDBFBE, inset 0 -1px 0 #F8F8F7",
+        "purpose": "The shaded top edge and catch-light of windows, wells, text fields and the latched indicator (night: #000000 / #292A2A)."
+      },
+      {
+        "name": "groove-recess",
+        "value": "inset 0 1.5px 1px -0.5px #BDBFBE",
+        "purpose": "The shallower recess of the range groove and the holding bar."
+      },
+      {
+        "name": "engraving",
+        "value": "1px cut in shade or hairline, with a 1px glint line 1px below",
+        "purpose": "Top-bar and nav seams, the status footer rule, the sign-in traces."
       }
     ],
     "motion": [
       {
-        "name": "lamp-fade",
-        "value": "240ms ease-out",
-        "purpose": "Lamp color changes, dome lighting, the status door wash, Mark as safe putting the lamp out."
+        "name": "press",
+        "value": "90ms",
+        "purpose": "A key sinking onto its lip."
+      },
+      {
+        "name": "digit",
+        "value": "220ms",
+        "purpose": "A changed digit rolling out and its successor rolling in; unchanged digits hold."
+      },
+      {
+        "name": "state-change",
+        "value": "320ms",
+        "purpose": "The ring redraws its mark, the panel changes tint, indicators and the range bead move."
+      },
+      {
+        "name": "tab",
+        "value": "300ms in / 160ms out",
+        "purpose": "Shared-axis slide (8% offset plus fade) in the direction of travel."
+      },
+      {
+        "name": "reveal",
+        "value": "240ms",
+        "purpose": "A reveal inside a screen, such as the profile form opening."
       },
       {
         "name": "breath",
-        "value": "1600ms, repeat reverse",
-        "purpose": "A danger lamp or dome breathing during a fall; the current countdown step."
+        "value": "1600ms",
+        "purpose": "Loading outlines breathing between 45% and 100% opacity; the only repeating motion."
       },
       {
-        "name": "fade-through",
-        "value": "300ms in (emphasized decelerate, scale 0.98 to 1), 120ms out (ease-in)",
-        "purpose": "Tab changes."
+        "name": "settle",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Exponential ease-out: arrive fast and settle, never bounce."
       },
       {
-        "name": "figure-crossfade",
-        "value": "220ms",
-        "purpose": "A live reading changing value."
-      },
-      {
-        "name": "title-crossfade",
-        "value": "200ms",
-        "purpose": "Top bar page title."
-      },
-      {
-        "name": "countdown-drain",
-        "value": "1000ms linear per second",
-        "purpose": "Countdown ring draining."
+        "name": "leave",
+        "value": "cubic-bezier(0.7, 0, 0.84, 0)",
+        "purpose": "For something leaving."
       },
       {
         "name": "reduce-motion",
-        "value": "Duration.zero when Android \"Remove animations\" is on",
-        "purpose": "All of the above become steady states and instant cuts."
-      },
-      {
-        "name": "band-stripe",
-        "value": "tracks scroll offset (96dp minus pixels scrolled), no easing",
-        "purpose": "The ward band stripe shrinks as the tab scrolls and resets to full depth on tab change."
+        "value": "0ms",
+        "purpose": "Under Android's Remove animations every motion is an instant cut and a still frame (Mw.motion)."
       }
     ],
     "breakpoints": [
       {
-        "name": "readouts-two-up",
-        "value": "300dp (available width / text scale)",
-        "purpose": "Heart rate and blood oxygen side by side; otherwise stacked."
+        "name": "segment-stack",
+        "value": "240dp",
+        "purpose": "Width / text scale below which segmented choices stack."
       },
       {
-        "name": "profile-two-column",
-        "value": "280dp (available width / text scale)",
-        "purpose": "Appearance choices and theme grid in two columns."
+        "name": "reading-pair",
+        "value": "300dp",
+        "purpose": "Width / text scale at which heart rate and blood oxygen sit side by side."
       },
       {
-        "name": "min-phone",
+        "name": "picker-two-column",
+        "value": "310dp",
+        "purpose": "Width / text scale at which the colour picker goes to two columns."
+      },
+      {
+        "name": "segment-icons",
         "value": "320dp",
-        "purpose": "Smallest width pinned by test/caregiver_layout_test.dart."
-      },
-      {
-        "name": "dialog-max",
-        "value": "420dp",
-        "purpose": "Fall countdown dialog maximum width."
-      },
-      {
-        "name": "ward-band-stripe",
-        "value": "96dp",
-        "purpose": "Depth of the band stripe behind the first plate (WardBackdrop.extent)."
+        "purpose": "Width / text scale at which segment icons show."
       }
-    ],
-    "wards": {
-      "order": [
-        "violet",
-        "blue",
-        "teal",
-        "graphite"
-      ],
-      "labels": {
-        "violet": "Purple",
-        "blue": "Clinic blue",
-        "teal": "Scrubs teal",
-        "graphite": "Graphite"
-      },
-      "legacy": {
-        "sky": "blue",
-        "haiti": "graphite",
-        "ruby": "violet"
-      },
-      "source": "lib/theme_palette.dart holds the full canvas/plate/sunk/hairline/edge/lensMilk/ink/zone/lens/band/onBand steps per ward, light and dark.",
-      "band": {
-        "light": {
-          "violet": [
-            "#6941A1",
-            "#FFFFFF",
-            "#E2D8F8"
-          ],
-          "blue": [
-            "#155AA7",
-            "#FFFFFF",
-            "#CCE0FA"
-          ],
-          "teal": [
-            "#00696E",
-            "#FFFFFF",
-            "#CBE4E5"
-          ],
-          "graphite": [
-            "#535B6B",
-            "#FFFFFF",
-            "#D7DEEC"
-          ]
-        },
-        "dark": {
-          "violet": [
-            "#37284F",
-            "#E9DEFF",
-            "#CEBEED"
-          ],
-          "blue": [
-            "#193252",
-            "#D2E7FF",
-            "#ACCAF0"
-          ],
-          "teal": [
-            "#163839",
-            "#D2EAEB",
-            "#ABCFD1"
-          ],
-          "graphite": [
-            "#2D323C",
-            "#E2E5EA",
-            "#C1C7D5"
-          ]
-        },
-        "order": "band, onBand"
-      },
-      "lightWall": {
-        "violet": "#F2EEFB",
-        "blue": "#E9F2FC",
-        "teal": "#E6F4F5",
-        "graphite": "#EEF1F7"
-      }
-    },
-    "outOfScope": "Admin console: lib/Admin section/, AppColors/AppText in lib/app_theme.dart, lib/floating_nav_bar.dart, and _adminTheme in lib/main.dart."
+    ]
   },
   "components": [
     {
-      "name": "Ward Band and Top Bar",
-      "kind": "nav",
-      "refersTo": "top-bar",
-      "description": "Top bar painted in the band with an inverted zone tab, continued as a 96dp stripe that the first plate overlaps.",
-      "html": "<div class=\"ds-ward\"><header class=\"ds-bar\"><button class=\"ds-zone-tab\" aria-label=\"Open profile\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M5 12h3l2-4 3 8 2-4h4\"/></svg></button><h1 class=\"ds-bar-title\">Alerts</h1><button class=\"ds-bar-icon\" aria-label=\"Log out\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9\"/></svg></button></header><div class=\"ds-stripe\"></div><div class=\"ds-first-plate\"><span class=\"ds-sec\">Needs attention</span></div></div>",
-      "css": ".ds-ward{font-family:'Atkinson Hyperlegible Next',sans-serif;position:relative;width:380px;height:220px;background:#F2EEFB;}.ds-bar{display:flex;align-items:center;gap:6px;height:64px;padding:0 8px 0 10px;background:#6941A1;color:#FFFFFF;}.ds-zone-tab{display:flex;align-items:center;justify-content:center;width:36px;height:36px;margin:6px;border:none;border-radius:10px;background:#FFFFFF;color:#6941A1;cursor:pointer;}.ds-zone-tab:focus-visible,.ds-bar-icon:focus-visible{outline:2px solid #FFFFFF;outline-offset:3px;}.ds-bar-title{flex:1;margin:0;font-size:20px;font-weight:700;line-height:26px;letter-spacing:-0.2px;}.ds-bar-icon{display:flex;width:48px;height:48px;align-items:center;justify-content:center;border:none;border-radius:24px;background:transparent;color:#FFFFFF;cursor:pointer;}.ds-bar-icon:hover{background:rgba(255,255,255,.08);}.ds-stripe{height:96px;background:#6941A1;}.ds-first-plate{position:absolute;left:16px;right:16px;top:72px;height:120px;padding:16px;background:#FEFDFF;border:1px solid #DDD9E4;border-radius:18px;box-shadow:0 1px 2px rgba(32,27,43,.05),0 6px 16px rgba(32,27,43,.05);}.ds-sec{font-size:15px;font-weight:700;line-height:20px;color:#6941A1;}"
-    },
-    {
-      "name": "Primary Button",
+      "name": "Primary Key",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Filled ward-color action (Request sync, sign in). Flat, 52px tall, 14px corners.",
-      "html": "<button class=\"ds-btn-primary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z\"/></svg>Request sync</button>",
-      "css": ".ds-btn-primary{font-family:'Atkinson Hyperlegible Next',sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:14px 20px;border:none;border-radius:14px;background:#6941A1;color:#FFFFFF;font-size:16px;font-weight:700;line-height:20px;cursor:pointer;transition:background-color .15s;}.ds-btn-primary:hover{background:#7550AB;}.ds-btn-primary:active{background:#7C5AB1;}.ds-btn-primary:focus-visible{outline:2px solid #6941A1;outline-offset:3px;}.ds-btn-primary:disabled{background:#EDEAF2;color:#645E70;cursor:default;}"
+      "refersTo": "key-primary",
+      "description": "The colourway's primary key (Graphite by day): Sign in, Save, Refresh. A raised face on its lip that sinks 2dp while held.",
+      "html": "<button class=\"ds-key-primary\">Save</button>",
+      "css": ".ds-key-primary { font-family: Rubik, sans-serif; font-weight: 500; font-size: 16px; line-height: 20px; min-height: 52px; padding: 12px 22px; border: none; border-radius: 9999px; background: #2A2D2F; color: #FFFFFF; box-shadow: 0 2px 0 #101213; transition: transform 90ms cubic-bezier(0.16,1,0.3,1), box-shadow 90ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-key-primary:hover { filter: brightness(0.97); } .ds-key-primary:focus-visible { outline: 2px solid #455468; outline-offset: 5px; } .ds-key-primary:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 #101213; }"
     },
     {
-      "name": "Outlined Button",
+      "name": "Face Key",
       "kind": "button",
-      "refersTo": "button-outlined",
-      "description": "Secondary action: ink text on a control-edge outline.",
-      "html": "<button class=\"ds-btn-outlined\">Resend email</button>",
-      "css": ".ds-btn-outlined{font-family:'Atkinson Hyperlegible Next',sans-serif;min-height:52px;padding:14px 20px;border:1px solid #837C90;border-radius:14px;background:transparent;color:#201B2B;font-size:16px;font-weight:700;line-height:20px;cursor:pointer;transition:background-color .15s;}.ds-btn-outlined:hover{background:rgba(105,65,161,.06);}.ds-btn-outlined:focus-visible{outline:2px solid #6941A1;outline-offset:3px;}"
+      "refersTo": "key-face",
+      "description": "The light raised key for everyday secondary actions; stock outlined and elevated buttons render as this.",
+      "html": "<button class=\"ds-key-face\">Change password</button>",
+      "css": ".ds-key-face { font-family: Rubik, sans-serif; font-weight: 500; font-size: 16px; line-height: 20px; min-height: 52px; padding: 12px 22px; border: none; border-radius: 9999px; background: #FBFBFA; color: #1A1C1D; box-shadow: 0 2px 0 #C1C2C0; transition: transform 90ms cubic-bezier(0.16,1,0.3,1), box-shadow 90ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-key-face:hover { filter: brightness(0.97); } .ds-key-face:focus-visible { outline: 2px solid #455468; outline-offset: 5px; } .ds-key-face:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 #C1C2C0; }"
     },
     {
-      "name": "Emergency Pair",
+      "name": "Mark as Safe Key",
       "kind": "button",
-      "refersTo": "button-call",
-      "description": "The two responses to a fall, stacked full width: Call patient (danger fill) and Mark as safe (safe wash).",
-      "html": "<div class=\"ds-emergency\"><button class=\"ds-btn-call\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z\"/></svg>Call patient</button><button class=\"ds-btn-safe\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12.5l2.5 2.5L16 9.5\"/></svg>Mark as safe</button></div>",
-      "css": ".ds-emergency{display:flex;flex-direction:column;gap:10px;width:320px;}.ds-btn-call,.ds-btn-safe{font-family:'Atkinson Hyperlegible Next',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:14px 20px;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;}.ds-btn-call{background:#C22826;color:#FFFFFF;border:none;}.ds-btn-call:hover{background:#CC3E3C;}.ds-btn-safe{background:#E4F9E9;color:#1B6C3A;border:1px solid rgba(44,158,88,.7);}.ds-btn-safe:hover{background:#D8F3DF;}.ds-btn-call:focus-visible,.ds-btn-safe:focus-visible{outline:2px solid #201B2B;outline-offset:3px;}"
+      "refersTo": "key-safe",
+      "description": "The green key that puts the alarm out; full width under the Call key.",
+      "html": "<button class=\"ds-key-safe\">Mark as safe</button>",
+      "css": ".ds-key-safe { font-family: Rubik, sans-serif; font-weight: 500; font-size: 16px; line-height: 20px; min-height: 52px; padding: 12px 22px; border: none; border-radius: 9999px; background: #D9EFE1; color: #17643A; box-shadow: 0 2px 0 #8CC4A2; transition: transform 90ms cubic-bezier(0.16,1,0.3,1), box-shadow 90ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; width: 100%; border: 1px solid rgba(35,133,81,0.55); } .ds-key-safe:hover { filter: brightness(0.97); } .ds-key-safe:focus-visible { outline: 2px solid #455468; outline-offset: 5px; } .ds-key-safe:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 #8CC4A2; }"
     },
     {
-      "name": "Readout Plate",
-      "kind": "card",
-      "refersTo": "plate",
-      "description": "An enamel plate holding one reading: lamp and title, Mono figure, range scale, status words and range note.",
-      "html": "<div class=\"ds-plate\"><div class=\"ds-plate-head\"><span class=\"ds-lamp\"></span>Heart rate</div><div class=\"ds-figure\">72<span class=\"ds-unit\">bpm</span></div><div class=\"ds-scale\"><span class=\"ds-band\"></span><span class=\"ds-marker\"></span></div><div class=\"ds-status\">In safe range</div><div class=\"ds-range\">Safe 50–120 bpm</div></div>",
-      "css": ".ds-plate{font-family:'Atkinson Hyperlegible Next',sans-serif;width:180px;padding:16px;background:#FEFDFF;border:1px solid #DDD9E4;border-radius:18px;box-shadow:0 1px 2px rgba(32,27,43,.05),0 6px 16px rgba(32,27,43,.05);color:#201B2B;}.ds-plate-head{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:20px;}.ds-lamp{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 32% 32%,rgba(255,255,255,.55) 0 28%,#2C9E58 30%);}.ds-figure{font-family:'Atkinson Hyperlegible Mono',monospace;font-variant-numeric:tabular-nums;margin-top:10px;font-size:44px;font-weight:600;line-height:1;letter-spacing:-0.035em;}.ds-unit{font-family:'Atkinson Hyperlegible Next',sans-serif;margin-left:4px;font-size:15px;font-weight:700;letter-spacing:0;color:#645E70;}.ds-scale{position:relative;margin-top:12px;height:18px;}.ds-scale::before{content:\"\";position:absolute;left:0;right:0;top:5px;height:8px;border-radius:4px;background:#EDEAF2;}.ds-band{position:absolute;left:25%;width:50%;top:5px;height:8px;border-radius:4px;background:#E4F9E9;box-shadow:inset 0 0 0 1px rgba(44,158,88,.6);}.ds-marker{position:absolute;left:38%;top:2px;width:14px;height:14px;border-radius:50%;background:#2C9E58;box-shadow:0 0 0 2px #FEFDFF;}.ds-status{margin-top:10px;font-size:13px;font-weight:700;line-height:16px;color:#1B6C3A;}.ds-range{margin-top:2px;font-size:13.5px;line-height:19px;color:#645E70;}"
-    },
-    {
-      "name": "Status Door (fall)",
+      "name": "Call Key",
       "kind": "custom",
-      "refersTo": "status-door-fall",
-      "description": "The status plate lit as the emergency: danger wash, red breathing dome, state in headline type, update time in Mono.",
-      "html": "<div class=\"ds-door\"><div class=\"ds-dome\"></div><div class=\"ds-dome-base\"></div><div class=\"ds-door-title\">Fall detected</div><div class=\"ds-door-stamp\">Updated 10:32:05 AM</div></div>",
-      "css": ".ds-door{font-family:'Atkinson Hyperlegible Next',sans-serif;width:320px;padding:22px 20px 20px;text-align:center;background:#FFECEB;border:1px solid rgba(204,46,44,.45);border-radius:18px;box-shadow:0 1px 2px rgba(32,27,43,.05),0 6px 16px rgba(32,27,43,.05);}.ds-dome{margin:0 auto;width:132px;height:61px;border-radius:66px 66px 0 0;background:radial-gradient(ellipse at 50% 95%,#E48785,#CC2E2C 70%);border:1px solid #992221;border-bottom:none;animation:ds-breathe 1.6s ease-in-out infinite alternate;}.ds-dome-base{margin:-1px auto 0;width:150px;height:7px;border-radius:4px;background:#BAB5C3;}.ds-door-title{margin-top:16px;font-size:28px;font-weight:800;line-height:34px;letter-spacing:-0.4px;color:#A32321;}.ds-door-stamp{font-family:'Atkinson Hyperlegible Mono',monospace;font-variant-numeric:tabular-nums;margin-top:6px;font-size:13.5px;font-weight:500;color:#645E70;}@keyframes ds-breathe{from{filter:brightness(1)}to{filter:brightness(1.18)}}@media (prefers-reduced-motion:reduce){.ds-dome{animation:none;}}"
+      "refersTo": "call-key",
+      "description": "The round red help button that takes the status ring's place during a fall. Grows with text size up to 1.3x.",
+      "html": "<button class=\"ds-call-key\"><svg width=\"40\" height=\"40\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z\"/></svg><span>Call patient</span></button>",
+      "css": ".ds-call-key { width: 148px; height: 148px; border-radius: 50%; border: none; background: #C42B22; color: #FFFFFF; box-shadow: 0 2px 0 #7E170F; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-family: Rubik, sans-serif; font-weight: 500; font-size: 16px; transition: transform 90ms cubic-bezier(0.16,1,0.3,1), box-shadow 90ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-call-key:focus-visible { outline: 2px solid #455468; outline-offset: 5px; } .ds-call-key:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 #7E170F; }"
     },
     {
-      "name": "Open Alert Row",
+      "name": "Reading Window",
       "kind": "card",
-      "refersTo": "button-acknowledge",
-      "description": "Needs-attention group: zone title with count pill, lamp, headline, Mono reading joined to its range, time, and a lens-filled Acknowledge.",
-      "html": "<div class=\"ds-alerts\"><div class=\"ds-al-head\"><span>Needs attention</span><span class=\"ds-count\">2</span></div><div class=\"ds-al-row\"><span class=\"ds-al-lamp\"></span><div class=\"ds-al-body\"><div class=\"ds-al-title\">Heart rate high</div><div class=\"ds-al-read\"><b>199</b>&nbsp;bpm &nbsp;·&nbsp; safe range 50–120</div><div class=\"ds-al-time\">Today, 11:49 AM</div><button class=\"ds-ack\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>Acknowledge</button></div></div></div>",
-      "css": ".ds-alerts{font-family:'Atkinson Hyperlegible Next',sans-serif;width:340px;background:#FEFDFF;border:1px solid #DDD9E4;border-radius:18px;box-shadow:0 1px 2px rgba(32,27,43,.05),0 6px 16px rgba(32,27,43,.05);color:#201B2B;}.ds-al-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 4px;font-size:15px;font-weight:700;line-height:20px;color:#6941A1;}.ds-count{font-family:'Atkinson Hyperlegible Mono',monospace;font-variant-numeric:tabular-nums;padding:2px 10px;border-radius:9999px;background:#EDEAF2;color:#201B2B;font-size:14px;font-weight:600;}.ds-al-row{display:flex;gap:12px;padding:12px 16px 16px;}.ds-al-lamp{flex:none;width:12px;height:12px;margin-top:5px;border-radius:50%;background:radial-gradient(circle at 32% 32%,rgba(255,255,255,.55) 0 28%,#F2AB35 30%);box-shadow:inset 0 0 0 1px #8D5416;}.ds-al-body{flex:1;display:flex;flex-direction:column;gap:4px;}.ds-al-title{font-size:17px;font-weight:700;line-height:23px;}.ds-al-read{font-size:15px;line-height:22px;color:#50495C;}.ds-al-read b{font-family:'Atkinson Hyperlegible Mono',monospace;font-variant-numeric:tabular-nums;font-size:17px;font-weight:600;color:#201B2B;}.ds-al-time{font-size:13.5px;line-height:19px;color:#645E70;}.ds-ack{align-self:flex-end;margin-top:8px;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border:none;border-radius:14px;background:#EAE1FE;color:#3F2365;font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;}.ds-ack:hover{background:#E0D5FA;}.ds-ack:focus-visible{outline:2px solid #6941A1;outline-offset:3px;}"
+      "refersTo": "window",
+      "description": "A live reading recessed into the body: legend, 56sp tabular figure with its unit, range groove with its bead, indicator and status words.",
+      "html": "<div class=\"ds-window\"><div class=\"ds-window-legend\">Heart rate</div><div class=\"ds-figure\">72<span class=\"ds-unit\">bpm</span></div><div class=\"ds-groove\"><span class=\"ds-groove-safe\"></span><span class=\"ds-bead\"></span></div><div class=\"ds-status\"><span class=\"ds-led\"></span>In safe range</div><div class=\"ds-caption\">Safe 50–120 bpm</div></div>",
+      "css": ".ds-window { background: #DBDCDB; border-radius: 22px; padding: 16px; box-shadow: inset 0 2.5px 1.25px -1px #BDBFBE, inset 0 -1px 0 #F8F8F7; width: 170px; } .ds-window-legend { font-family: Rubik, sans-serif; font-weight: 500; font-size: 16px; line-height: 21px; color: #1A1C1D; } .ds-figure { font-family: Rubik, sans-serif; font-weight: 500; font-size: 56px; line-height: 1.05; letter-spacing: -0.84px; font-variant-numeric: tabular-nums; color: #1A1C1D; } .ds-unit { font-family: 'Public Sans', sans-serif; font-size: 15px; font-weight: 500; color: #585B5D; margin-left: 6px; letter-spacing: 0; } .ds-groove { position: relative; height: 8px; margin: 12px 0; border-radius: 4px; background: #CDCECD; box-shadow: inset 0 1.5px 1px -0.5px #BDBFBE; } .ds-groove-safe { position: absolute; left: 20%; width: 50%; top: 0; bottom: 0; border-radius: 4px; background: rgba(35,133,81,0.32); } .ds-bead { position: absolute; left: 33%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #FBFBFA; box-shadow: 0 1px 0 #C1C2C0, inset 0 0 0 2.5px #FBFBFA, inset 0 0 0 7px #238551; } .ds-status { display: flex; align-items: center; gap: 8px; font-family: Rubik, sans-serif; font-weight: 500; font-size: 14px; color: #17643A; } .ds-led { width: 9px; height: 9px; border-radius: 50%; background: #238551; box-shadow: inset 0 0 0 1px #BDBFBE; } .ds-caption { font-family: 'Public Sans', sans-serif; font-size: 13px; line-height: 18px; color: #585B5D; margin-top: 4px; }"
     },
     {
       "name": "Text Field",
       "kind": "input",
-      "refersTo": "input-field",
-      "description": "Plate-filled outlined field; control-edge outline, 2px ward-color focus.",
-      "html": "<label class=\"ds-field\"><span>Email</span><input class=\"ds-input\" type=\"email\" placeholder=\"name@example.com\"></label>",
-      "css": ".ds-field{font-family:'Atkinson Hyperlegible Next',sans-serif;display:flex;flex-direction:column;gap:6px;width:280px;color:#50495C;font-size:15px;line-height:22px;}.ds-input{font-family:'Atkinson Hyperlegible Next',sans-serif;padding:16px;background:#FEFDFF;border:1px solid #837C90;border-radius:14px;color:#201B2B;font-size:16px;line-height:24px;outline:none;}.ds-input::placeholder{color:#645E70;}.ds-input:hover{border-color:#50495C;}.ds-input:focus,.ds-input:focus-visible{border-color:#6941A1;box-shadow:inset 0 0 0 1px #6941A1;}"
+      "refersTo": "text-field",
+      "description": "A small recess you write into: window fill, shaded top edge, edge outline; a 2dp accent outline on focus.",
+      "html": "<label class=\"ds-field\"><span>Phone number</span><input placeholder=\"+60 12 345 6789\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 4px; font-family: 'Public Sans', sans-serif; font-size: 15px; color: #45484A; } .ds-field input { font-family: 'Public Sans', sans-serif; font-size: 16px; line-height: 24px; color: #1A1C1D; background: #DBDCDB; border: 1px solid #747776; border-radius: 16px; padding: 17px 16px; box-shadow: inset 0 2.5px 1.25px -1px #BDBFBE; outline: none; } .ds-field input::placeholder { color: #585B5D; } .ds-field input:hover { border-color: #45484A; } .ds-field input:focus-visible { border: 2px solid #455468; padding: 16px 15px; }"
+    },
+    {
+      "name": "Latched Segments",
+      "kind": "chip",
+      "refersTo": "choice-latched",
+      "description": "One choice latched down into a steel-wash well; the others are raised face keys.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-seg-key ds-seg-on\" aria-pressed=\"true\">Light</button><button class=\"ds-seg-key\" aria-pressed=\"false\">Dark</button><button class=\"ds-seg-key\" aria-pressed=\"false\">System</button></div>",
+      "css": ".ds-seg { display: flex; gap: 8px; } .ds-seg-key { flex: 1; min-height: 52px; border: none; border-radius: 16px; font-family: 'Public Sans', sans-serif; font-weight: 500; font-size: 16px; background: #FBFBFA; color: #1A1C1D; box-shadow: 0 2px 0 #C1C2C0; transition: transform 90ms cubic-bezier(0.16,1,0.3,1), box-shadow 90ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-seg-key:hover { filter: brightness(0.97); } .ds-seg-key:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 #C1C2C0; } .ds-seg-key:focus-visible { outline: 2px solid #455468; outline-offset: 3px; } .ds-seg-on { background: #CFD5DC; color: #26303C; box-shadow: inset 0 2.5px 1.25px -1px #BDBFBE, inset 0 -1px 0 #F8F8F7; }"
     },
     {
       "name": "Navigation Bar",
       "kind": "nav",
-      "refersTo": "navigation-bar",
-      "description": "Docked five-destination bar, labels always shown, amethyst lens indicator, Alerts lamp lit during a fall.",
-      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item is-selected\" href=\"#\"><span class=\"ds-nav-ind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M3 13h4l2-5 4 10 2-5h6v-2h-4.6L15 14 11 4 7.4 11H3z\"/></svg></span>Vitals</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-ind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M3 17l6-6 4 4 8-8\"/></svg></span>Trends</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-ind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M18 16V11a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4\"/></svg><i class=\"ds-badge\"></i></span>Alerts</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-ind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"7\" y=\"6\" width=\"10\" height=\"12\" rx=\"3\"/><path d=\"M9 6V2h6v4M9 18v4h6v-4\"/></svg></span>Device</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-ind\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4 4-6 8-6s8 2 8 6\"/></svg></span>Profile</a></nav>",
-      "css": ".ds-nav{font-family:'Atkinson Hyperlegible Next',sans-serif;display:flex;width:380px;height:72px;background:#FEFDFF;border-top:1px solid #DDD9E4;}.ds-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#50495C;text-decoration:none;font-size:13px;font-weight:600;line-height:16px;}.ds-nav-ind{position:relative;display:flex;align-items:center;justify-content:center;width:64px;height:32px;border-radius:16px;transition:background-color .2s;}.ds-nav-item:hover .ds-nav-ind{background:rgba(105,65,161,.08);}.ds-nav-item:focus-visible{outline:2px solid #6941A1;outline-offset:-2px;}.ds-nav-item.is-selected{color:#201B2B;font-weight:800;}.ds-nav-item.is-selected .ds-nav-ind{background:#EAE1FE;color:#3F2365;}.ds-badge{position:absolute;top:2px;right:18px;width:10px;height:10px;border-radius:50%;background:#CC2E2C;}"
+      "refersTo": "nav-bar",
+      "description": "Docked on the body under an engraved seam; five labelled legends, the current one latched into a stadium well.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-on\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12h4l2-5 3 10 2-5h7\"/></svg></span>Vitals</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 17l6-6 4 4 8-8\"/></svg></span>Trends</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-pill\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4\"/></svg></span>Alerts</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; height: 76px; background: #EBEBE8; border-top: 1px solid #C9CAC9; box-shadow: inset 0 1px 0 #F8F8F7; } .ds-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; font-family: Rubik, sans-serif; font-size: 12px; font-weight: 500; color: #45484A; } .ds-nav-pill { display: flex; align-items: center; justify-content: center; width: 64px; height: 32px; border-radius: 9999px; transition: background 300ms cubic-bezier(0.16,1,0.3,1); } .ds-nav-item:hover .ds-nav-pill { background: rgba(69,84,104,0.06); } .ds-nav-item:focus-visible { outline: 2px solid #455468; outline-offset: 2px; border-radius: 12px; } .ds-nav-on { color: #1A1C1D; font-weight: 600; } .ds-nav-on .ds-nav-pill { background: #CFD5DC; color: #26303C; box-shadow: inset 0 2.5px 1.25px -1px #BDBFBE, inset 0 -1px 0 #F8F8F7; }"
     },
     {
-      "name": "Segmented Choice",
-      "kind": "chip",
-      "refersTo": "segmented-selected",
-      "description": "Stadium segmented button (Light or dark, Trends metric); selected segment in the amethyst lens with a check.",
-      "html": "<div class=\"ds-seg\" role=\"group\"><button class=\"ds-seg-btn is-selected\">✓ System</button><button class=\"ds-seg-btn\">Light</button><button class=\"ds-seg-btn\">Dark</button></div>",
-      "css": ".ds-seg{font-family:'Atkinson Hyperlegible Next',sans-serif;display:inline-flex;border:1px solid #837C90;border-radius:9999px;overflow:hidden;}.ds-seg-btn{font-family:'Atkinson Hyperlegible Next',sans-serif;min-height:48px;padding:0 20px;border:none;border-left:1px solid #837C90;background:#FEFDFF;color:#50495C;font-size:14px;font-weight:700;cursor:pointer;}.ds-seg-btn:first-child{border-left:none;}.ds-seg-btn:hover{background:#F2EEFB;}.ds-seg-btn:focus-visible{outline:2px solid #6941A1;outline-offset:-3px;}.ds-seg-btn.is-selected{background:#EAE1FE;color:#3F2365;}"
-    },
-    {
-      "name": "Connection Chip",
-      "kind": "chip",
-      "refersTo": "plate",
-      "description": "Plate chip with a safe lamp; its text \"Connected to Device\" is fixed verbatim.",
-      "html": "<span class=\"ds-conn\"><span class=\"ds-conn-lamp\"></span>Connected to Device</span>",
-      "css": ".ds-conn{font-family:'Atkinson Hyperlegible Next',sans-serif;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;background:#FEFDFF;border:1px solid #DDD9E4;border-radius:12px;color:#201B2B;font-size:13px;font-weight:700;line-height:16px;}.ds-conn-lamp{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 32% 32%,rgba(255,255,255,.55) 0 28%,#2C9E58 30%);}"
+      "name": "Dialog Panel",
+      "kind": "card",
+      "refersTo": "dialog",
+      "description": "A plain face panel with a hairline edge over a scrim: no lip, no shadow. A text key and a primary key.",
+      "html": "<div class=\"ds-dialog\"><h3>Log out?</h3><p>This phone will stop checking for falls in the background until you sign in again.</p><div class=\"ds-dialog-actions\"><button class=\"ds-text-key\">Cancel</button><button class=\"ds-dialog-key\">Log out</button></div></div>",
+      "css": ".ds-dialog { background: #FBFBFA; border: 1px solid #C9CAC9; border-radius: 28px; padding: 24px 20px; max-width: 320px; } .ds-dialog h3 { margin: 0 0 12px; font-family: Rubik, sans-serif; font-weight: 600; font-size: 22px; line-height: 28px; color: #1A1C1D; } .ds-dialog p { margin: 0 0 20px; font-family: 'Public Sans', sans-serif; font-size: 15px; line-height: 21px; color: #45484A; } .ds-dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; } .ds-text-key { min-height: 48px; padding: 10px 12px; border: none; border-radius: 9999px; background: transparent; color: #455468; font-family: Rubik, sans-serif; font-weight: 500; font-size: 16px; cursor: pointer; } .ds-text-key:hover { background: rgba(69,84,104,0.08); } .ds-text-key:focus-visible { outline: 2px solid #455468; } .ds-dialog-key { font-family: Rubik, sans-serif; font-weight: 500; font-size: 16px; line-height: 20px; min-height: 52px; padding: 12px 22px; border: none; border-radius: 9999px; background: #2A2D2F; color: #FFFFFF; box-shadow: 0 2px 0 #101213; transition: transform 90ms cubic-bezier(0.16,1,0.3,1), box-shadow 90ms cubic-bezier(0.16,1,0.3,1); cursor: pointer; } .ds-dialog-key:hover { filter: brightness(0.97); } .ds-dialog-key:focus-visible { outline: 2px solid #455468; outline-offset: 5px; } .ds-dialog-key:active { transform: translateY(1.5px); box-shadow: 0 0.5px 0 #101213; }"
     }
   ],
   "narrative": {
-    "northStar": "The Call Light",
-    "overview": "The caregiver's phone is the call light over one person's door in a hospital ward. It stays unlit while all is well and lights only when something needs the caregiver. Every screen is made from matte enamel plates on a wall tinted with the ward's hue, under a band of the ward color like the signage stripe over a ward entrance. In dark mode the wall becomes a night corridor and the band a deep ward tone. A small set of milky lens lamps (green, amber, red) carries every status signal in the app, and the ward color (amethyst by default) only shows the way. It paints the ward band (status bar, top bar and a stripe behind the first plate), section headers, the navigation lens and primary actions. It never reports status.\n\nThe system is quiet on purpose. A normal glance shows an unlit dome with \"All clear\", two readings on their drawn safe ranges, and nothing moving. Density is moderate: one 16px gutter, 12px between plates, 28px between groups. Readings are set in a monospaced cut of the same hyperlegible family, so digits keep their width when values change. During a fall, the status plate takes over as the emergency: red wash, a breathing red dome, and two full-width responses stacked within thumb reach.\n\nThe build rejects the category default of pastel metric tiles, glass cards and gradient-violet chrome. Surfaces are opaque and flat-colored. Depth comes from steps on one hue-tinted neutral ramp, plus a faint ink-tinted shadow in light mode only.",
+    "northStar": "The Base Station",
+    "overview": "The phone is drawn as the wristband's home unit, the kind of moulded appliance that sits on a hall table in a home-care alarm kit. It is matte polymer: porcelain by day, soft-touch charcoal by night. A small set of physical rules carries all the meaning. What you press stands up off the body as a key with a moulded lip, and sinks when held. What you read is recessed into the body as a window with a shaded top edge. What is selected is latched down into a well. There is one red key, and it calls the wearer.\n\nThe system is calm and dense enough to read in one glance. A caregiver opens Vitals, sees the status ring whole and green, reads \"All clear\" and two large figures in their windows, and leaves. When something is wrong the unit changes its shape as well as its colour: the ring notches for a reading out of range and breaks for a fall. During a fall the ring's place is taken by the round Call key, with \"Mark as safe\" beneath it. Depth comes only from light falling across the moulding. There are no drop shadows, no gradients, no glass and no cards floating on the page.\n\nFour colourways share one body of rules. Graphite, the default, is untinted. Indigo, Teal and Rose tint the body in their own hue, but what the caregiver reads (windows, faces, text) and what the status says never change with the theme.",
     "keyCharacteristics": [
-      "One hue-tinted neutral ramp paints every surface and text tone (wall, plate, sunk well, hairline; ink, ink-soft, ink-faint).",
-      "The ward band heads every tab: status bar, top bar and a 96px stripe that the first plate overlaps.",
-      "The ward color orients and never signals. Lamps signal and never decorate.",
-      "Lamp colors are identical across all four ward colors, so an alert never changes meaning with the theme.",
-      "Atkinson Hyperlegible Next for text, Atkinson Hyperlegible Mono for every live figure, countdown, timestamp and chart axis.",
-      "Light and dark are separate treatments of one ramp: shadowed plates by day, tone-stepped plates by night.",
-      "Motion belongs to the lamps. Everything else is still or a short cross-fade, and all of it honors Android's \"Remove animations\"."
+      "Raised means press, recessed means read, latched means selected.",
+      "Depth is light across the moulding (a lip under keys, a shade inside windows), never a cast shadow.",
+      "Status is said by a mark, words and colour together, and its colours are the same in every colourway.",
+      "Rubik for everything moulded into the unit (titles, legends, figures); Public Sans for everything written.",
+      "Motion is mechanical and short: keys sink, digits roll, marks redraw, and nothing loops."
     ],
     "rules": [
       {
+        "name": "The Shared Ramp Rule",
+        "body": "A colourway tints the body and supplies the keys and accent. It never tints a window, a face, a lip, a groove or a text tone. Those form one neutral ramp, shared by all four colourways in each brightness, so a reading always sits on the same ground.",
+        "section": "colors"
+      },
+      {
         "name": "The One Cause Rule",
-        "body": "Each color has one cause. The ward color orients. Green means in range, amber means out of range, and red means a fall. Nothing else is red or green. A red brand theme (Ruby) was retired because it sat too close to the danger lamp.",
+        "body": "Each status colour has one cause: green in range, amber out of range, red a fall. They are identical in every colourway. Nothing the caregiver can press uses a status colour, except the two emergency keys whose colour is their meaning.",
         "section": "colors"
       },
       {
-        "name": "The Constant Lamp Rule",
-        "body": "Lamp, wash, ink and fill values depend only on brightness, never on the ward color. `test/theme_contrast_test.dart` enforces this.",
+        "name": "The Steel Legend Rule",
+        "body": "The default accent is a low-chroma steel, kept more than 60° in hue from every status colour. It must never drift toward a stock Material blue or toward the safe green.",
         "section": "colors"
       },
       {
-        "name": "The Signage Rule",
-        "body": "The ward band and section headers are the ward color at region scale: orientation, never status. The band never changes color, depth or motion because of a reading or a fall. The lamps and the status door carry that. `test/theme_contrast_test.dart` pins on-band contrast for every ward in both modes.",
-        "section": "colors"
-      },
-      {
-        "name": "The Ramp Rule",
-        "body": "Every surface and text tone is a step of the ward's own tinted neutral. Retune values against the contrast test (WCAG AA: 4.5:1 text, 3:1 graphics and control outlines), not by eye.",
-        "section": "colors"
-      },
-      {
-        "name": "The Role Rule",
-        "body": "Screens pick a role from `careTextTheme`. They don't pick a size by hand. Any number that a device measured or a clock produced is set with `Care.figure`, and everything else uses Next.",
+        "name": "The Moulded and Written Rule",
+        "body": "Rubik is for what the unit says: titles, legends, key legends and figures. Public Sans is for what a person writes or reads at length. Don't swap them.",
         "section": "typography"
       },
       {
-        "name": "The Sentence Case Rule",
-        "body": "Every heading, label and group header is sentence case, at normal or tight tracking. The system has no uppercase labels.",
+        "name": "The One Heavy Headline Rule",
+        "body": "Weights are 400 to read, 500 for legends, values and figures, and 600 for titles. Only the fall headline is 700. Screens pick a role from the theme; a `copyWith` on a role changes its colour only.",
         "section": "typography"
       },
       {
-        "name": "The Lit-From-Within Rule",
-        "body": "A lit lamp carries its light inside the lens: an inner radial brightening and a white glint. No halo, glow or blur spills onto the plate or wall. Breathing brightens and dims the core.",
+        "name": "The Raised-Means-Press Rule",
+        "body": "Only what can be pressed stands up. Only what is read or selected is recessed. A window that opens something still reads as a window, and promises its action with a raised key inside it (the Trend key).",
         "section": "elevation"
       },
       {
-        "name": "The Opaque Plate Rule",
-        "body": "No blur, no translucency, no glass. Depth is a tone step on the ramp.",
+        "name": "The Lips Belong to Keys Rule",
+        "body": "Dialogs are plain face panels with a hairline edge over a scrim. They have no lip and no shadow, because they aren't keys.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** read every color off the `AppPalette` from `AppThemeScope`. Never hardcode a hex in a caregiver screen. White is allowed only as text on danger fill and as a lamp glint.",
-      "**Do** keep the ward color to wayfinding: the ward band (status bar, top bar, 96px stripe), section headers and group titles, the zone tab, the navigation lens, primary actions, focus and selection.",
-      "**Do** pair every lamp with words (\"In safe range\", \"Fall detected\", \"Battery level is good\"), so status is never carried by color alone.",
-      "**Do** set every reading, countdown, timestamp and axis in Atkinson Hyperlegible Mono with tabular figures, and crossfade changing values (`FigureSwitcher`, 220ms).",
-      "**Do** build screens from plates on the wall under the ward band, with the first plate overlapping the band. Use a 16px gutter, 12px between plates and 28px between groups, with a sentence-case section header above each group.",
-      "**Do** run `test/theme_contrast_test.dart` after touching any tone and `test/caregiver_layout_test.dart` after touching any layout.",
-      "**Do** make every animation collapse to a steady state under Android's \"Remove animations\" (`Care.reduceMotion`)."
+      "Do read every colour off the `AppPalette` (`AppThemeScope.of(context)`), and let Material components take theirs from `buildMediWristTheme()`.",
+      "Do make anything pressable a key (`MwKeys`, or a stock button that inherits them), and put anything read in an `MwWindow`.",
+      "Do say status with a mark and words as well as colour: the ring's shape, the headline, the status words beside an indicator.",
+      "Do draw readable amber in warn-ink, never in the amber itself.",
+      "Do take every measurement from `Mw` and every text style from a theme role or `MwType.figure`/`MwType.unit`.",
+      "Do keep the default accent more than 60° from every status hue, and run `test/theme_contrast_test.dart` after retuning any tone or adding a colourway. Text must clear 4.5:1 and outlines 3:1 on the surface they are actually painted on.",
+      "Do pass every duration through `Mw.motion(context, …)`, so under Remove animations each motion becomes an instant cut and a still frame.",
+      "Do add new screens and states to `test/caregiver_layout_test.dart`, and keep `test/care_status_test.dart` passing (each state has its own mark and colour, only a fall is red and 700, and a pressed key sinks without changing its box)."
     ],
     "donts": [
-      "**Don't** put gradient fills, blur, translucency, glass or glow halos on surfaces. The only gradients in the system are inside a lamp lens (the dome's acrylic and its lit core).",
-      "**Don't** use red, amber or green for anything but a fall, an out-of-range reading and an in-range reading. Don't add a ward color that sits near any of them.",
-      "**Don't** nest plates inside plates. Divide a multi-row plate with hairlines.",
-      "**Don't** give dark mode plate shadows or invert light mode's treatment. Separate night plates by tone.",
-      "**Don't** hide navigation labels or repeat the page title inside a tab body.",
-      "**Don't** tie the ward band to status. It stays the ward color through a fall, and the alert lives in the lamps and the status door.",
-      "**Don't** animate anything except lamps, the countdown ring, tab fade-through and figure crossfades.",
-      "**Don't** apply this system to the admin console. `lib/Admin section/`, `AppColors`/`AppText` in `lib/app_theme.dart`, `lib/floating_nav_bar.dart` and the frozen `_adminTheme` in `lib/main.dart` are deliberately outside it and keep their own look."
+      "Don't cast a shadow, use a gradient, blur or glass, or lay a card on the page. Depth is a lip or a recess.",
+      "Don't give a dialog, snackbar or window a lip. Lips belong to keys.",
+      "Don't let a colourway tint a window, face or text tone, or change a status colour.",
+      "Don't use the red key face for anything but calling the wearer and deleting the account.",
+      "Don't loop, pulse or blink anything in the status panel, even during a fall. Loading outlines are the only thing that repeats.",
+      "Don't let a figure count through values that weren't measured, or animate a digit that didn't change.",
+      "Don't use a spinner for loading content, or an illustration in an empty state.",
+      "Don't nest one window inside another.",
+      "Don't write a `TextStyle(` outside `lib/theme/`, or set a weight above 700.",
+      "Don't apply any of this to the admin console. It is out of scope and keeps its own look (`AppColors`/`AppText` in `app_theme.dart`, and `_adminTheme()` in `main.dart`)."
     ]
   }
 }

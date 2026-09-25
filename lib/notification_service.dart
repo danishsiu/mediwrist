@@ -206,7 +206,7 @@ class NotificationService {
 
     await _localNotifications.show(
       id: 1001, // fixed ID — a new fall alert replaces any still-showing one
-      title: 'Fall detected: $patientName',
+      title: 'Fall Detected: $patientName',
       body: 'Tap “Call patient” to call now, or “Mark as safe” if this was a false alarm.',
       notificationDetails: details,
       payload: '$uid|$patientNumber',

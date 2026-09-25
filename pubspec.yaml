@@ -46,6 +46,7 @@ dependencies:
   flutter_background_service: ^5.1.0
   flutter_background_service_android: ^6.3.1
   google_fonts: ^8.2.1
+  image_picker: ^1.2.3
 
 dev_dependencies:
   flutter_test:
@@ -69,31 +70,32 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Caregiver-side typefaces, bundled rather than fetched at runtime so the
-  # app reads correctly on first launch with no connection. Licensed under
-  # the SIL Open Font License; see assets/fonts/OFL-*.txt.
+  # The caregiver-side faces, from Google Fonts, bundled rather than fetched
+  # at runtime so the app reads correctly on first launch with no
+  # connection. Both are licensed under the SIL Open Font License; see
+  # assets/fonts/OFL-Rubik.txt and OFL-PublicSans.txt. Rubik carries titles,
+  # key legends and figures; Public Sans carries text. 700 is kept for the
+  # fall headline, the one place it is used.
   fonts:
-    - family: AtkinsonHyperlegibleNext
+    - family: Rubik
       fonts:
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-Regular.ttf
+        - asset: assets/fonts/Rubik-Regular.ttf
           weight: 400
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-Medium.ttf
+        - asset: assets/fonts/Rubik-Medium.ttf
           weight: 500
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+        - asset: assets/fonts/Rubik-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-Bold.ttf
+        - asset: assets/fonts/Rubik-Bold.ttf
           weight: 700
-        - asset: assets/fonts/AtkinsonHyperlegibleNext-ExtraBold.ttf
-          weight: 800
-    - family: AtkinsonHyperlegibleMono
+    - family: PublicSans
       fonts:
-        - asset: assets/fonts/AtkinsonHyperlegibleMono-Regular.ttf
+        - asset: assets/fonts/PublicSans-Regular.ttf
           weight: 400
-        - asset: assets/fonts/AtkinsonHyperlegibleMono-Medium.ttf
+        - asset: assets/fonts/PublicSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/AtkinsonHyperlegibleMono-SemiBold.ttf
+        - asset: assets/fonts/PublicSans-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/AtkinsonHyperlegibleMono-Bold.ttf
+        - asset: assets/fonts/PublicSans-Bold.ttf
           weight: 700
 
   # To add assets to your application, add an assets section, like this:
