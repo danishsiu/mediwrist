@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// One fully-resolved color identity for the caregiver side of the app —
-/// a ward color (hue) in one brightness, picked independently in
-/// Profile → Appearance. The admin console never reads this; it keeps
-/// `AppColors` in app_theme.dart.
+/// One fully-resolved color identity for the app — a ward color (hue) in
+/// one brightness, picked independently in Profile → Appearance. The
+/// caregiver screens and the admin console both paint from it.
 ///
 /// The palette is the "call light" system, three rules deep:
 /// - One hue-tinted neutral ramp paints every surface and text tone

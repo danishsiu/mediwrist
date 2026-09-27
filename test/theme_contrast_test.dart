@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mediwrist/Admin%20section/admin_theme.dart';
 import 'package:mediwrist/theme_controller.dart';
 import 'package:mediwrist/theme_palette.dart';
 
@@ -24,7 +25,13 @@ double _contrast(Color fg, Color bg) {
 }
 
 void main() {
-  final palettes = [...AppPalettes.allFor(isDark: false), ...AppPalettes.allFor(isDark: true)];
+  // The admin console's fixed blue is held to the same bar as the ward colors.
+  final palettes = [
+    ...AppPalettes.allFor(isDark: false),
+    ...AppPalettes.allFor(isDark: true),
+    AdminPalettes.light,
+    AdminPalettes.dark,
+  ];
 
   group('WCAG AA contrast', () {
     // Caregivers of every age read this app, often at a glance and under
@@ -95,7 +102,7 @@ void main() {
     test('lamp colors never change with the ward color', () {
       // An alert must mean the same thing whatever theme is picked.
       for (final isDark in [false, true]) {
-        final all = AppPalettes.allFor(isDark: isDark);
+        final all = [...AppPalettes.allFor(isDark: isDark), AdminPalettes.of(isDark: isDark)];
         final first = all.first;
         for (final p in all) {
           expect(p.safe, first.safe);
