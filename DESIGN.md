@@ -506,4 +506,4 @@ The sign-in screen engraves a heartbeat trace through the brand plaque across th
 - **Don't** use a spinner for loading content, or an illustration in an empty state.
 - **Don't** nest one window inside another.
 - **Don't** write a `TextStyle(` outside `lib/theme/`, or set a weight above 700.
-- **Don't** apply any of this to the admin console. It is out of scope and keeps its own look (`AppColors`/`AppText` in `app_theme.dart`, and `_adminTheme()` in `main.dart`).
+- **Don't** apply any of this to the admin console. It runs on the older Call Light system in its own fixed blue (#004F94, `AdminPalettes`), with that system's theme kept admin-only in `lib/Admin section/call_light/`. See AGENTS.md.

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -12,7 +11,6 @@ import 'home_screen.dart';
 import 'notification_service.dart';
 import 'profile_service.dart';
 import 'sign_in_policy.dart';
-import 'app_theme.dart';
 import 'care_brand.dart';
 import 'theme/mediwrist_theme.dart';
 import 'theme_controller.dart';
@@ -303,52 +301,16 @@ class _RoleGateState extends State<_RoleGate> {
     }
 
     if (snapshot.data == true) {
-      return Theme(
-        data: _adminTheme(isDark: AppThemeScope.of(context).isDark),
-        child: AdminDashboard(
-          adminEmail: widget.user.email ?? '',
-          onLogout: () async {
-            // Signing out here is enough — the StreamBuilder above
-            // automatically swaps back to AuthScreen once the auth
-            // state changes.
-            await FirebaseAuth.instance.signOut();
-          },
-        ),
+      return AdminDashboard(
+        adminEmail: widget.user.email ?? '',
+        onLogout: () async {
+          // Signing out here is enough: the StreamBuilder above swaps back
+          // to AuthScreen once the auth state changes.
+          await FirebaseAuth.instance.signOut();
+        },
       );
     }
 
     return const HomeScreen();
   }
-}
-
-/// The Material theme the admin console was built against, frozen. The
-/// app-wide theme now carries the caregiver design, but the admin screens
-/// lean on Material defaults (dialogs, text fields, snack bars, Inter as
-/// the default face) and are out of scope for that redesign, so they keep
-/// resolving against exactly the values they always had: the original
-/// violet palette, following the device's light/dark setting.
-ThemeData _adminTheme({required bool isDark}) {
-  final brightness = isDark ? Brightness.dark : Brightness.light;
-  final primary = isDark ? const Color(0xFF9B8AF0) : AppColors.violet;
-  final background = isDark ? const Color(0xFF100F14) : const Color(0xFFEDEAFF);
-  return ThemeData(
-    brightness: brightness,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: primary,
-      brightness: brightness,
-    ).copyWith(
-      primary: primary,
-      surface: background,
-      error: AppColors.danger,
-    ),
-    fontFamily: GoogleFonts.inter().fontFamily,
-    textTheme: AppText.themeFor(
-      foreground: isDark ? const Color(0xFFE7E6EC) : AppColors.midnight,
-      slate: isDark ? const Color(0xFFA9A6B6) : const Color(0xFF5A5685),
-      slateLight: isDark ? const Color(0xFF8B8899) : const Color(0xFF6E6A9A),
-    ),
-    scaffoldBackgroundColor: background,
-    dividerColor: isDark ? const Color(0xFF2C2939) : AppColors.violetMist,
-    splashFactory: InkSparkle.splashFactory,
-  );
 }

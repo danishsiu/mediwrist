@@ -115,7 +115,7 @@ The full system is in [`DESIGN.md`](DESIGN.md) and the product brief is in [`PRO
 
 ### Out of bounds for a UI revision
 
-- **The admin console** (`lib/Admin section/`, `app_theme.dart`, `floating_nav_bar.dart`, `_adminTheme` in `main.dart`) is frozen and keeps its own look.
+- **The admin console** (`lib/Admin section/`, with its own Call Light theme in `call_light/`) keeps its own look and must not be restyled as part of caregiver work.
 - **Functionality stays as it is.** A UI pass changes looks and wording only.
 - **Some strings are secretly functional.** The stored alert text is parsed by `AlertSummary`, and "Connected to Device" is kept word for word at the owner's request. Check where a string is used before rewording it.
 - **Caregiver views stay pure.** `lib/caregiver/*` takes data and callbacks only, with no Firebase calls, so the layout tests can render every state.

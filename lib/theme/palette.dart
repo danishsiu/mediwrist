@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Base Station colour tokens: one fully resolved palette for the caregiver
 /// side, a colourway in one brightness. The admin console never reads this;
-/// it keeps `AppColors` in app_theme.dart.
+/// it has its own palette in `lib/Admin section/admin_theme.dart`.
 ///
 /// The app is drawn as the wristband's home unit, a moulded appliance, and
 /// every token is named for the part of that object it paints:

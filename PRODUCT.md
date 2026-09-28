@@ -17,7 +17,7 @@ Ages are mixed; some caregivers are older adults themselves.
 
 Each signed-in account is linked to exactly one wearer (the `patients/{uid}` record), so the caregiver app always shows a single patient. In the product's own terms, the **patient** is the wristband wearer and the **caregiver** is the person using the app.
 
-A separate admin role (staff managing patients, devices, thresholds and the audit log) uses the role-gated admin console. It is a different surface and is out of scope for caregiver-side design work.
+A separate admin role (staff managing patients, devices, thresholds and the audit log) uses the role-gated admin console. It runs on Call Light, the caregiver app's previous design system, in its own fixed blue, and is out of scope for caregiver-side design work.
 
 ## Product Purpose
 
@@ -63,7 +63,7 @@ How alerts work:
 Constraints:
 
 - **Platform:** Android only.
-- **Admin console:** its screens are out of scope for caregiver work and must stay visually unchanged.
+- **Admin console:** keeps its own Call Light look (`lib/Admin section/`); staff open it on phones and desktops, so it has a sidebar layout from 840dp. Caregiver design changes must not touch it.
 
 ## Brand Commitments
 

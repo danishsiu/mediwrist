@@ -17,9 +17,10 @@ Target users: patients (likely elderly/at-risk) wearing a monitoring device, and
 
 ## Tech stack
 
-- **Client**: Flutter (Dart SDK `^3.12.2`), Material 3. Caregiver side: the Base Station design system in `lib/theme/`, with bundled Rubik and Public Sans. Admin side: `app_theme.dart` with Google Fonts Inter/Sora.
+- **Client**: Flutter (Dart SDK `^3.12.2`), Material 3. Caregiver side: the Base Station design system in `lib/theme/`, with bundled Rubik and Public Sans. Admin console: the older Call Light system in `lib/Admin section/call_light/`, with bundled Atkinson Hyperlegible Next/Mono. No font is fetched at runtime.
 - **Backend**: Firebase — Auth, Realtime Database, Cloud Messaging (FCM), Cloud Functions (Node 24, `firebase-functions` v7 / `firebase-admin` v13).
 - **Charts**: `fl_chart` for vitals visualization.
+- **Local storage**: `shared_preferences`, only for the admin console's light/dark choice on this device.
 - **Background work**: `flutter_background_service` (+ Android variant) for in-app background monitoring; `notification_service.dart` + `flutter_local_notifications` for local/FCM notifications with action buttons (e.g. call patient).
 - Firebase project: `mediwrist-f35e9`, RTDB instance `mediwrist-f35e9-default-rtdb` (region: `asia-southeast1`).
 
@@ -36,7 +37,6 @@ lib/
   background_service.dart    # flutter_background_service setup
   admin_service.dart         # Shared data access for admin screens
   audit_service.dart         # Writes/reads audit_log
-  app_theme.dart             # AppColors/AppText — admin-side colors and type only
   theme/                     # The Base Station design system; screens import theme/mediwrist_theme.dart
     palette.dart             # AppPalette/AppPalettes: 4 colourways x light/dark, status colours, LedState
     tokens.dart              # Mw: spacing, radii, sizes, motion, reduceMotion()
@@ -57,9 +57,11 @@ lib/
     monitor_view.dart, trends_view.dart, alerts_view.dart, device_view.dart,
     profile_body.dart, fall_countdown_dialog.dart
   mediwrist_logo.dart        # Brand mark (ring + EKG), the brand plaque (MediWristTile), and addHeartbeat() (the one heartbeat shape)
-  floating_nav_bar.dart      # Admin console's floating bottom nav pill (admin-only)
   Admin section/
-    admin_dashboard.dart     # Admin shell/nav
+    admin_dashboard.dart     # Wires AdminShell to the four screens
+    admin_kit.dart           # AdminShell (band top bar; sidebar >=840dp, docked nav below), AdminPageTitle, light/dark toggle, confirm dialogs
+    call_light/              # Admin-only copy of the pre-Base Station theme: theme_palette, care_theme (Care, buildCareTheme), care_widgets (Plate, Lamp…)
+    admin_theme.dart         # AdminPalettes (#004F94, light + dark), AdminPaletteScope, AdminAppearanceStore, AdminAppearanceReveal
     device_fleet.dart        # Device management
     system_overview.dart     # Dashboard summary
     system_audit.dart        # Alert thresholds + audit log view
@@ -76,7 +78,9 @@ test/
   care_brand_test.dart       # Launch sequence hand-over rules; sign-in traces settle
   password_rule_test.dart    # Shared password rule (8+ chars, a letter, a number)
   google_sign_in_test.dart   # Google sign-in rules, button placement, turned-away notice, logo geometry
-  floating_nav_bar_test.dart # Admin nav pill
+  admin_layout_test.dart     # Every admin screen/state x phones + desktop x 3 text sizes x light/dark; shell nav, log out, light/dark toggle and its dial turn, title motion
+  admin_contrast_test.dart   # WCAG AA for the admin blue, light and dark; admin lamps match the Call Light lamps
+  admin_theme_test.dart      # Admin blue; saved light/dark choice (opens light until dark is chosen); the appearance reveal
   widget_test.dart           # Stale Flutter starter test (fails; predates the app)
 assets/fonts/                # Bundled Rubik and Public Sans (Google Fonts, OFL)
 PRODUCT.md / DESIGN.md       # Product record and design system (Impeccable); .impeccable/ holds its briefs
@@ -133,7 +137,7 @@ Firebase config lives in `firebase.json` / `.firebaserc` (project `mediwrist-f35
   - `MwType.figure()` is Rubik with tabular figures, for readings, countdowns and chart axes; `MwType.unit()` sets "bpm" or "%" on the baseline. Live figures go through `MwFigure`, which rolls only the digits that changed and never counts through values that weren't measured.
   - Times never show seconds, and a reading from another day names the day (`careUpdatedTime`, `careEventTime` in `care_format.dart`).
   - Fonts are never fetched at runtime. Adding a weight means adding its `.ttf` to `assets/fonts`, to `pubspec.yaml`, and to `_loadFonts` in `test/caregiver_layout_test.dart`, which loads the real files so the layout matrix measures real metrics.
-- **Admin theming is frozen**: `AppColors`/`AppText` are the admin console's palette, and `main.dart` wraps `AdminDashboard` in `_adminTheme()`, a copy of the Material theme the admin screens were built against. Caregiver design changes must not touch either.
+- **The admin console is Call Light, in its own blue** (merged 2026-09-28 from the `admin-section-updates` branch). It was built on the Call Light system the caregiver side used before Base Station, so that system's three files live on, admin-only and unchanged, in `lib/Admin section/call_light/` (`theme_palette.dart`, `care_theme.dart`, `care_widgets.dart`), set in bundled Atkinson Hyperlegible Next/Mono. Never import them from caregiver code, and never import `lib/theme/` from admin code: both define an `AppPalette`. The same plates, lamps, section headers, loading outlines, `careErrorMessage` and `showCareSnack`, but on a fixed palette, `AdminPalettes` (#004F94 by day; a pale tint of it with a navy band by night, since #004F94 reads at about 2:1 on a dark wall). It never follows the caregiver ward color. `AdminDashboard` wraps the console in `Theme(buildCareTheme(adminPalette))` and `AdminPaletteScope`; admin screens read `AdminPaletteScope.of(context)`, never `AppThemeScope`, and open dialogs from a context below that Theme. Its lamps match the Call Light lamps (`test/admin_contrast_test.dart`). Light and dark are the only two appearances: each press of the top bar's toggle flips them (no menu, no following the device), revealed from the button by `AdminAppearanceReveal`, which wraps the console in `AdminDashboard` (the toggle hands up its center as the reveal's origin), the console opens light until dark is chosen, and the choice is saved on the device by `AdminAppearanceStore` (`shared_preferences`, key `admin.brightnessMode`). Never store it under `patients/{uid}`: that would list an admin-only account as a patient. Each screen file holds a Firebase-bound `...Screen` and a pure `...View` (data in, callbacks out) so `test/admin_layout_test.dart` can render it; keep that split. The brand mark is `MediWristTile`, never an image asset. Keep the nav labels (`adminDestinations`) stable.
 - **Sign in with Google is for registered accounts only** (`sign_in_policy.dart`, enforced in `_AuthGate` before any of the app is built, ahead of `_RoleGate`).
   - **Checked:** every account without a `password` provider. This fails closed.
   - **Let in:** accounts with the registered marker (`patients/{uid}/profile/registered`, written by `_AuthGate` for every password account) and admins.
@@ -153,8 +157,9 @@ Firebase config lives in `firebase.json` / `.firebaserc` (project `mediwrist-f35
   - Loading outlines breathe on a 1.6s cycle, and a test requires it.
   - Nothing in the status panel loops, even during a fall. In an emergency the countdown ring draining is the only thing that keeps moving.
   - The brand moments in `care_brand.dart`: the sign-in wall's heart and oxygen traces are engraved in once and then hold still; `CareLaunchSequence` draws the mark between sign-in and the app. `_RoleGate` hands it the destination, and it never hands over mid-intro.
+  - In the admin console only: the top bar's page name rolls along the navigation (`AdminPageTitle`), and the light/dark switch spreads the new look out from its button (`AdminAppearanceReveal`, 480ms) while its moon/sun turns a quarter (360ms).
   - Everything honors Android's "Remove animations" via `Mw.reduceMotion()` / `Mw.motion()`. Never hand `AnimatedSize` a zero duration — it relayouts itself mid-layout and throws; skip the widget instead.
-- **Contrast**: `test/theme_contrast_test.dart` asserts WCAG AA (4.5:1 text, 3:1 graphics and control outlines) for every colourway in both modes against the surface each tone is actually painted on: the body, a window, a key face, the amber and red panel tints, every ring state on its panel, every glyph well, and the emergency keys. It also pins the moulding (windows below the body, keys above it), the shared untinted ramp, the tinted body, and constant status colours. Retuning a tone or adding a colourway means running it. `test/care_status_test.dart` pins that every ring state keeps its own mark and colour, that only a fall's headline is heavier, that figures never show an unmeasured value, and that every key is a full 48dp target.
+- **Contrast**: `test/theme_contrast_test.dart` asserts WCAG AA (4.5:1 text, 3:1 graphics and control outlines) for every colourway in both modes against the surface each tone is actually painted on: the body, a window, a key face, the amber and red panel tints, every ring state on its panel, every glyph well, and the emergency keys. It also pins the moulding (windows below the body, keys above it), the shared untinted ramp, the tinted body, and constant status colours. Retuning a tone or adding a colourway means running it. The admin blue has its own, `test/admin_contrast_test.dart`. `test/care_status_test.dart` pins that every ring state keeps its own mark and colour, that only a fall's headline is heavier, that figures never show an unmeasured value, and that every key is a full 48dp target.
 - **Layout on phones**: `test/caregiver_layout_test.dart` lays out every caregiver screen and state on 320/360/412dp phones at 1.0×, 1.3× and 2.0× text in light and dark, and fails on any overflow. Add new screens and states to its matrix rather than trusting one emulator size.
 - **Audit log**: prefer writing through `audit_service.dart` client-side, or `admin.database()` + `ServerValue.TIMESTAMP` server-side (as in `functions/index.js`), so entries stay consistent.
 - Comments in this codebase generally explain *why*, not *what* — match that style; don't add narration comments.
@@ -162,7 +167,7 @@ Firebase config lives in `firebase.json` / `.firebaserc` (project `mediwrist-f35
 
 ## Known issues / rough edges
 
-- `test/widget_test.dart` is still the Flutter starter test (counter smoke test) and fails — it predates the real app and was never updated. Meaningful coverage is the contrast, caregiver-layout and admin-nav tests; services and Firebase-bound state have none.
+- `test/widget_test.dart` is still the Flutter starter test (counter smoke test) and fails — it predates the real app and was never updated. Meaningful coverage is the contrast, caregiver-layout and admin-layout tests; services and Firebase-bound state have none.
 - `crash_log.txt` and `flutter_01.png` at repo root look like stray debug artifacts, not intentional project files — confirm with the user before deleting.
 - Working tree may carry uncommitted in-progress changes; check `git status` / `git diff` rather than assuming the last commit reflects current state.
 

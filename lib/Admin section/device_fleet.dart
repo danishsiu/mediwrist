@@ -1,194 +1,161 @@
 import 'package:flutter/material.dart';
 import '../admin_service.dart';
-import '../app_theme.dart';
+import '../care_errors.dart';
+import 'call_light/care_theme.dart';
+import 'call_light/care_widgets.dart';
+import 'call_light/theme_palette.dart';
+import 'admin_kit.dart';
+import 'admin_theme.dart';
 
-class device_fleet extends StatefulWidget {
-  const device_fleet({super.key});
+class DeviceFleetScreen extends StatefulWidget {
+  const DeviceFleetScreen({super.key});
 
   @override
-  State<device_fleet> createState() => _DeviceFleetState();
+  State<DeviceFleetScreen> createState() => _DeviceFleetScreenState();
 }
 
-class _DeviceFleetState extends State<device_fleet> {
+class _DeviceFleetScreenState extends State<DeviceFleetScreen> {
   final AdminService _adminService = AdminService();
+  late final Stream<List<PatientSummary>> _patients = _adminService.patientsStream();
+
+  Future<void> _confirmUnlink(PatientSummary patient) async {
+    final palette = AdminPaletteScope.of(context);
+    final confirmed = await confirmAdminAction(
+      context,
+      palette,
+      title: 'Unlink wristband?',
+      message:
+          'This disconnects ${patient.displayName}’s wristband. It will need to be paired again to reconnect. '
+          'The patient’s account and history are kept.',
+      confirmLabel: 'Unlink',
+      destructive: true,
+    );
+    if (!confirmed) return;
+    try {
+      await _adminService.unlinkDevice(patient.uid);
+      if (mounted) showCareSnack(context, palette, '${patient.displayName}’s wristband was unlinked');
+    } catch (e) {
+      if (mounted) {
+        showCareSnack(
+          context,
+          palette,
+          careErrorMessage(e, fallback: 'Couldn’t unlink the wristband. Try again.'),
+          tone: SnackTone.error,
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Device Fleet', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
-          const SizedBox(height: 4),
-          Text('Monitor and manage patient wristbands.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
-          const SizedBox(height: 24),
-          StreamBuilder<List<PatientSummary>>(
-            stream: _adminService.patientsStream(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator(color: AppColors.violet)),
-                );
-              }
-
-              if (snapshot.hasError) {
-                return Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.adminSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
-                  ),
-                  child: Text('Failed to load devices: ${snapshot.error}', style: const TextStyle(color: AppColors.danger)),
-                );
-              }
-
-              final patients = snapshot.data ?? [];
-
-              if (patients.isEmpty) {
-                return Container(
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: AppColors.adminSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.adminBorder),
-                  ),
-                  child: Center(
-                    child: Text('No devices registered yet', style: TextStyle(color: AppColors.adminTextSecondary)),
-                  ),
-                );
-              }
-
-              return Container(
-                decoration: BoxDecoration(
-                  color: AppColors.adminSurface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.adminBorder),
-                ),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: patients.length,
-                  separatorBuilder: (context, index) => Divider(color: AppColors.adminBorder, height: 1),
-                  itemBuilder: (context, index) {
-                    final patient = patients[index];
-                    final isOnline = patient.deviceConnected;
-                    final hasBattery = patient.batteryPercent != null;
-
-                    return Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: AppColors.violet.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.watch_rounded, color: AppColors.violet, size: 24),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(patient.displayName, style: const TextStyle(color: AppColors.adminTextPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
-                                const SizedBox(height: 2),
-                                Text(
-                                  patient.uid.length > 12 ? '${patient.uid.substring(0, 12)}...' : patient.uid,
-                                  style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(shape: BoxShape.circle, color: isOnline ? AppColors.safe : AppColors.danger),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(isOnline ? 'Online' : 'Offline', style: TextStyle(color: isOnline ? AppColors.safe : AppColors.adminTextSecondary, fontSize: 13, fontWeight: FontWeight.w500)),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              hasBattery
-                                  ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.battery_full_rounded, color: AppColors.adminTextSecondary, size: 13),
-                                        const SizedBox(width: 3),
-                                        Text('${patient.batteryPercent}%', style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 11)),
-                                      ],
-                                    )
-                                  : Text('No battery data', style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 11)),
-                            ],
-                          ),
-                          const SizedBox(width: 12),
-                          IconButton(
-                            tooltip: 'Unlink Device',
-                            icon: const Icon(Icons.link_off_rounded, color: AppColors.danger, size: 20),
-                            onPressed: () => _confirmUnlink(context, patient),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-        ],
+    return StreamBuilder<List<PatientSummary>>(
+      stream: _patients,
+      builder: (context, snapshot) => DeviceFleetView(
+        palette: AdminPaletteScope.of(context),
+        patients: snapshot.data,
+        error: snapshot.hasError
+            ? careErrorMessage(snapshot.error!, fallback: 'Couldn’t load wristbands. Check the connection and try again.')
+            : null,
+        onUnlink: _confirmUnlink,
       ),
     );
   }
+}
 
-  Future<void> _confirmUnlink(BuildContext context, PatientSummary patient) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adminSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Unlink Device?', style: TextStyle(color: AppColors.adminTextPrimary)),
-        content: Text(
-          'This will disconnect ${patient.displayName}\'s wristband. The device will need to be re-paired to reconnect. This does not delete the patient\'s account or history.',
-          style: TextStyle(color: AppColors.adminTextSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: TextStyle(color: AppColors.adminTextSecondary)),
+/// Every patient's wristband: whether it's connected, its charge, and the
+/// one admin action on it.
+class DeviceFleetView extends StatelessWidget {
+  final AppPalette palette;
+
+  /// Null until the first snapshot arrives.
+  final List<PatientSummary>? patients;
+  final String? error;
+  final ValueChanged<PatientSummary> onUnlink;
+
+  const DeviceFleetView({super.key, required this.palette, required this.patients, required this.onUnlink, this.error});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final list = patients;
+    final online = list?.where((x) => x.deviceConnected).length ?? 0;
+    return AdminPage(
+      children: [
+        if (error != null)
+          AdminErrorNotice(palette: p, message: error!)
+        else if (list == null)
+          LoadingNotice(palette: p, label: 'Loading wristbands')
+        else if (list.isEmpty)
+          EmptyNotice(
+            palette: p,
+            title: 'No wristbands yet',
+            message: 'A patient’s wristband is listed here once they register.',
+          )
+        else ...[
+          SectionHeader('$online of ${list.length} wristbands online', palette: p),
+          PlateRows(
+            palette: p,
+            children: [for (final patient in list) _DeviceRow(palette: p, patient: patient, onUnlink: () => onUnlink(patient))],
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Unlink', style: TextStyle(color: Colors.white)),
+        ],
+      ],
+    );
+  }
+}
+
+class _DeviceRow extends StatelessWidget {
+  final AppPalette palette;
+  final PatientSummary patient;
+  final VoidCallback onUnlink;
+
+  const _DeviceRow({required this.palette, required this.patient, required this.onUnlink});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    final online = patient.deviceConnected;
+    final battery = patient.batteryPercent;
+    final status = [
+      online ? 'Online' : 'Offline',
+      battery == null ? 'Battery unknown' : '$battery% battery',
+    ].join(' · ');
+    // The start of the account ID is enough to match a row to the
+    // Firebase console.
+    final id = patient.uid.length > 12 ? '${patient.uid.substring(0, 12)}…' : patient.uid;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 5),
+            child: Lamp(palette: p, state: online ? LampState.safe : LampState.off, size: 12),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(patient.displayName, style: text.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(status, style: text.bodyMedium!.copyWith(color: online ? p.safeInk : p.inkSoft)),
+                  const SizedBox(height: 2),
+                  Text(id, style: Care.figure(p, size: 13, weight: FontWeight.w400, color: p.inkFaint)),
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Unlink ${patient.displayName}’s wristband',
+            onPressed: onUnlink,
+            color: p.inkSoft,
+            icon: const Icon(Icons.link_off_rounded),
           ),
         ],
       ),
     );
-
-    if (confirmed == true) {
-      try {
-        await _adminService.unlinkDevice(patient.uid);
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${patient.displayName}\'s device has been unlinked')),
-          );
-        }
-      } catch (e) {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to unlink device: $e'), backgroundColor: AppColors.danger),
-          );
-        }
-      }
-    }
   }
 }

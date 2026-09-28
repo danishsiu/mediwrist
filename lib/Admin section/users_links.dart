@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../admin_service.dart';
-import '../app_theme.dart';
+import '../care_errors.dart';
+import 'call_light/care_theme.dart';
+import 'call_light/care_widgets.dart';
+import 'call_light/theme_palette.dart';
+import 'admin_kit.dart';
+import 'admin_theme.dart';
 
-class users_links extends StatefulWidget {
-  const users_links({super.key});
+class UsersLinksScreen extends StatefulWidget {
+  const UsersLinksScreen({super.key});
 
   @override
-  State<users_links> createState() => _UsersLinksState();
+  State<UsersLinksScreen> createState() => _UsersLinksScreenState();
 }
 
-class _UsersLinksState extends State<users_links> {
+class _UsersLinksScreenState extends State<UsersLinksScreen> {
   final AdminService _adminService = AdminService();
+  late final Stream<List<PatientSummary>> _patients = _adminService.patientsStream();
+  late final Stream<Map<String, bool>> _admins = _adminService.adminsMapStream();
   final _uidController = TextEditingController();
   bool _grantingByUid = false;
+
+  AppPalette get _palette => AdminPaletteScope.of(context);
 
   @override
   void dispose() {
@@ -26,72 +35,57 @@ class _UsersLinksState extends State<users_links> {
     // structural admin rights, to prevent an account lockout.
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
     if (!makeAdmin && uid == currentUid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You cannot revoke your own admin access — this would lock you out.'),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      showCareSnack(context, _palette, 'You can’t revoke your own admin access. It would lock you out.', tone: SnackTone.error);
       return;
     }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.adminSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(makeAdmin ? 'Grant Admin Access?' : 'Revoke Admin Access?', style: const TextStyle(color: AppColors.adminTextPrimary)),
-        content: Text(
-          makeAdmin
-              ? 'This user will gain full access to every patient\'s data and system controls.'
-              : 'This user will lose admin access and return to a regular account.',
-          style: TextStyle(color: AppColors.adminTextSecondary),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: makeAdmin ? AppColors.violet : AppColors.danger),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(makeAdmin ? 'Grant' : 'Revoke', style: const TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAdminAction(
+      context,
+      _palette,
+      title: makeAdmin ? 'Grant admin access?' : 'Revoke admin access?',
+      message: makeAdmin
+          ? 'This person will be able to see every patient’s data and change system settings.'
+          : 'This person will lose admin access and go back to a regular account.',
+      confirmLabel: makeAdmin ? 'Grant' : 'Revoke',
+      destructive: !makeAdmin,
     );
+    if (!confirmed) return;
 
-    if (confirmed == true) {
-      try {
-        await _adminService.setAdminStatus(uid, makeAdmin);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(makeAdmin ? 'Admin access granted' : 'Admin access revoked'), backgroundColor: AppColors.violet),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to update admin access: $e'), backgroundColor: AppColors.danger),
-          );
-        }
+    try {
+      await _adminService.setAdminStatus(uid, makeAdmin);
+      if (mounted) showCareSnack(context, _palette, makeAdmin ? 'Admin access granted' : 'Admin access revoked');
+    } catch (e) {
+      if (mounted) {
+        showCareSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: 'Couldn’t update admin access. Try again.'),
+          tone: SnackTone.error,
+        );
       }
     }
   }
 
   Future<void> _grantByUid() async {
     final uid = _uidController.text.trim();
-    if (uid.isEmpty) return;
+    if (uid.isEmpty) {
+      showCareSnack(context, _palette, 'Paste the user’s UID first.');
+      return;
+    }
     setState(() => _grantingByUid = true);
     try {
       await _adminService.setAdminStatus(uid, true);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Admin access granted'), backgroundColor: AppColors.violet),
-        );
+        showCareSnack(context, _palette, 'Admin access granted');
         _uidController.clear();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to grant admin access: $e'), backgroundColor: AppColors.danger),
+        showCareSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: 'Couldn’t grant admin access. Check the UID and try again.'),
+          tone: SnackTone.error,
         );
       }
     } finally {
@@ -101,215 +95,237 @@ class _UsersLinksState extends State<users_links> {
 
   @override
   Widget build(BuildContext context) {
-    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    return StreamBuilder<List<PatientSummary>>(
+      stream: _patients,
+      builder: (context, patients) => StreamBuilder<Map<String, bool>>(
+        stream: _admins,
+        builder: (context, admins) => UsersLinksView(
+          palette: _palette,
+          patients: patients.data,
+          error: patients.hasError
+              ? careErrorMessage(patients.error!, fallback: 'Couldn’t load patients. Check the connection and try again.')
+              : null,
+          admins: admins.data ?? const {},
+          currentUid: FirebaseAuth.instance.currentUser?.uid,
+          uidController: _uidController,
+          granting: _grantingByUid,
+          onGrantByUid: _grantByUid,
+          onToggleAdmin: _toggleAdmin,
+        ),
+      ),
+    );
+  }
+}
 
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
+/// Everyone registered in MediWrist, whether their wristband is linked,
+/// and who can open this console.
+class UsersLinksView extends StatelessWidget {
+  final AppPalette palette;
+
+  /// Null until the first snapshot arrives.
+  final List<PatientSummary>? patients;
+  final String? error;
+  final Map<String, bool> admins;
+  final String? currentUid;
+  final TextEditingController uidController;
+  final bool granting;
+  final VoidCallback onGrantByUid;
+  final void Function(String uid, bool makeAdmin) onToggleAdmin;
+
+  const UsersLinksView({
+    super.key,
+    required this.palette,
+    required this.patients,
+    required this.admins,
+    required this.currentUid,
+    required this.uidController,
+    required this.granting,
+    required this.onGrantByUid,
+    required this.onToggleAdmin,
+    this.error,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final list = patients;
+    return AdminPage(
+      children: [
+        if (error != null)
+          AdminErrorNotice(palette: p, message: error!)
+        else if (list == null)
+          LoadingNotice(palette: p, label: 'Loading people')
+        else if (list.isEmpty)
+          EmptyNotice(
+            palette: p,
+            title: 'No one has registered yet',
+            message: 'People appear here after they create a MediWrist account and open the app.',
+          )
+        else ...[
+          SectionHeader('People', palette: p),
+          PlateRows(
+            palette: p,
+            children: [
+              for (final patient in list)
+                _PersonRow(
+                  palette: p,
+                  patient: patient,
+                  isAdmin: admins[patient.uid] == true,
+                  isSelf: patient.uid == currentUid,
+                  onToggleAdmin: onToggleAdmin,
+                ),
+            ],
+          ),
+        ],
+        const SizedBox(height: Care.sectionGap),
+        SectionHeader('Grant admin access by UID', palette: p),
+        _GrantByUid(palette: p, controller: uidController, granting: granting, onGrant: onGrantByUid),
+      ],
+    );
+  }
+}
+
+class _PersonRow extends StatelessWidget {
+  final AppPalette palette;
+  final PatientSummary patient;
+  final bool isAdmin;
+  final bool isSelf;
+  final void Function(String uid, bool makeAdmin) onToggleAdmin;
+
+  const _PersonRow({
+    required this.palette,
+    required this.patient,
+    required this.isAdmin,
+    required this.isSelf,
+    required this.onToggleAdmin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    final name = patient.displayName;
+    final locked = isSelf && isAdmin;
+    final details = [
+      if (isAdmin) 'Admin',
+      patient.deviceConnected ? 'Wristband linked' : 'No wristband linked',
+    ].join(' · ');
+
+    final action = TextButton(
+      onPressed: locked ? null : () => onToggleAdmin(patient.uid, !isAdmin),
+      style: TextButton.styleFrom(foregroundColor: isAdmin ? p.inkSoft : p.zone),
+      child: Text(isAdmin ? 'Revoke admin' : 'Make admin'),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Users & Links', style: AppText.theme.headlineLarge?.copyWith(color: AppColors.adminTextPrimary)),
-          const SizedBox(height: 4),
-          Text('View users and device links, and manage admin access.', style: AppText.theme.bodyMedium?.copyWith(color: AppColors.adminTextSecondary)),
-          const SizedBox(height: 24),
-
-          // --- Grant admin by UID (covers users not yet showing below) ---
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.adminSurface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.adminBorder),
-            ),
-            child: Column(
+          MergeSemantics(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Icon(Icons.admin_panel_settings_outlined, color: AppColors.violet, size: 20),
-                    const SizedBox(width: 8),
-                    Text('Grant Admin by User UID', style: TextStyle(color: AppColors.adminTextPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'For accounts that haven\'t used the MediWrist app yet (so they don\'t appear in the list below). Find their UID under Authentication in the Firebase Console.',
-                  style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _uidController,
-                        style: const TextStyle(color: AppColors.adminTextPrimary, fontSize: 13),
-                        decoration: InputDecoration(
-                          hintText: 'Paste user UID here',
-                          hintStyle: TextStyle(color: AppColors.adminTextMuted),
-                          filled: true,
-                          fillColor: AppColors.adminSurfaceAlt,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                _Initial(palette: p, name: name),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: name),
+                            if (isSelf) TextSpan(text: '  (you)', style: text.bodyMedium),
+                          ],
                         ),
+                        style: text.titleMedium,
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.violet.withValues(alpha: 0.15), foregroundColor: AppColors.violet, elevation: 0),
-                      onPressed: _grantingByUid ? null : _grantByUid,
-                      child: _grantingByUid
-                          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.violet))
-                          : const Text('Grant'),
-                    ),
-                  ],
+                      const SizedBox(height: 2),
+                      Text(details, style: text.bodyMedium),
+                      const SizedBox(height: 2),
+                      Text(
+                        patient.contactNumber.isEmpty ? 'No contact number' : patient.contactNumber,
+                        style: text.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          Align(
+            alignment: Alignment.centerRight,
+            child: locked ? Tooltip(message: 'You can’t revoke your own admin access', child: action) : action,
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-          StreamBuilder<List<PatientSummary>>(
-            stream: _adminService.patientsStream(),
-            builder: (context, patientSnapshot) {
-              if (patientSnapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator(color: AppColors.violet)),
-                );
-              }
+/// The person's initial on a recessed tile, like the caregiver profile's.
+class _Initial extends StatelessWidget {
+  final AppPalette palette;
+  final String name;
 
-              if (patientSnapshot.hasError) {
-                return Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.adminSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
-                  ),
-                  child: Text('Failed to load patients: ${patientSnapshot.error}', style: const TextStyle(color: AppColors.danger)),
-                );
-              }
+  const _Initial({required this.palette, required this.name});
 
-              final patients = patientSnapshot.data ?? [];
+  @override
+  Widget build(BuildContext context) {
+    const size = 40.0;
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: palette.sunk, borderRadius: Care.tileRadius(size)),
+        child: Text(
+          name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(color: palette.inkSoft),
+        ),
+      ),
+    );
+  }
+}
 
-              if (patients.isEmpty) {
-                return Container(
-                  padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: AppColors.adminSurface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.adminBorder),
-                  ),
-                  child: Center(
-                    child: Text('No registered patients yet', style: TextStyle(color: AppColors.adminTextSecondary)),
-                  ),
-                );
-              }
+class _GrantByUid extends StatelessWidget {
+  final AppPalette palette;
+  final TextEditingController controller;
+  final bool granting;
+  final VoidCallback onGrant;
 
-              return StreamBuilder<Map<String, bool>>(
-                stream: _adminService.adminsMapStream(),
-                builder: (context, adminSnapshot) {
-                  final admins = adminSnapshot.data ?? {};
+  const _GrantByUid({required this.palette, required this.controller, required this.granting, required this.onGrant});
 
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.adminSurface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.adminBorder),
-                    ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: patients.length,
-                      separatorBuilder: (context, index) => Divider(color: AppColors.adminBorder, height: 1),
-                      itemBuilder: (context, index) {
-                        final patient = patients[index];
-                        final hasDevice = patient.deviceConnected;
-                        final isAdmin = admins[patient.uid] == true;
-                        final isSelf = patient.uid == currentUid;
-
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: AppColors.violet.withValues(alpha: 0.15),
-                                child: Text(
-                                  patient.displayName.isNotEmpty ? patient.displayName[0].toUpperCase() : '?',
-                                  style: const TextStyle(color: AppColors.violet, fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Text(patient.displayName, style: const TextStyle(color: AppColors.adminTextPrimary, fontWeight: FontWeight.bold)),
-                                        if (isSelf) ...[
-                                          const SizedBox(width: 6),
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                            decoration: BoxDecoration(
-                                              color: AppColors.violet.withValues(alpha: 0.12),
-                                              borderRadius: BorderRadius.circular(6),
-                                            ),
-                                            child: const Text('You', style: TextStyle(color: AppColors.violet, fontSize: 10, fontWeight: FontWeight.bold)),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    Text(
-                                      patient.contactNumber.isEmpty ? 'No contact number on file' : patient.contactNumber,
-                                      style: TextStyle(color: AppColors.adminTextSecondary, fontSize: 12),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                margin: const EdgeInsets.only(right: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: hasDevice ? AppColors.violet.withValues(alpha: 0.15) : AppColors.adminSurfaceAlt,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  hasDevice ? 'Linked' : 'Not Linked',
-                                  style: TextStyle(color: hasDevice ? AppColors.violet : AppColors.adminTextSecondary, fontSize: 11, fontWeight: FontWeight.w500),
-                                ),
-                              ),
-                              Tooltip(
-                                message: isSelf && isAdmin ? 'You cannot revoke your own admin access' : '',
-                                child: TextButton(
-                                  onPressed: (isSelf && isAdmin) ? null : () => _toggleAdmin(patient.uid, !isAdmin),
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: isAdmin ? AppColors.danger.withValues(alpha: 0.15) : AppColors.adminSurfaceAlt,
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                    disabledBackgroundColor: AppColors.adminSurfaceAlt.withValues(alpha: 0.5),
-                                  ),
-                                  child: Text(
-                                    isAdmin ? 'Revoke Admin' : 'Make Admin',
-                                    style: TextStyle(
-                                      color: (isSelf && isAdmin) ? AppColors.adminTextMuted : (isAdmin ? AppColors.danger : AppColors.adminTextSecondary),
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  );
-                },
-              );
-            },
+  @override
+  Widget build(BuildContext context) {
+    return Plate(
+      palette: palette,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'For accounts that haven’t opened MediWrist yet, so they aren’t listed above. '
+            'Copy the UID from Authentication in the Firebase console.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: controller,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            onSubmitted: granting ? null : (_) => onGrant(),
+            decoration: const InputDecoration(labelText: 'User UID', prefixIcon: Icon(Icons.badge_outlined)),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: granting ? null : onGrant,
+              child: Text(granting ? 'Granting…' : 'Grant admin access'),
+            ),
           ),
         ],
       ),
