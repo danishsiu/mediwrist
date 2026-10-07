@@ -254,48 +254,59 @@ class ProfileBody extends StatelessWidget {
       TextInputAction action = TextInputAction.next,
     }) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: Mw.space3),
-        child: TextField(
-          controller: c,
-          keyboardType: keyboard,
-          textInputAction: action,
-          autofillHints: autofill,
-          style: Theme.of(context).textTheme.bodyLarge,
-          decoration: InputDecoration(labelText: label, helperText: helper, helperMaxLines: 2),
+        padding: const EdgeInsets.only(bottom: Mw.space4),
+        child: MwLabelledField(
+          palette: p,
+          label: label,
+          onBody: true,
+          field: TextField(
+            controller: c,
+            keyboardType: keyboard,
+            textInputAction: action,
+            autofillHints: autofill,
+            style: Theme.of(context).textTheme.bodyLarge,
+            decoration: InputDecoration(helperText: helper, helperMaxLines: 2),
+          ),
         ),
       );
     }
 
     return AutofillGroup(
       key: const ValueKey('form'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MwLegend('Edit Patient Details', palette: p),
-          field(nameController, 'Patient Name', autofill: const [AutofillHints.name]),
-          field(ageController, 'Age', keyboard: TextInputType.number),
-          field(
-            contactController,
-            'Patient Phone',
-            keyboard: TextInputType.phone,
-            helper: 'Called automatically after a fall',
-            autofill: const [AutofillHints.telephoneNumber],
-          ),
-          field(emergencyNameController, 'Second Contact Name'),
-          field(
-            emergencyContactController,
-            'Second Contact Phone',
-            keyboard: TextInputType.phone,
-            action: TextInputAction.done,
-          ),
-          const SizedBox(height: Mw.space1),
-          FilledButton(
-            onPressed: saving ? null : onSave,
-            child: saving
-                ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint))
-                : const Text('Save changes'),
-          ),
-        ],
+      child: MwOnBody(
+        palette: p,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            MwLegend('Edit Patient Details', palette: p),
+            field(nameController, 'Patient Name', autofill: const [AutofillHints.name]),
+            field(ageController, 'Age', keyboard: TextInputType.number),
+            field(
+              contactController,
+              'Patient Phone',
+              keyboard: TextInputType.phone,
+              helper: 'Called automatically after a fall',
+              autofill: const [AutofillHints.telephoneNumber],
+            ),
+            field(emergencyNameController, 'Second Contact Name'),
+            field(
+              emergencyContactController,
+              'Second Contact Phone',
+              keyboard: TextInputType.phone,
+              action: TextInputAction.done,
+            ),
+            const SizedBox(height: Mw.space1),
+            FilledButton(
+              onPressed: saving ? null : onSave,
+              child: saving
+                  ? SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
+                    )
+                  : const Text('Save changes'),
+            ),
+          ],
+        ),
       ),
     );
   }

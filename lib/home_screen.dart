@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter_phone_direct_caller/flutter_phone_direct_caller.dart';
+import 'package:flutter_background_service/flutter_background_service.dart';
+import 'package:mediwrist_caller/mediwrist_caller.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'profile_screen.dart';
@@ -70,6 +71,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _clearingAlerts = false;
   bool _fallDialogShown = false;
 
+  /// Whether the current fall is still on, for the countdown dialog.
+  final ValueNotifier<bool> _fallActive = ValueNotifier(false);
+
   @override
   void initState() {
     super.initState();
@@ -92,13 +96,14 @@ class _HomeScreenState extends State<HomeScreen> {
         // _fallDialogShown so it only fires once per danger episode, not
         // on every subsequent vitals update while still in Danger state.
         _fallDialogShown = true;
+        _fallActive.value = true;
         HapticFeedback.vibrate();
-        _showFallCountdownDialog();
-        _showFallSystemNotification();
+        _onFallStarted();
       } else if (!vitals.isDanger) {
         // Status cleared (either by the user or externally) — allow the
         // dialog to trigger again if a new fall happens later.
         _fallDialogShown = false;
+        _fallActive.value = false;
       }
 
       _checkThresholdBreach(vitals);
@@ -136,7 +141,12 @@ class _HomeScreenState extends State<HomeScreen> {
     // foreground service — otherwise Android's Doze battery-saving
     // mode can delay or suspend the in-app listener above.
     initializeBackgroundService()
-        .then((_) {
+        .then((_) async {
+          // Asked now, while the app is open, so a fall can be answered
+          // with a call later even if nobody opens the app.
+          if (!kIsWeb && Platform.isAndroid && !await Permission.phone.isGranted) {
+            await Permission.phone.request();
+          }
           return startMonitoringService();
         })
         .then((_) {
@@ -154,6 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _thresholdsSub?.cancel();
     _deviceSub?.cancel();
     _clock?.cancel();
+    _fallActive.dispose();
     super.dispose();
   }
 
@@ -170,7 +181,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Loads the patient's saved appearance once at startup. If this fails
-  /// (e.g. offline), the app just keeps the default colourway (graphite),
+  /// (e.g. offline), the app just keeps the default colourway (teal),
   /// same as the app's behavior before theming existed.
   Future<void> _loadThemePreference(ThemeController controller) async {
     try {
@@ -233,7 +244,18 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _showFallCountdownDialog() async {
+  /// On Android the monitoring service already shows the fall notification,
+  /// runs the countdown and places the call, with or without the app open;
+  /// the dialog here mirrors it and hands its keys to the service, so the
+  /// patient is never called twice. Elsewhere the app does it all itself.
+  Future<void> _onFallStarted() async {
+    final serviceOwns = await monitoringServiceRunning();
+    debugPrint('MediWrist: fall seen by the app; service owns the countdown: $serviceOwns');
+    if (!serviceOwns) _showFallSystemNotification();
+    await _showFallCountdownDialog(serviceOwns: serviceOwns);
+  }
+
+  Future<void> _showFallCountdownDialog({required bool serviceOwns}) async {
     if (!mounted) return;
     final palette = _palette;
     await showDialog(
@@ -244,13 +266,15 @@ class _HomeScreenState extends State<HomeScreen> {
           canPop: false,
           child: FallCountdownDialog(
             palette: palette,
-            seconds: 30,
+            seconds: kFallCountdown.inSeconds,
+            active: _fallActive,
             onExpire: () async {
-              // No response in time — place the call automatically,
-              // without requiring anyone to tap anything.
+              // No response in time: the patient is called automatically,
+              // without anyone tapping anything.
+              if (serviceOwns) return;
               await AuditService().logEvent(
                 type: 'ALERT',
-                message: 'Auto-call to patient triggered: no response to fall alert within 30 seconds',
+                message: 'Auto-call to patient triggered: no response to fall alert within ${kFallCountdown.inSeconds} seconds',
               );
               await _contactPatient();
             },
@@ -259,7 +283,11 @@ class _HomeScreenState extends State<HomeScreen> {
               await _dismissAlert();
             },
             onCallNow: () async {
-              await _contactPatient();
+              if (serviceOwns) {
+                FlutterBackgroundService().invoke('fallCallNow');
+              } else {
+                await _contactPatient();
+              }
             },
           ),
         );
@@ -297,8 +325,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!kIsWeb && Platform.isAndroid) {
         final status = await Permission.phone.request();
         if (status.isGranted) {
-          final placed = await FlutterPhoneDirectCaller.callNumber(number);
-          if (placed == true) {
+          final placed = await MediwristCaller.placeCall(number);
+          if (placed) {
             return; // call placed directly, no dialer tap needed
           }
         }

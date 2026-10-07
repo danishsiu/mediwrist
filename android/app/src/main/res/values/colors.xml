@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The logo's band teal, for the notification icon's tint. -->
+    <color name="mediwrist_notification">#08778B</color>
+    <!-- The default Teal body (AppPalettes 'teal', light), so the window the
+         system shows before the first frame is already the app's own page. -->
+    <color name="mediwrist_body">#E3EDEF</color>
+</resources>

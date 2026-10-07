@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- These icons are looked up by name at runtime (flutter_local_notifications,
+     flutter_background_service), so release resource shrinking must keep them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_mediwrist,@drawable/ic_bg_service_small,@raw/fall_alarm" />

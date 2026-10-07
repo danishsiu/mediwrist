@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -5,7 +6,6 @@ import 'audit_service.dart';
 import 'care_brand.dart';
 import 'care_errors.dart';
 import 'google_logo.dart';
-import 'mediwrist_logo.dart';
 import 'theme/mediwrist_theme.dart';
 import 'password_rule.dart';
 import 'sign_in_policy.dart';
@@ -29,8 +29,6 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _submitting = false;
   bool _obscurePassword = true;
   bool _googleBusy = false;
-
-  static const _tileSize = 60.0;
 
   @override
   void initState() {
@@ -66,7 +64,8 @@ class _AuthScreenState extends State<AuthScreen> {
       final message = switch (e.code) {
         'account-exists-with-different-credential' =>
           'This email is registered with a password. Sign in with your email and password instead.',
-        'operation-not-allowed' => 'Google sign-in isn’t turned on for MediWrist yet. Sign in with your email and password.',
+        'operation-not-allowed' =>
+          'Google sign-in isn’t turned on for MediWrist yet. Sign in with your email and password.',
         'web-context-already-presented' => 'A Google sign-in page is already open. Finish or close it, then try again.',
         _ => careErrorMessage(e, fallback: 'Couldn’t sign in with Google. Try again, or use your email and password.'),
       };
@@ -196,14 +195,22 @@ class _AuthScreenState extends State<AuthScreen> {
           body: SafeArea(
             child: LayoutBuilder(
               builder: (context, viewport) => SingleChildScrollView(
-                // Centers the form, with the oxygen channel cut into the
-                // free body below it.
-                child: LoginWall(
-                  palette: palette,
-                  minHeight: viewport.maxHeight,
-                  // Builder so the form reads the Theme set just above,
-                  // not the app-wide one this State's context sees.
-                  child: Builder(builder: (context) => _form(context, palette)),
+                padding: const EdgeInsets.symmetric(horizontal: Mw.space6, vertical: Mw.space6),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: math.max(0, viewport.maxHeight - Mw.space6 * 2)),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 360),
+                      // Builder so the form reads the Theme set just above,
+                      // not the app-wide one this State's context sees.
+                      child: Builder(
+                        builder: (context) => MwOnBody(
+                          palette: palette,
+                          child: Builder(builder: (context) => _form(context, palette)),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -213,106 +220,153 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  /// The form is set straight into the body, like the controls on the face
-  /// of the unit: two wells to write into, then the keys.
+  /// A quiet welcome: the logo and the name with room around them, then
+  /// only what signing in needs, with the other ways in kept light below.
   Widget _form(BuildContext context, AppPalette palette) {
-    final text = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    // Everything on this page sits a size down from the app's own screens
+    // (the owner's ask, 2026-10-06): slimmer fields and keys, still full
+    // 48dp targets.
+    return Theme(
+      data: theme.copyWith(
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: theme.filledButtonTheme.style?.copyWith(
+            minimumSize: const WidgetStatePropertyAll(Size(64, Mw.target)),
+          ),
+        ),
+      ),
+      child: Builder(builder: (context) => _fields(context, palette)),
+    );
+  }
+
+  Widget _fields(BuildContext context, AppPalette palette) {
+    final theme = Theme.of(context);
+    final text = theme.textTheme;
+    // Set into a window, the wells take the key face so they still read
+    // as places to write.
+    // The panel is an ordinary window (by night a deep pane in the
+    // colourway's hue); by night it also carries the logo's cyan along its
+    // top rim (the owner's "teal glass edge", 2026-10-06), its wells sunk a
+    // step darker. By day the wells take the key face.
+    final glass = palette.isDark;
+
+    final wellFill = glass ? Color.lerp(palette.window, palette.body, 0.6)! : palette.face;
+    final inPanel = theme.copyWith(inputDecorationTheme: theme.inputDecorationTheme.copyWith(fillColor: wellFill));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LoginPulseHeader(
+        SignInWelcome(
           palette: palette,
-          tileSize: _tileSize,
-          tile: MediWristTile(size: _tileSize, color: palette.key, glyphColor: palette.onKey),
+          line: _isLogin ? 'Sign in to your caregiver account' : 'Create a caregiver account to get started.',
         ),
-        const SizedBox(height: Mw.space5),
-        Semantics(
-          header: true,
-          child: Text('MediWrist', textAlign: TextAlign.center, style: text.headlineMedium),
-        ),
-        const SizedBox(height: Mw.space1),
-        Text(
-          _isLogin ? 'Sign in to check on the person you care for.' : 'Create a caregiver account to get started.',
-          textAlign: TextAlign.center,
-          style: text.bodyMedium,
-        ),
-        const SizedBox(height: Mw.space8),
-        AutofillGroup(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                autocorrect: false,
-                style: text.bodyLarge,
-                decoration: const InputDecoration(
-                  labelText: 'Email address',
-                  hintText: 'name@example.com',
-                  prefixIcon: Icon(Icons.mail_outline_rounded),
-                ),
-              ),
-              const SizedBox(height: Mw.space3),
-              TextField(
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                textInputAction: TextInputAction.done,
-                autofillHints: [_isLogin ? AutofillHints.password : AutofillHints.newPassword],
-                style: text.bodyLarge,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
-                  helperText: _isLogin ? null : passwordRuleHint,
-                  helperMaxLines: 2,
-                  suffixIcon: Tooltip(
-                    message: _obscurePassword ? 'Show password' : 'Hide password',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => setState(() => _obscurePassword = !_obscurePassword),
-                      onLongPressStart: (_) => setState(() => _obscurePassword = false),
-                      onLongPressEnd: (_) => setState(() => _obscurePassword = true),
-                      child: SizedBox.square(
-                        dimension: Mw.target,
-                        child: Icon(_obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+        const SizedBox(height: Mw.space6),
+        // The way in, in one panel: the two fields and the key that uses
+        // them, so the page reads as one thing to do.
+        CustomPaint(
+          foregroundPainter: glass ? const _GlassRim(radius: Mw.windowRadius) : null,
+          child: MwWindow(
+            palette: palette,
+
+            padding: const EdgeInsets.fromLTRB(Mw.space4, Mw.space5, Mw.space4, Mw.space4),
+            child: Theme(
+              data: inPanel,
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    MwLabelledField(
+                      palette: palette,
+                      label: 'Email address',
+                      field: TextField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
+                        autocorrect: false,
+                        style: text.bodyLarge,
+                        decoration: const InputDecoration(
+                          hintText: 'name@example.com',
+                          prefixIcon: Icon(Icons.mail_outline_rounded),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
-              if (_isLogin)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(onPressed: _forgotPassword, child: const Text('Forgot password?')),
-                )
-              else
-                const SizedBox(height: Mw.space5),
-              const SizedBox(height: Mw.space1),
-              FilledButton(
-                onPressed: (_submitting || _googleBusy) ? null : _submit,
-                child: _submitting
-                    ? SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2.4, color: palette.inkFaint),
+                    const SizedBox(height: Mw.space4),
+                    MwLabelledField(
+                      palette: palette,
+                      label: 'Password',
+                      field: TextField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: [_isLogin ? AutofillHints.password : AutofillHints.newPassword],
+                        style: text.bodyLarge,
+                        decoration: InputDecoration(
+                          hintText: _isLogin ? 'Your password' : 'Choose a password',
+                          prefixIcon: const Icon(Icons.lock_outline_rounded),
+                          helperText: _isLogin ? null : passwordRuleHint,
+                          helperMaxLines: 2,
+                          suffixIcon: Tooltip(
+                            message: _obscurePassword ? 'Show password' : 'Hide password',
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+                              onLongPressStart: (_) => setState(() => _obscurePassword = false),
+                              onLongPressEnd: (_) => setState(() => _obscurePassword = true),
+                              child: SizedBox.square(
+                                dimension: Mw.target,
+                                child: Icon(_obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_isLogin)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        // A quiet link at the smaller legend size, so it
+                        // doesn't crowd the fields and key around it.
+                        child: TextButton(
+                          onPressed: _forgotPassword,
+                          style: TextButton.styleFrom(
+                            textStyle: text.labelMedium,
+                            padding: const EdgeInsets.symmetric(horizontal: Mw.space2, vertical: Mw.space2),
+                          ),
+                          child: const Text('Forgot password?'),
+                        ),
                       )
-                    : Text(_isLogin ? 'Sign in' : 'Create account'),
-              ),
-              // Only for signing in: Google can't create an account here.
-              if (_isLogin) ...[
-                const SizedBox(height: Mw.space4),
-                _OrRule(palette: palette),
-                const SizedBox(height: Mw.space4),
-                _GoogleButton(
-                  palette: palette,
-                  busy: _googleBusy,
-                  onPressed: (_submitting || _googleBusy) ? null : _signInWithGoogle,
+                    else
+                      const SizedBox(height: Mw.space4),
+                    FilledButton(
+                      onPressed: (_submitting || _googleBusy) ? null : _submit,
+                      child: _submitting
+                          ? SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2.4, color: palette.inkFaint),
+                            )
+                          : Text(_isLogin ? 'Sign in' : 'Create account'),
+                    ),
+                  ],
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: Mw.space4),
+        // Only for signing in: Google can't create an account here.
+        if (_isLogin) ...[
+          const SizedBox(height: Mw.space5),
+          _OrDivider(palette: palette),
+          const SizedBox(height: Mw.space5),
+          _GoogleButton(
+            palette: palette,
+            busy: _googleBusy,
+            onPressed: (_submitting || _googleBusy) ? null : _signInWithGoogle,
+          ),
+        ],
+        const SizedBox(height: Mw.space3),
         TextButton(
           onPressed: () => setState(() => _isLogin = !_isLogin),
           child: Text(
@@ -325,23 +379,72 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 }
 
-/// "or" between two engraved rules, separating the two ways in.
-class _OrRule extends StatelessWidget {
+/// The lit rim along the top of the dark sign-in pane: the logo's cyan,
+/// strongest over the middle and gone by the corners, with a faint halo
+/// under it, so the pane reads as lit from its edge like the logo's band.
+class _GlassRim extends CustomPainter {
+  final double radius;
+  const _GlassRim({required this.radius});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = radius.clamp(0.0, size.shortestSide / 2);
+    final rim = Path()
+      ..moveTo(0.75, r)
+      ..arcToPoint(Offset(r, 0.75), radius: Radius.circular(r - 0.75))
+      ..lineTo(size.width - r, 0.75)
+      ..arcToPoint(Offset(size.width - 0.75, r), radius: Radius.circular(r - 0.75));
+    Paint stroke(double width, double alpha) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..strokeCap = StrokeCap.round
+      ..shader = LinearGradient(
+        colors: [
+          AppPalettes.logoGlow.withValues(alpha: 0),
+          AppPalettes.logoGlow.withValues(alpha: alpha),
+          AppPalettes.logoGlow.withValues(alpha: alpha),
+          AppPalettes.logoGlow.withValues(alpha: 0),
+        ],
+        stops: const [0, 0.25, 0.75, 1],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(rim.shift(const Offset(0, 1.5)), stroke(6, 0.16));
+    canvas.drawPath(rim, stroke(1.75, 1));
+  }
+
+  @override
+  bool shouldRepaint(_GlassRim old) => old.radius != radius;
+}
+
+/// "or" between the two ways in: a rule engraved into the body on either
+/// side, and the word pressed into a small recessed pill where they meet,
+/// like a label moulded into the unit.
+class _OrDivider extends StatelessWidget {
   final AppPalette palette;
-  const _OrRule({required this.palette});
+  const _OrDivider({required this.palette});
 
   @override
   Widget build(BuildContext context) {
-    final line = Expanded(child: MwEngravedRule(palette: palette, height: 4));
-    return Row(
-      children: [
-        line,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Mw.space3),
-          child: Text('or', style: Theme.of(context).textTheme.bodySmall),
-        ),
-        line,
-      ],
+    final p = palette;
+    final rule = Expanded(child: MwEngravedRule(palette: p, height: 4, onBody: true));
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          rule,
+          const SizedBox(width: Mw.space3),
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              color: p.window,
+              shape: MwWellShape(radius: null, shade: p.shade, glint: p.glint, depth: 1.5),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Mw.space4, vertical: Mw.space1),
+              child: Text('or', style: Theme.of(context).textTheme.labelMedium),
+            ),
+          ),
+          const SizedBox(width: Mw.space3),
+          rule,
+        ],
+      ),
     );
   }
 }
@@ -369,6 +472,7 @@ class _GoogleButton extends StatelessWidget {
         disabledLegend: p.inkFaint,
         side: BorderSide(color: p.edge),
         textStyle: MwType.googleButtonLabel,
+        minimumSize: const Size(64, Mw.target),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

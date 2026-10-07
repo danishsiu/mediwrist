@@ -40,7 +40,9 @@ dependencies:
   firebase_database: ^12.4.6
   firebase_messaging: ^16.4.3
   url_launcher: ^6.3.2
-  flutter_phone_direct_caller: ^2.2.1
+  # Background-safe calling for the fall countdown (Android TelecomManager).
+  mediwrist_caller:
+    path: packages/mediwrist_caller
   permission_handler: ^12.0.3
   flutter_local_notifications: ^22.1.0
   flutter_background_service: ^5.1.0
@@ -69,6 +71,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # The MediWrist logo, the owner's artwork cut from its blue ground.
+  assets:
+    - assets/images/mediwrist_logo.png
 
   # The caregiver-side faces, from Google Fonts, bundled rather than fetched
   # at runtime so the app reads correctly on first launch with no

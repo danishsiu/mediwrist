@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The default Teal body by night (AppPalettes 'teal', dark). -->
+    <color name="mediwrist_body">#0F1C1F</color>
+</resources>

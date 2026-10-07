@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediwrist/care_brand.dart';
+import 'package:mediwrist/mediwrist_logo.dart';
 import 'package:mediwrist/theme/mediwrist_theme.dart';
 
 /// The launch sequence decides when the caregiver reaches the app, so its
@@ -85,50 +86,31 @@ void main() {
     expect(mark, findsNothing);
   });
 
-  testWidgets('both sign-in channels write in once, then hold still', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: LoginWall(
-            palette: palette,
-            minHeight: 600,
-            child: LoginPulseHeader(palette: palette, tileSize: 60, tile: const SizedBox.square(dimension: 60)),
-          ),
+  Widget welcome({bool reduceMotion = false}) => MaterialApp(
+    theme: buildMediWristTheme(palette),
+    home: Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: Scaffold(
+          body: SignInWelcome(palette: palette, line: 'Sign in to your caregiver account'),
         ),
       ),
-    );
+    ),
+  );
+
+  testWidgets('the sign-in welcome rises in once, then holds still', (tester) async {
+    await tester.pumpWidget(welcome());
     expect(tester.hasRunningAnimations, isTrue);
-    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pump(const Duration(milliseconds: 1200));
     expect(tester.hasRunningAnimations, isFalse);
+    expect(find.text('MediWrist'), findsOneWidget);
+    expect(find.text('Sign in to your caregiver account'), findsOneWidget);
+    expect(find.byType(MediWristLogo), findsOneWidget);
   });
 
-  // The oxygen channel is engraved only into free body, so it has to
-  // survive a screen with no free space at all rather than relying on
-  // there being room below the form.
-  testWidgets('the oxygen channel fits any wall, in both modes', (tester) async {
-    for (final p in [AppPalettes.resolve('blue'), AppPalettes.resolve('blue', isDark: true)]) {
-      for (final wallHeight in [120.0, 320.0, 600.0, 900.0]) {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: buildMediWristTheme(p),
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: LoginWall(
-                  palette: p,
-                  minHeight: wallHeight,
-                  child: const SizedBox(height: 260, width: 300),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 1800));
-        expect(
-          tester.takeException(),
-          isNull,
-          reason: 'wall of ${wallHeight}dp, ${p.isDark ? 'dark' : 'light'}',
-        );
-      }
-    }
+  testWidgets('with animations removed the welcome is simply there', (tester) async {
+    await tester.pumpWidget(welcome(reduceMotion: true));
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(find.text('MediWrist'), findsOneWidget);
   });
 }

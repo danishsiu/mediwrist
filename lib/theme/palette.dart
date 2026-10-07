@@ -6,15 +6,18 @@ import 'package:flutter/material.dart';
 ///
 /// The app is drawn as the wristband's home unit, a moulded appliance, and
 /// every token is named for the part of that object it paints:
-/// - the [body] is the moulded face every screen is set in: untinted
-///   porcelain or charcoal in the default Graphite, and tinted with the
-///   colourway when the caregiver picks Indigo, Teal or Rose;
+/// - the [body] is the moulded face every screen is set in: tinted with the
+///   colourway (Teal, the default, Indigo or Rose), or untinted porcelain
+///   or charcoal in Graphite;
 /// - a [window] is recessed into it, and is where readings are read;
 /// - a [face] is a raised key, and a [key] is the colourway's primary key;
 /// - [shade] and [glint] are the light falling across that moulding.
 ///
 /// Windows, faces and text are one neutral ramp shared by every colourway,
-/// so a reading always sits on the same ground. Status colours carry one
+/// so a reading always sits on the same ground. Anything set straight on
+/// the body reads the `body…` tones; a colourway whose body is dark under
+/// light windows supplies its own, and every other colourway's are the
+/// window tones themselves. Status colours carry one
 /// cause each (green in range, amber out of range, red a fall) and are the
 /// same in every colourway, so an alert never changes meaning with the
 /// theme. Every value is checked in test/theme_contrast_test.dart.
@@ -88,6 +91,37 @@ class AppPalette {
   final Color dangerKey;
   final Color dangerLip;
 
+  /// Words set straight on the body: the page title, nav labels, notices,
+  /// the Acknowledged timeline, the sign-in form's links. The same as the
+  /// window tones unless the body is dark under light windows.
+  final Color bodyInk;
+  final Color bodyInkSoft;
+  final Color bodyInkFaint;
+
+  /// Text keys and links printed on the body.
+  final Color bodyAccent;
+
+  /// Outlines and rails drawn on the body.
+  final Color bodyEdge;
+  final Color bodyHairline;
+
+  /// Delete Account and other red words on the body.
+  final Color bodyDangerInk;
+
+  /// The two sides of a line engraved straight into the body: the seams
+  /// under the top bar and above the nav bar, the sign-in traces.
+  final Color bodyShade;
+  final Color bodyGlint;
+
+  /// Whether the body is dark, whatever the windows are: what the system
+  /// bars' icons follow.
+  bool get bodyIsDark => body.computeLuminance() < 0.2;
+
+  /// The fill of a small glyph well set into a window: the body's own tone,
+  /// unless the body is dark under light windows, where a hole in the body
+  /// colour would read as a stain; there it is the window's groove.
+  Color get wellFill => bodyIsDark && !isDark ? groove : body;
+
   const AppPalette({
     required this.id,
     required this.label,
@@ -122,6 +156,15 @@ class AppPalette {
     required this.dangerWash,
     required this.dangerKey,
     required this.dangerLip,
+    required this.bodyInk,
+    required this.bodyInkSoft,
+    required this.bodyInkFaint,
+    required this.bodyAccent,
+    required this.bodyEdge,
+    required this.bodyHairline,
+    required this.bodyDangerInk,
+    required this.bodyShade,
+    required this.bodyGlint,
   });
 
   Brightness get brightness => isDark ? Brightness.dark : Brightness.light;
@@ -208,14 +251,13 @@ class _Status {
 class AppPalettes {
   /// Used wherever a stored preference is missing or unreadable.
   ///
-  /// Graphite leads: its body and keys carry no hue at all, and its steel
-  /// accent sits more than 60° from every status colour at low chroma, so
-  /// nothing the caregiver can press is mistaken for a status or reads as
-  /// a stock Material blue.
-  static const String defaultHueId = 'graphite';
+  /// Teal leads (the owner's choice, 2026-10-06): it sits nearest the
+  /// logo's own teal and cyan. Its accent is a deep, low-chroma petrol,
+  /// clear of the in-range green in lightness as well as hue.
+  static const String defaultHueId = 'teal';
 
   /// Picker order: the default first.
-  static const List<String> _order = ['graphite', 'indigo', 'teal', 'rose'];
+  static const List<String> _order = ['teal', 'graphite', 'indigo', 'rose'];
 
   static const Map<String, String> _labels = {
     'graphite': 'Graphite',
@@ -225,15 +267,23 @@ class AppPalettes {
   };
 
   /// Ids written by older builds. The four current ids are the ones those
-  /// builds already stored, so a saved choice keeps its colour; the retired
-  /// blues, purples and Haiti land on the default.
+  /// builds already stored, so a saved choice keeps its colour. MediWrist,
+  /// the logo-blue colourway that lived for a day (2026-10-06), and the
+  /// retired blues, purples and Haiti land on the default.
   static const Map<String, String> _legacy = {
-    'sky': 'graphite',
-    'blue': 'graphite',
-    'violet': 'graphite',
-    'ruby': 'graphite',
-    'haiti': 'graphite',
+    'mediwrist': 'teal',
+    'sky': 'teal',
+    'blue': 'teal',
+    'violet': 'teal',
+    'ruby': 'teal',
+    'haiti': 'teal',
   };
+
+  /// The logo's own ground, sampled from the artwork.
+  static const Color logoGround = Color(0xFF014052);
+
+  /// The lit rim of the logo's band, sampled from the artwork.
+  static const Color logoGlow = Color(0xFF03D9FE);
 
   /// Porcelain by day: windows a step darker than the body (recessed),
   /// faces a step lighter (raised). Truly neutral, so no colourway's body
@@ -269,8 +319,8 @@ class AppPalettes {
   );
 
   static const Map<String, _Colourway> _light = {
-    // The default: an untinted porcelain unit with graphite keys, and
-    // legends in a low-chroma steel, far from every status hue.
+    // An untinted porcelain unit with graphite keys, and legends in a
+    // low-chroma steel, far from every status hue.
     'graphite': _Colourway(
       body: Color(0xFFEBEBE8),
       key: Color(0xFF2A2D2F),
@@ -394,10 +444,13 @@ class AppPalettes {
       label: _labels[id]!,
       isDark: isDark,
       body: c.body,
-      window: n.window,
+      // Windows lean toward the colourway (2026-10-06, the owner's audit
+      // pass): by night a deep pane in its hue rather than a near-black
+      // hole, by day a faint wash so a window belongs to its body.
+      window: Color.lerp(n.window, c.accentWash, isDark ? 0.6 : 0.35)!,
       shade: n.shade,
       glint: n.glint,
-      face: n.face,
+      face: isDark ? Color.lerp(n.face, c.accentWash, 0.45)! : n.face,
       lip: n.lip,
       groove: n.groove,
       hairline: n.hairline,
@@ -423,6 +476,16 @@ class AppPalettes {
       dangerWash: s.dangerWash,
       dangerKey: s.dangerKey,
       dangerLip: s.dangerLip,
+      // Every body here is pale by day and dark by night, like its windows.
+      bodyInk: n.ink,
+      bodyInkSoft: n.inkSoft,
+      bodyInkFaint: n.inkFaint,
+      bodyAccent: c.accent,
+      bodyEdge: n.edge,
+      bodyHairline: n.hairline,
+      bodyDangerInk: s.dangerInk,
+      bodyShade: n.shade,
+      bodyGlint: n.glint,
     );
   }
 

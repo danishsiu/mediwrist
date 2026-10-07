@@ -214,9 +214,9 @@ class _AdminTopBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       toolbarHeight: 64,
       automaticallyImplyLeading: false,
-      leadingWidth: showMark ? 68 : null,
-      leading: showMark ? Center(child: _BandMark(palette: palette, size: 36)) : null,
-      titleSpacing: showMark ? 2 : Care.gutter,
+      leadingWidth: showMark ? 80 : null,
+      leading: showMark ? const Center(child: MediWristLogo(height: 30)) : null,
+      titleSpacing: showMark ? 6 : Care.gutter,
       title: AdminPageTitle(index: index, axis: axis),
       actions: [
         _AppearanceToggle(isDark: palette.isDark, onToggle: onToggleAppearance),
@@ -351,29 +351,6 @@ class _AppearanceToggle extends StatelessWidget {
   }
 }
 
-/// The brand tile as the caregiver top bar sets it: solid ward color on the
-/// pale day band, a pale tile on the deep night band.
-class _BandMark extends StatelessWidget {
-  final AppPalette palette;
-  final double size;
-
-  const _BandMark({required this.palette, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = palette;
-    return Semantics(
-      label: 'MediWrist',
-      image: true,
-      child: MediWristTile(
-        size: size,
-        color: p.isDark ? p.onBand : p.zone,
-        glyphColor: p.isDark ? p.band : p.onZone,
-      ),
-    );
-  }
-}
-
 class _Sidebar extends StatelessWidget {
   final AppPalette palette;
   final int index;
@@ -412,7 +389,7 @@ class _Sidebar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 child: Row(
                   children: [
-                    MediWristTile(size: 36, color: p.zone, glyphColor: p.onZone),
+                    const MediWristLogo(height: 30),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

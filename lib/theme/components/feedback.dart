@@ -87,7 +87,7 @@ class MwGlyphWell extends StatelessWidget {
         height: size,
         alignment: Alignment.center,
         decoration: ShapeDecoration(
-          color: fill ?? palette.body,
+          color: fill ?? palette.wellFill,
           shape: MwWellShape(radius: null, shade: palette.shade, glint: palette.glint),
         ),
         child: Icon(icon, size: size * 0.52, color: color ?? palette.inkSoft),
@@ -244,9 +244,13 @@ class MwHoldingScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                MediWristTile(size: 64, color: p.key, glyphColor: p.onKey),
+                const MediWristLogo(height: 64),
                 const SizedBox(height: Mw.space5),
-                Text('Opening MediWrist…', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+                Text(
+                  'Opening MediWrist…',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(color: p.bodyInkSoft),
+                ),
                 const SizedBox(height: Mw.space4),
                 SizedBox(
                   width: 112,

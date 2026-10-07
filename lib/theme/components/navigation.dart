@@ -73,12 +73,12 @@ class _MwTopBarState extends State<MwTopBar> {
         ? Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline_rounded, size: 24, color: p.danger),
+              Icon(Icons.error_outline_rounded, size: 24, color: p.bodyDangerInk),
               const SizedBox(width: Mw.space2),
-              Text('Fall Detected', maxLines: 1, style: text.titleLarge!.copyWith(color: p.dangerInk)),
+              Text('Fall Detected', maxLines: 1, style: text.titleLarge!.copyWith(color: p.bodyDangerInk)),
             ],
           )
-        : Text(widget.title, maxLines: 1, style: text.titleLarge);
+        : Text(widget.title, maxLines: 1, style: text.titleLarge!.copyWith(color: p.bodyInk));
 
     return Material(
       color: p.body,
@@ -94,9 +94,7 @@ class _MwTopBarState extends State<MwTopBar> {
                 padding: const EdgeInsets.symmetric(horizontal: Mw.gutter),
                 child: Row(
                   children: [
-                    ExcludeSemantics(
-                      child: MediWristTile(size: 34, color: p.key, glyphColor: p.onKey),
-                    ),
+                    const ExcludeSemantics(child: MediWristLogo(height: 30)),
                     const SizedBox(width: Mw.space3),
                     Expanded(
                       child: AnimatedSwitcher(
@@ -123,7 +121,7 @@ class _MwTopBarState extends State<MwTopBar> {
                 child: AnimatedContainer(
                   duration: duration,
                   height: _scrolledUnder ? 3 : 2,
-                  child: MwEngravedRule(palette: p, height: 2),
+                  child: MwEngravedRule(palette: p, height: 2, onBody: true),
                 ),
               ),
             ],
@@ -176,7 +174,7 @@ class MwNavigationBar extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            MwEngravedRule(palette: palette, height: 2),
+            MwEngravedRule(palette: palette, height: 2, onBody: true),
             Padding(
               padding: const EdgeInsets.fromLTRB(Mw.space2, Mw.space1, Mw.space2, Mw.space2),
               child: Row(
@@ -232,11 +230,15 @@ class _NavKey extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = palette;
     final states = {if (selected) WidgetState.selected};
-    final labelStyle = NavigationBarTheme.of(context).labelTextStyle?.resolve(states);
+    // Unlatched legends are printed on the body; the latched one sits in
+    // its well.
+    final labelStyle = NavigationBarTheme.of(
+      context,
+    ).labelTextStyle?.resolve(states)?.copyWith(color: selected ? p.onAccentWash : p.bodyInkSoft);
     final shape = MwWellShape(radius: Mw.wellRadius, shade: p.shade, glint: p.glint);
     final duration = Mw.motion(context, Mw.press * 2);
 
-    Widget glyph = Icon(selected ? selectedIcon : icon, size: 24, color: selected ? p.onAccentWash : p.inkSoft);
+    Widget glyph = Icon(selected ? selectedIcon : icon, size: 24, color: selected ? p.onAccentWash : p.bodyInkSoft);
     if (lit) {
       glyph = Semantics(
         label: 'Fall alert, needs attention',

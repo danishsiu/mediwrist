@@ -1,10 +1,10 @@
 # MediWrist
 
-MediWrist is a caregiver app for a fall-detecting wristband. The wristband is worn by an older or at-risk person (the **patient**). The app runs on the phone of the person looking after them (the **caregiver**). It shows the patient's heart rate, blood oxygen and fall status live. If the wristband detects a fall, the app starts a 30-second countdown and then calls the patient automatically unless the caregiver responds first.
+MediWrist is a caregiver app for a fall-detecting wristband. The wristband is worn by an older or at-risk person (the **patient**). The app runs on the phone of the person looking after them (the **caregiver**). It shows the patient's heart rate, blood oxygen and fall status live. When the wristband detects a fall, the caregiver's phone sounds an emergency siren and starts a 15-second countdown. If nobody responds, it calls the patient automatically, even when the app is closed.
 
-It is a Final Year Project (FYP): a Flutter Android app with a Firebase backend, plus a separate admin console for staff.
+It is a Final Year Project (FYP): a Flutter Android app with a Firebase backend, plus an admin console for staff in the same app.
 
-> **Status:** the wristband hardware isn't built yet. Every reading in the app today is seeded demo data in Firebase, used for the supervisor demo.
+> **Status:** the wristband hardware isn't built yet. Every reading in the app today is seeded demo data in Firebase, used for the supervisor demo. `kSeededDemoData` in `lib/device_link.dart` keeps the demo showing "All Clear" and "Connected to Device"; set it to `false` once real hardware writes readings.
 
 ---
 
@@ -12,13 +12,13 @@ It is a Final Year Project (FYP): a Flutter Android app with a Firebase backend,
 
 | User | Who they are | What they need |
 |---|---|---|
-| **Family caregiver** | An adult child or spouse watching an older parent or partner, often from another room or town | To know within a glance that the patient is OK, and to stop worrying when they are |
+| **Family caregiver** | An adult child or spouse looking after an older parent or partner, often from another room or town | To know at a glance that the patient is OK, and to be told at once when they aren't |
 | **Professional caregiver** | A nurse or care-home staff member | Fast, unambiguous alerts and a record of what happened |
 | **Admin staff** | Staff running the service | Manage patients, devices, alert thresholds, admin access and the audit log |
 
-Caregivers are of mixed ages, and some are older adults themselves. The app has to work at large system font sizes and on small phones.
+**Accounts belong to caregivers, not patients.** A caregiver registers, enters the patient's details (name, age, phone number and a second contact) in Profile, and from then on watches that one patient. The patient never signs in. Each caregiver account is linked to exactly one patient, and the wristband's readings are stored under that account.
 
-Each caregiver account is linked to **exactly one patient**. The caregiver app never shows a list of patients, only the one person it is watching.
+Caregivers are of mixed ages, and some are older adults themselves, so the app is built to work at large system font sizes and on small phones.
 
 ---
 
@@ -27,106 +27,105 @@ Each caregiver account is linked to **exactly one patient**. The caregiver app n
 ```
  Wristband ──► Firebase Realtime Database ──► Caregiver app (Flutter, Android)
                   patients/{uid}/...            live vitals, alerts, fall countdown
+                        │                       monitoring service (runs with the app closed)
                         │
-                        ├──► Cloud Function notifyOnFallDetected
-                        │      push notification even when the app is closed
+                        ├──► Cloud Functions (asia-southeast1)
+                        │      notifyOnFallDetected     fall push, wakes the app
+                        │      notifyOnAbnormalVitals   out-of-range reading push
                         │
                         └──► Admin console (same app, admin role only)
                                patients, devices, thresholds, audit log
 ```
 
-**What is stored for each patient** (`patients/{uid}`):
+**What is stored for each patient** (`patients/{uid}`, where `uid` is the caregiver's account):
 
 - `current_vitals`: heart rate, SpO2, motion status, device status (`Safe` / `Danger`), last-updated time
-- `vitals_history`: the last 50 readings
-- `alerts`: the last 20, typed critical / warning / info, each one can be acknowledged
+- `vitals_history`: readings over time, for Trends
+- `alerts`: out-of-range and fall alerts, each one can be acknowledged
 - `device_health`: battery, signal, connected flag, last sync
-- `settings`, `profile`: theme, privacy toggles, patient details and phone numbers
+- `profile`, `profile_photo`, `settings`: patient details and phone numbers, photo, theme and privacy choices
+- `fcm_token`: where the server sends push notifications
 
-The safe ranges for heart rate and SpO2 are set centrally by admin staff in `system_config/alert_thresholds`. Caregivers don't set them.
-
-**Fall alerts go out by two independent paths**, so a fall is still reported if the app is closed:
-
-1. An on-phone background service watches `deviceStatus` and raises the countdown and a local notification.
-2. A server-side Cloud Function (`functions/index.js`) sends a push notification through FCM.
+The safe ranges for heart rate and SpO2 are set centrally by admin staff in `system_config/alert_thresholds` (50–120 bpm and 92% by default). Caregivers don't set them.
 
 ---
 
-## The caregiver app, screen by screen
+## Alerts
 
-This is the "user side", and it's what a UI revision touches.
+### A fall
+
+1. The wristband sets `deviceStatus` to `Danger`.
+2. The caregiver's phone shows **Fall Detected** with an emergency **siren** (an 8-second two-tone alarm, played at alarm volume) and a long **8-second buzz**. The notification shows a live countdown and two buttons: **Call patient** and **Mark as safe**.
+3. If the app is open, a countdown screen shows the same thing: Detected → Countdown → Calling.
+4. After **15 seconds** with no response, the patient's phone ("Patient Phone" in Profile) is **called automatically from the caregiver's phone**. **Call patient** calls straight away; **Mark as safe** cancels the call and clears the fall.
+
+The "Emergency Contact" (second contact) is stored and shown in Profile, but it isn't called.
+
+### An out-of-range reading
+
+When heart rate goes outside the safe range, or blood oxygen drops below its minimum, the app sends one ordinary notification with the normal buzz ("Heart Rate High", "Heart Rate Low", "Blood Oxygen Low"), writes a warning to Alerts, and turns the Vitals status amber. It notifies again only after the reading has come back into range and gone out again.
+
+### How alerts reach a closed app
+
+- **The monitoring service** is an Android foreground service that runs while the caregiver is signed in. It watches the readings itself, shows the notifications, runs the countdown and places the call. Calls go through Android's telephony service (`packages/mediwrist_caller`), so no app screen is needed.
+- **The Cloud Functions** send a push for every fall and out-of-range reading. If Android has stopped the app, the push wakes it and restarts the monitoring service, which then takes over the countdown and the call.
+- **Limits:**
+  - A **force-stopped** app (Settings → Force stop) gets no notifications at all; that's Android's rule.
+  - iPhones can't place a call by themselves.
+  - Android 15+ limits this kind of background service to about 6 hours a day; after that, the next push starts it again.
+- **Permissions:** the app asks for notification and phone permission when it opens, so it can call later without being opened.
+
+---
+
+## The caregiver app
 
 ### Before the app
-- **Sign in / Create account:** email and password, with a password rule (8+ characters, a letter and a number), then an email-verification gate. "Sign in with Google" works for accounts that already exist, never for new sign-ups.
-- **Sign-in wall:** a heartbeat trace runs through the logo and an oxygen pulse wave runs below the form. Each draws in once, then holds still.
-- **Launch sequence:** the logo (a wristband ring with an EKG pulse) draws itself while the app checks the account's role, then lifts away to reveal the app.
+
+- **Sign in:** the MediWrist logo and name, then one panel with the email and password fields (labels above), Forgot password and Sign in. Below it come "or", **Sign in with Google**, and "New here? Create an account". Passwords need 8+ characters with a letter and a number. Google sign-in only works for accounts that already exist. New accounts verify their email first.
+- **Opening:** the logo writes itself in from left to right and lifts away to reveal the app. Android's own launch screen is a plain Teal screen, so the two run together as one.
 
 ### The five tabs
-A docked bottom navigation bar with labels always visible: **Vitals · Trends · Alerts · Device · Profile**.
 
-| Tab | Top-bar title | What it shows |
-|---|---|---|
-| **Vitals** | Live vitals | A status summary ("All clear" / "Heart rate high" / "Fall detected" / "No readings yet") with the connection and when it was last updated, then a tile each for heart rate and blood oxygen on its safe range (tap one to open its trend), and motion |
-| **Trends** | Trends | A heart-rate or blood-oxygen chart of the last 50 readings, with the safe range shaded behind it, plus the latest, lowest and highest values |
-| **Alerts** | Alerts | A live fall card while a fall is active, then **Needs attention** (with Acknowledge) and **Acknowledged** (with Clear) |
-| **Device** | Device | Battery as a ring gauge with when it last synced, signal, and a Refresh status button |
-| **Profile** | Profile | Patient details, including the phone number called after a fall and a second contact; appearance (color theme and light/dark); privacy toggles; change password; log out; delete account |
+A bottom navigation bar with labels always visible: **Vitals · Trends · Alerts · Device · Profile**.
 
-### When something goes wrong
-- **Fall:** a countdown dialog that can't be dismissed. It shows three steps (Detected → Countdown → Calling) and a 30-second ring. **Mark as safe** cancels it. **Call now**, or the countdown running out, calls the patient: directly on Android when the phone permission is granted, otherwise through the dialer.
-- **Out-of-range reading:** writes a warning alert and turns the Vitals status amber.
-- **Notifications:** arrive with a call action, even when the app is closed.
+| Tab | What it shows |
+|---|---|
+| **Vitals** | A status panel ("All Clear", "Heart Rate High", "Fall Detected"…) with the connection and when it last updated, then heart rate and blood oxygen on their safe ranges (tap one to open its trend), and motion. During a fall, the panel becomes a red **Call patient** key with **Mark as safe** beneath it |
+| **Trends** | A heart-rate or blood-oxygen chart (Latest, 24 Hours or 7 Days) with the safe range shaded, plus the latest, lowest and highest values |
+| **Alerts** | A live fall panel while a fall is on, then **Needs Attention** (Acknowledge, or Acknowledge all) and **Acknowledged** (with Clear). With nothing open, it says "No Open Alerts" |
+| **Device** | Battery as a ring gauge with when it last synced, signal, and Refresh (pull to refresh works too) |
+| **Profile** | The patient's photo, name and age, patient phone, Emergency Contact, appearance (colour theme, light or dark), privacy, change password, log out and delete account |
 
 ---
 
-## Design direction: the Base Station
+## Design
 
-The full system is in [`DESIGN.md`](DESIGN.md) and the product brief is in [`PRODUCT.md`](PRODUCT.md). This section is the short version, so a UI revision starts from what already exists instead of from a generic health-app template.
+The full design system is in [`DESIGN.md`](DESIGN.md), and the product brief is in [`PRODUCT.md`](PRODUCT.md).
 
-**The idea:** the phone is the wristband's home base station, the kind of care-alarm unit families install for an older parent. Everything on screen is moulded into that unit: raised keys you press, recessed windows you read, and one red key you can't miss.
+- **Logo:** the owner's artwork (a wristband band with a heartbeat), `assets/images/mediwrist_logo.png`, always shown on its own with no tile. The app icons on every platform use it on its `#014052` ground, and notifications use its silhouette.
+- **The Base Station:** the phone is drawn as the wristband's home unit. Readings sit in panels set into the page, and everything you can press is a raised key that sinks when pressed. There are no floating cards, drop shadows or glass effects.
+- **Colour:** **Teal is the main colour**; Graphite, Indigo and Rose are also available. Panels lean toward the chosen colour, and in dark mode they are deep tinted panes rather than black. Green, amber and red always mean in range, out of range and a fall, in every theme.
+- **Type:** Rubik for titles, key labels and figures; Public Sans for everything written. Both are bundled, so nothing is fetched at runtime. Headers are in Title Case.
+- **Accessibility:**
+  - Every colour pair clears WCAG AA, and every tap target is at least 48dp.
+  - Every screen is tested at 320–412dp widths with text up to 2×.
+  - All motion honours Android's "Remove animations".
 
-**Product principles**, in priority order:
-
-1. **Status before detail.** Within a glance the caregiver knows whether the patient is OK.
-2. **An emergency is unmissable and one step from action.** A fall shows on every screen, and calling the patient is always one tap away.
-3. **Calm when all is well.** Normal readings should feel settled, never busy or alarming.
-4. **Readable for every caregiver:** large font sizes, 320dp phones, 48dp touch targets, WCAG AA contrast.
-5. **The app only claims what the data shows.** No implied medical-grade accuracy, certification or clinical outcomes, because none exist.
-
-**How it looks today:**
-
-- **Raised means press, recessed means read.** Readings sit in windows sunk into the body; every button is a raised key with its lip showing, and it sinks when pressed. The current tab, segment and theme are latched down into a well. No cards float on the page, and there are no shadows, gradients, glass or glow.
-- **The status ring:** Vitals opens on the MediWrist mark's own ring, lit green, amber or red, and its shape says the state too: whole when all is clear, notched when a reading is out of range, broken for a fall, a ring of dots with a flat line while waiting. During a fall the ring becomes the round red **Call patient** key, with **Mark as safe** right under it.
-- **Colour:** the default Graphite is an untinted porcelain unit (charcoal at night) with graphite keys and steel legends. Indigo, Teal and Rose tint the body in their own hue. Green, amber and red mean in range, out of range and a fall, and are the same in every theme.
-- **Type:** Rubik for everything moulded into the unit (titles, key legends, every figure), Public Sans for everything written. Readings are 56sp with tabular figures, and times never show seconds.
-- **Charts:** fl_chart in ink on a recessed window, with the safe range as a groove between engraved dashed limits, amber beads on out-of-range readings, and an inverted tooltip.
-- **Motion:** keys sink when pressed, tabs slide along one axis, the ring redraws its mark once on a change, and only the digits that change roll (a reading never counts through values that weren't measured). All of it honours Android's "Remove animations".
-
-**AI-slop tells this app has already removed, and that shouldn't come back:**
-
-- Electric-violet branding with gradients, and any stock Material purple or blue as the accent.
-- Glassmorphism, frosted cards, ambient glow blobs, coloured button shadows.
-- Plain white cards stacked on a tinted page, and pastel metric tiles.
-- A full-strength colour block across the top half of every screen.
-- Nav bars that hide labels behind icons, and tabs repeating their own title under the top bar.
-- Loading spinners. The app shows a breathing outline of the content that's coming instead.
-- Raw exception text in snackbars; em-dashes in UI text; uppercase micro-labels.
-- Mixed icon styles: legend glyphs share one outlined stroke.
-
-### Out of bounds for a UI revision
-
-- **The admin console** (`lib/Admin section/`, with its own Call Light theme in `call_light/`) keeps its own look and must not be restyled as part of caregiver work.
-- **Functionality stays as it is.** A UI pass changes looks and wording only.
-- **Some strings are secretly functional.** The stored alert text is parsed by `AlertSummary`, and "Connected to Device" is kept word for word at the owner's request. Check where a string is used before rewording it.
-- **Caregiver views stay pure.** `lib/caregiver/*` takes data and callbacks only, with no Firebase calls, so the layout tests can render every state.
+The **admin console** (`lib/Admin section/`) has its own look, the older Call Light design in its own blue (#004F94), with a light/dark switch. Admin and caregiver theme code must never import each other.
 
 ---
 
 ## Tech stack
 
-- **App:** Flutter (Dart `^3.12.2`), Material 3, Android only
+- **App:** Flutter (Dart `^3.12.2`), Material 3, Android first
 - **Backend:** Firebase Auth, Realtime Database (`asia-southeast1`), Cloud Messaging, Cloud Functions (Node 24)
-- **Packages:** `fl_chart`, `flutter_background_service`, `flutter_local_notifications`, `flutter_phone_direct_caller`, `permission_handler`
+- **Packages:**
+  - `fl_chart` for the charts
+  - `flutter_background_service` for the monitoring service
+  - `flutter_local_notifications` and `firebase_messaging` for alerts
+  - `permission_handler` and `image_picker` for permissions and the profile photo
+  - `shared_preferences` for the admin console's light/dark choice
+  - `mediwrist_caller` (local, `packages/`) for background calls
 - **Firebase project:** `mediwrist-f35e9`
 
 ## Project layout
@@ -136,15 +135,20 @@ lib/
   main.dart                 app entry, auth gate, admin/caregiver role gate
   auth_screen.dart          sign in / create account
   home_screen.dart          caregiver shell: streams, alerts, fall flow, the five tabs
-  caregiver/                pure caregiver views (monitor, trends, alerts, device, profile, countdown)
-  theme/                    the Base Station design system: colour tokens, type, spacing, radii,
-                            moulding, the Material theme, and components (keys, windows, status
-                            ring, reading windows, top and nav bars); import theme/mediwrist_theme.dart
-  care_brand.dart           sign-in wall and launch sequence
-  Admin section/            admin console (frozen look)
-functions/index.js          server-side fall alert (Cloud Function)
-test/                       contrast, status, layout matrix, errors, feedback, brand, sign-in tests
-assets/fonts/               bundled Rubik and Public Sans (Google Fonts, OFL)
+  background_service.dart   monitoring service: watches readings, fall countdown, auto-call
+  notification_service.dart notifications (fall siren and countdown, reading alerts), push handling
+  caregiver/                pure caregiver views (vitals, trends, alerts, device, profile, countdown)
+  theme/                    the Base Station design system; import theme/mediwrist_theme.dart
+  care_brand.dart           sign-in welcome and launch sequence
+  mediwrist_logo.dart       the logo widget
+  Admin section/            admin console
+packages/mediwrist_caller/  local plugin: places calls through Android's TelecomManager
+functions/index.js          Cloud Functions: fall and out-of-range pushes
+android/app/src/main/res/   app icons, notification icon, the fall siren (raw/fall_alarm.ogg)
+assets/                     the logo and bundled fonts
+test/                       contrast, status, layout, errors, feedback, brand and sign-in tests
+appium_tests/               end-to-end tests (emulator or BrowserStack); see its README
+video/                      Remotion promo video (separate Node project)
 ```
 
 ## Running it
@@ -165,13 +169,14 @@ npm run serve               # local emulator
 npm run deploy              # deploy to Firebase
 ```
 
-**Tests that guard the UI:**
+**Tests:**
 
-- `test/theme_contrast_test.dart` checks WCAG AA for every colour against the surface it sits on, in all four themes, light and dark, and pins the moulding: windows sit below the body, keys above it.
-- `test/care_status_test.dart` checks that every status state keeps its own ring mark, colour and weight, that a figure never shows an unmeasured value, and that every key is a full 48dp target.
-- `test/caregiver_layout_test.dart` lays out every caregiver screen on 320, 360 and 412dp phones, at 1.0×, 1.3× and 2.0× text, in both modes, and fails on any overflow.
+- `test/theme_contrast_test.dart` checks WCAG AA for every colour against the surface it sits on, in all four themes, light and dark.
+- `test/caregiver_layout_test.dart` lays out every caregiver screen on 320, 360 and 412dp phones at 1.0×, 1.3× and 2.0× text in both modes, and fails on any overflow.
+- `test/admin_layout_test.dart` does the same for the admin console.
+- `test/widget_test.dart` is the stale Flutter starter test and is known to fail.
 
-Run both after any visual change. `test/widget_test.dart` is the stale Flutter starter test and is known to fail.
+To see every screen as an image: `flutter test test/_render` (writes PNGs to `.impeccable/review/render/`).
 
 ---
 

@@ -95,10 +95,49 @@ abstract final class MwKeys {
   /// action that must never look like the default.
   static ButtonStyle outlinedDanger(AppPalette p) => of(
     face: p.body,
-    legend: p.dangerInk,
+    legend: p.bodyDangerInk,
     lipColor: p.danger.withValues(alpha: 0.4),
     side: BorderSide(color: p.danger.withValues(alpha: 0.7)),
   );
+}
+
+/// Controls set straight on the body rather than in a window: text keys in
+/// the body accent, and form labels and help in the body tones. Wraps a
+/// form or a row of text keys printed on the body. Words around them still
+/// pick their body tones themselves.
+class MwOnBody extends StatelessWidget {
+  final AppPalette palette;
+  final Widget child;
+
+  const MwOnBody({super.key, required this.palette, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final theme = Theme.of(context);
+    final input = theme.inputDecorationTheme;
+    return Theme(
+      data: theme.copyWith(
+        inputDecorationTheme: input.copyWith(
+          floatingLabelStyle: input.floatingLabelStyle?.copyWith(color: p.bodyAccent),
+          helperStyle: input.helperStyle?.copyWith(color: p.bodyInkFaint),
+          errorStyle: input.errorStyle?.copyWith(color: p.bodyDangerInk),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: theme.textButtonTheme.style?.copyWith(
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.disabled) ? p.bodyInkFaint : p.bodyAccent,
+            ),
+            iconColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.disabled) ? p.bodyInkFaint : p.bodyAccent,
+            ),
+            overlayColor: WidgetStatePropertyAll(p.bodyAccent.withValues(alpha: 0.10)),
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
 }
 
 /// Status and navigation bars take the body's own colour, with icons that
@@ -109,7 +148,7 @@ SystemUiOverlayStyle mwOverlayStyle(AppPalette p, {Color? navigationBar}) {
     statusBarColor: Colors.transparent,
     systemNavigationBarColor: navigationBar ?? p.body,
     systemNavigationBarDividerColor: Colors.transparent,
-    systemNavigationBarIconBrightness: p.isDark ? Brightness.light : Brightness.dark,
+    systemNavigationBarIconBrightness: p.bodyIsDark ? Brightness.light : Brightness.dark,
   );
 }
 
@@ -192,15 +231,15 @@ ThemeData _buildTheme(AppPalette p) {
     // a hairline marks the cut.
     appBarTheme: AppBarTheme(
       backgroundColor: p.body,
-      foregroundColor: p.ink,
+      foregroundColor: p.bodyInk,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       shadowColor: Colors.transparent,
       centerTitle: false,
-      titleTextStyle: text.titleLarge,
-      iconTheme: IconThemeData(color: p.inkSoft),
-      actionsIconTheme: IconThemeData(color: p.inkSoft),
+      titleTextStyle: text.titleLarge!.copyWith(color: p.bodyInk),
+      iconTheme: IconThemeData(color: p.bodyInkSoft),
+      actionsIconTheme: IconThemeData(color: p.bodyInkSoft),
       systemOverlayStyle: mwOverlayStyle(p),
     ),
     // The current tab is latched: pressed down into the bar and held there.
@@ -218,7 +257,7 @@ ThemeData _buildTheme(AppPalette p) {
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         final selected = states.contains(WidgetState.selected);
         return text.labelSmall!.copyWith(
-          color: selected ? p.ink : p.inkSoft,
+          color: selected ? p.onAccentWash : p.bodyInkSoft,
           fontFamily: MwType.display,
           fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         );

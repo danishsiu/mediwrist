@@ -309,12 +309,12 @@ class MwWellInputBorder extends OutlineInputBorder {
 
 /// Draws [path] as a line engraved into the body: its lit lower side in
 /// [AppPalette.glint], then the cut itself.
-void engrave(Canvas canvas, Path path, AppPalette p, {double width = 1.5, Color? cut}) {
+void engrave(Canvas canvas, Path path, AppPalette p, {double width = 1.5, Color? cut, bool onBody = false}) {
   final paint = Paint()
     ..style = PaintingStyle.stroke
     ..strokeWidth = width
     ..strokeCap = StrokeCap.round
     ..strokeJoin = StrokeJoin.round;
-  canvas.drawPath(path.shift(const Offset(0, 1)), paint..color = p.glint);
-  canvas.drawPath(path, paint..color = cut ?? p.shade);
+  canvas.drawPath(path.shift(const Offset(0, 1)), paint..color = onBody ? p.bodyGlint : p.glint);
+  canvas.drawPath(path, paint..color = cut ?? (onBody ? p.bodyShade : p.shade));
 }

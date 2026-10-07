@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../theme/mediwrist_theme.dart';
 
@@ -14,6 +15,11 @@ class FallCountdownDialog extends StatefulWidget {
   final Future<void> Function() onCancel;
   final Future<void> Function() onCallNow;
 
+  /// Whether the fall is still on. When it's cleared somewhere else (the
+  /// notification's "Mark as safe", another phone), the dialog stops its
+  /// countdown and closes, so it can never call about a fall that's over.
+  final ValueListenable<bool>? active;
+
   const FallCountdownDialog({
     super.key,
     required this.palette,
@@ -21,6 +27,7 @@ class FallCountdownDialog extends StatefulWidget {
     required this.onExpire,
     required this.onCancel,
     required this.onCallNow,
+    this.active,
   });
 
   @override
@@ -36,9 +43,17 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
   _Resolution _resolution = _Resolution.none;
   final _scroll = ScrollController();
 
+  void _onActiveChanged() {
+    if (widget.active?.value != false || _resolving) return;
+    _resolving = true;
+    _timer?.cancel();
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.active?.addListener(_onActiveChanged);
     _secondsLeft = widget.seconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
@@ -55,6 +70,7 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
 
   @override
   void dispose() {
+    widget.active?.removeListener(_onActiveChanged);
     _timer?.cancel();
     _scroll.dispose();
     super.dispose();
@@ -146,14 +162,6 @@ class _FallCountdownDialogState extends State<FallCountdownDialog> {
                         textAlign: TextAlign.center,
                         style: text.bodyMedium!.copyWith(color: p.ink),
                       ),
-                      if (!calling) ...[
-                        const SizedBox(height: Mw.space1),
-                        Text(
-                          'False alarm? Tap “Mark as safe” to cancel the call.',
-                          textAlign: TextAlign.center,
-                          style: text.bodySmall,
-                        ),
-                      ],
                     ],
                   ),
                 ),

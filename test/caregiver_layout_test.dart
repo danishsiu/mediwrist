@@ -454,7 +454,7 @@ void main() {
                         barrierDismissible: false,
                         builder: (_) => FallCountdownDialog(
                           palette: p,
-                          seconds: 30,
+                          seconds: 15,
                           onExpire: () async {},
                           onCancel: () async {},
                           onCallNow: () async {},
@@ -483,15 +483,15 @@ void main() {
               reason: '"$action" is off screen on a ${phone.key} phone at ${scale}x',
             );
           }
-          // The false-alarm instruction is how a caregiver learns to cancel
-          // the auto-call; it has to be readable without scrolling wherever
-          // it can physically fit. A 320dp-wide phone at double-size text
-          // can't hold it (about 15 characters a line) — there the full
-          // wording scrolls, and the scrollbar has to show instead.
+          // The explanation is how a caregiver learns the call is automatic;
+          // it has to be readable without scrolling wherever it can
+          // physically fit. A 320dp-wide phone at double-size text can't
+          // hold it (about 15 characters a line); there the full wording
+          // scrolls, and the scrollbar has to show instead.
           final viewport = tester.getRect(
             find.descendant(of: find.byType(FallCountdownDialog), matching: find.byType(SingleChildScrollView)),
           );
-          final instruction = tester.getRect(find.textContaining('False alarm?'));
+          final instruction = tester.getRect(find.textContaining('called automatically'));
           if (phone.value.width == 320 && scale == 2.0) {
             final scrollable = tester.state<ScrollableState>(
               find.descendant(of: find.byType(FallCountdownDialog), matching: find.byType(Scrollable)),
@@ -504,7 +504,7 @@ void main() {
             expect(
               instruction.bottom,
               lessThanOrEqualTo(viewport.bottom + 0.5),
-              reason: 'false-alarm instruction clipped on a ${phone.key} phone at ${scale}x',
+              reason: 'explanation clipped on a ${phone.key} phone at ${scale}x',
             );
           }
           // Tear the dialog down so its timer stops with it.
@@ -524,7 +524,7 @@ void main() {
     addTearDown(tester.view.reset);
     final screens = _screens();
     const labels = {
-      'profile, reading': ['System', 'Light', 'Dark', 'Graphite', 'Indigo', 'Teal', 'Rose'],
+      'profile, reading': ['System', 'Light', 'Dark', 'Teal', 'Graphite', 'Indigo', 'Rose'],
       'trends, heart rate': ['Heart rate', 'Blood oxygen'],
     };
     final everyWard = [...AppPalettes.allFor(isDark: false), ...AppPalettes.allFor(isDark: true)];
@@ -574,11 +574,11 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the top bar carries the brand plaque and the page name, and no Log out', (tester) async {
+  testWidgets('the top bar carries the logo and the page name, and no Log out', (tester) async {
     final handle = tester.ensureSemantics();
     final p = palettes.first;
     await tester.pumpWidget(_app(p, 1.0, (p) => Scaffold(appBar: MwTopBar(palette: p, title: 'Live Vitals'))));
-    expect(find.byType(MediWristTile), findsOneWidget);
+    expect(find.byType(MediWristLogo), findsOneWidget);
     expect(find.text('Live Vitals'), findsOneWidget);
     expect(find.bySemanticsLabel('Live Vitals'), findsOneWidget);
     // Logging out stops fall monitoring, so it lives in Profile only.

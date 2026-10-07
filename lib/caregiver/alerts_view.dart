@@ -263,7 +263,7 @@ class _NothingOpen extends StatelessWidget {
           // reports one.
           MwGlyphWell(palette: p, icon: Icons.done_all_rounded, color: p.safeInk, fill: p.safeWash),
           const SizedBox(width: Mw.space3),
-          Expanded(child: Text('Nothing Needs Your Attention', style: Theme.of(context).textTheme.titleSmall)),
+          Expanded(child: Text('No Open Alerts', style: Theme.of(context).textTheme.titleSmall)),
         ],
       ),
     );
@@ -311,7 +311,10 @@ class _AcknowledgeAllButton extends StatelessWidget {
   Widget build(BuildContext context) {
     // Words only: with a glyph it no longer fits beside the legend and
     // the count on an ordinary phone.
-    return TextButton(onPressed: busy ? null : onPressed, child: Text(busy ? 'Acknowledging…' : 'Acknowledge all'));
+    return MwOnBody(
+      palette: palette,
+      child: TextButton(onPressed: busy ? null : onPressed, child: Text(busy ? 'Acknowledging…' : 'Acknowledge all')),
+    );
   }
 }
 
@@ -331,11 +334,11 @@ class _ClearButton extends StatelessWidget {
       message: 'Clear acknowledged alerts',
       child: TextButton.icon(
         onPressed: clearing ? null : onPressed,
-        style: TextButton.styleFrom(foregroundColor: palette.inkSoft, iconColor: palette.inkSoft),
+        style: TextButton.styleFrom(foregroundColor: palette.bodyInkSoft, iconColor: palette.bodyInkSoft),
         icon: clearing
             ? SizedBox.square(
                 dimension: 16,
-                child: CircularProgressIndicator(strokeWidth: 2.2, color: palette.inkFaint),
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: palette.bodyInkFaint),
               )
             : const Icon(Icons.delete_sweep_outlined, size: 20),
         label: Text(clearing ? 'Clearing…' : 'Clear'),
@@ -693,9 +696,9 @@ class _TimelineEntry extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(what, style: text.titleMedium!.copyWith(color: p.inkSoft)),
+                    Text(what, style: text.titleMedium!.copyWith(color: p.bodyInkSoft)),
                     const SizedBox(height: 2),
-                    Text(careEventTime(alert.timestamp), style: text.bodySmall),
+                    Text(careEventTime(alert.timestamp), style: text.bodySmall!.copyWith(color: p.bodyInkFaint)),
                   ],
                 ),
               ),
@@ -714,5 +717,5 @@ class _Rail extends StatelessWidget {
   const _Rail({required this.palette});
 
   @override
-  Widget build(BuildContext context) => Container(width: 2, color: palette.edge);
+  Widget build(BuildContext context) => Container(width: 2, color: palette.bodyEdge);
 }

@@ -275,7 +275,7 @@ Map<String, Render> renderScreens() => {
           ModalBarrier(color: Colors.black.withValues(alpha: 0.54)),
           FallCountdownDialog(
             palette: palette(dark),
-            seconds: 30,
+            seconds: 15,
             onExpire: () async {},
             onCancel: () async {},
             onCallNow: () async {},

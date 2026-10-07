@@ -729,7 +729,7 @@ class CareHoldingScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                MediWristTile(size: 64, color: p.zone, glyphColor: p.onZone),
+                const MediWristLogo(height: 64),
                 const SizedBox(height: 20),
                 Text('Opening MediWrist…', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
                 const SizedBox(height: 16),
@@ -862,19 +862,7 @@ class CareTopBar extends StatelessWidget implements PreferredSizeWidget {
           child: InkWell(
             onTap: onOpenProfile,
             borderRadius: BorderRadius.circular(14),
-            child: SizedBox.square(
-              dimension: 48,
-              // The one solid brand moment on the pale day band; by night,
-              // inverted to a pale tile on the deep band, like the symbol
-              // plate on a lit ward sign.
-              child: Center(
-                child: MediWristTile(
-                  size: 36,
-                  color: palette.isDark ? palette.onBand : palette.zone,
-                  glyphColor: palette.isDark ? palette.band : palette.onZone,
-                ),
-              ),
-            ),
+            child: const SizedBox.square(dimension: 48, child: Center(child: MediWristLogo(height: 26))),
           ),
         ),
       ),

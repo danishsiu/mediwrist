@@ -1,0 +1,19 @@
+name: mediwrist_caller
+description: Places a phone call through Android's telephony service, from any engine (including background isolates), with no Activity.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.mediwrist.caller
+        pluginClass: MediwristCallerPlugin

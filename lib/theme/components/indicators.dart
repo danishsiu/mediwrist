@@ -190,7 +190,10 @@ class MwEngravedRule extends StatelessWidget {
   final AppPalette palette;
   final double height;
 
-  const MwEngravedRule({super.key, required this.palette, this.height = 12});
+  /// Cut straight into the body rather than inside a window.
+  final bool onBody;
+
+  const MwEngravedRule({super.key, required this.palette, this.height = 12, this.onBody = false});
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +201,7 @@ class MwEngravedRule extends StatelessWidget {
       child: SizedBox(
         height: height,
         width: double.infinity,
-        child: CustomPaint(painter: _RulePainter(palette)),
+        child: CustomPaint(painter: _RulePainter(palette, onBody: onBody)),
       ),
     );
   }
@@ -206,15 +209,26 @@ class MwEngravedRule extends StatelessWidget {
 
 class _RulePainter extends CustomPainter {
   final AppPalette palette;
+  final bool onBody;
 
-  _RulePainter(this.palette);
+  _RulePainter(this.palette, {required this.onBody});
 
   @override
   void paint(Canvas canvas, Size size) {
     final y = (size.height / 2).floorToDouble() + 0.5;
-    engrave(canvas, Path()..moveTo(0, y)..lineTo(size.width, y), palette, width: 1, cut: palette.hairline);
+    final cut = onBody ? palette.bodyShade : palette.hairline;
+    engrave(
+      canvas,
+      Path()
+        ..moveTo(0, y)
+        ..lineTo(size.width, y),
+      palette,
+      width: 1,
+      cut: cut,
+      onBody: onBody,
+    );
   }
 
   @override
-  bool shouldRepaint(_RulePainter old) => old.palette != palette;
+  bool shouldRepaint(_RulePainter old) => old.palette != palette || old.onBody != onBody;
 }

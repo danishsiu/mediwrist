@@ -46,9 +46,9 @@ class ProfileData {
 
 /// Appearance + privacy preferences, synced so they persist across devices.
 class SettingsData {
-  /// One of the caregiver-side colourway ids: 'graphite' | 'indigo' |
-  /// 'teal' | 'rose' (see AppPalettes in theme/palette.dart). Ids from
-  /// older builds ('sky', 'blue', 'violet', 'ruby', 'haiti') map to the
+  /// One of the caregiver-side colourway ids: 'teal' | 'graphite' | 'indigo' |
+  /// 'rose' (see AppPalettes in theme/palette.dart). Ids from
+  /// older builds ('mediwrist', 'sky', 'blue', 'violet', 'ruby', 'haiti') map to the
   /// default, and anything else (e.g. 'ocean'/'light'/'system') falls back
   /// to it via AppPalettes.resolve, so no migration is needed. The default
   /// below is read from AppPalettes rather than spelled out, so a new

@@ -5,6 +5,42 @@ import '../palette.dart';
 import '../theme_data.dart';
 import '../tokens.dart';
 
+/// A field with its name set above it rather than inside, so the name never
+/// moves or shrinks as the caregiver types. The two are merged, so a screen
+/// reader announces the field by its name. [onBody] for a form printed on
+/// the body rather than inside a window.
+class MwLabelledField extends StatelessWidget {
+  final AppPalette palette;
+  final String label;
+  final Widget field;
+  final bool onBody;
+
+  const MwLabelledField({
+    super.key,
+    required this.palette,
+    required this.label,
+    required this.field,
+    this.onBody = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelMedium!;
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: Mw.space1, bottom: Mw.space2),
+            child: Text(label, style: onBody ? style.copyWith(color: palette.bodyInkSoft) : style),
+          ),
+          field,
+        ],
+      ),
+    );
+  }
+}
+
 /// A group's legend, printed on the body above its window: small, muted,
 /// Title Case like every header, the same for every section, with or without an action
 /// beside it. Always one touch target tall, so a legend with a key lines up
@@ -21,7 +57,7 @@ class MwLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = Semantics(
       header: true,
-      child: Text(text, style: Theme.of(context).textTheme.labelMedium),
+      child: Text(text, style: Theme.of(context).textTheme.labelMedium!.copyWith(color: palette.bodyInkSoft)),
     );
     return Padding(
       padding: const EdgeInsets.only(left: Mw.space1),

@@ -45,6 +45,8 @@ void main() {
         addTearDown(tester.view.reset);
         await tester.pumpWidget(RepaintBoundary(key: key, child: entry.value(dark, _scale)));
         await tester.pump(const Duration(milliseconds: 100));
+        // Let the logo's asset decode for real before the frame is taken.
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
         await tester.pump(const Duration(seconds: 3));
         final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
         final name = '${entry.key}-${dark ? 'dark' : 'light'}${_scale == 1.0 ? '' : '-x$_scale'}${_width == 360 ? '' : '-w${_width.toInt()}'}${_height == 800 ? '' : '-h${_height.toInt()}'}${_insets == 0 ? '' : '-i${_insets.toInt()}'}';

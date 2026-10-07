@@ -312,7 +312,7 @@ The phone is drawn as the wristband's home unit, the kind of moulded appliance t
 
 The system is calm and dense enough to read in one glance. A caregiver opens Vitals, sees the status ring whole and green, reads "All clear" and two large figures in their windows, and leaves. When something is wrong the unit changes its shape as well as its colour: the ring notches for a reading out of range and breaks for a fall. During a fall the ring's place is taken by the round Call key, with "Mark as safe" beneath it. Depth comes only from light falling across the moulding. There are no drop shadows, no gradients, no glass and no cards floating on the page.
 
-Four colourways share one body of rules. Graphite, the default, is untinted. Indigo, Teal and Rose tint the body in their own hue, but what the caregiver reads (windows, faces, text) and what the status says never change with the theme.
+Four colourways share one body of rules. **Teal is the default and the main colour** (the owner's choice, 2026-10-06; a logo-blue colourway was tried that day and dropped). Graphite is untinted. Teal, Indigo and Rose tint the body in their own hue, but what the caregiver reads (windows, faces, text) and what the status says never change with the theme. (Some tokens below name Graphite as the default; `lib/theme/palette.dart` is the source of truth.)
 
 **Key Characteristics:**
 - Raised means press, recessed means read, latched means selected.
@@ -482,7 +482,7 @@ A group's name printed on the body above its window, in the section legend style
 - **Dialogs:** face panels, 28 corners, a hairline edge, and a headline-small title. Actions are a text key (Cancel) and a primary key.
 
 ### Brand moments
-The sign-in screen engraves a heartbeat trace through the brand plaque across the body, and a blood-oxygen pulse wave in the free body below the form. Each writes itself in once and then holds. Between sign-in and the app, the mark draws itself (ring, then pulse) and lifts away. Both honour Remove animations. The Google sign-in key sets its label in Roboto 500, as Google's branding requires; it is the only Roboto in the app.
+The logo is the owner's artwork (`MediWristLogo`), shown on its own with no plaque wherever the app shows its mark. The sign-in screen is the owner's "Refined, in one panel" sign-in (2026-10-06): the logo at 64dp, "MediWrist" in Rubik (`headlineMedium`), "Sign in to your caregiver account", then one recessed `MwWindow` holding the two fields (labels above, merged for screen readers; wells in the key face), Forgot password and Sign in; then "or" (engraved rules either side meeting at a small recessed pill), Google and Create account. No heartbeat traces; "Forgot password?" at the smaller legend size (`labelMedium`). By night the panel is a deep teal pane (window blended 60% toward `accentWash`) with darker teal wells and the logo's cyan (`AppPalettes.logoGlow`) as a lit rim along its top edge (`_GlassRim`), the owner's "teal glass edge"; the "or" pill takes the same teal. By day it stays the ordinary window. 48dp fields and keys, 360dp wide. The logo and words rise in once and hold. (Before that it engraved a heartbeat trace through the logo across the body, and a blood-oxygen pulse wave in the free body below the form.) Each writes itself in once and then holds. Between sign-in and the app, the logo writes itself in from left to right and lifts away. Both honour Remove animations. The Google sign-in key sets its label in Roboto 500, as Google's branding requires; it is the only Roboto in the app.
 
 ## Do's and Don'ts
 

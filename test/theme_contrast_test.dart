@@ -38,7 +38,10 @@ void main() {
     // actually painted on, in both appearances, in every colourway.
     for (final p in palettes) {
       final mode = p.isDark ? 'dark' : 'light';
-      final surfaces = [('body', p.body), ('window', p.window), ('face', p.face)];
+      // What is read in a window or on a key takes the window tones; what
+      // is printed straight on the body takes the body tones. They differ
+      // only where the body is dark under light windows (MediWrist by day).
+      final surfaces = [('window', p.window), ('face', p.face)];
 
       test('${p.id} ($mode): text tones clear 4.5:1 on the body, a window and a key', () {
         for (final (name, bg) in surfaces) {
@@ -46,8 +49,11 @@ void main() {
           expect(_contrast(p.inkSoft, bg), greaterThanOrEqualTo(4.5), reason: 'inkSoft on $name');
           expect(_contrast(p.inkFaint, bg), greaterThanOrEqualTo(4.5), reason: 'inkFaint (captions) on $name');
         }
+        expect(_contrast(p.bodyInk, p.body), greaterThanOrEqualTo(4.5), reason: 'bodyInk on the body');
+        expect(_contrast(p.bodyInkSoft, p.body), greaterThanOrEqualTo(4.5), reason: 'bodyInkSoft on the body');
+        expect(_contrast(p.bodyInkFaint, p.body), greaterThanOrEqualTo(4.5), reason: 'bodyInkFaint on the body');
         // The page title sits on the body at a glance.
-        expect(_contrast(p.ink, p.body), greaterThanOrEqualTo(7.0), reason: 'page title on the body');
+        expect(_contrast(p.bodyInk, p.body), greaterThanOrEqualTo(7.0), reason: 'page title on the body');
       });
 
       test('${p.id} ($mode): the colourway reads as text, as a key and when latched', () {
@@ -56,6 +62,7 @@ void main() {
         for (final (name, bg) in surfaces) {
           expect(_contrast(p.accent, bg), greaterThanOrEqualTo(4.5), reason: 'accent on $name');
         }
+        expect(_contrast(p.bodyAccent, p.body), greaterThanOrEqualTo(4.5), reason: 'text keys on the body');
         // The primary key carries its legend, and stands out from the body
         // as the thing to press.
         expect(_contrast(p.onKey, p.key), greaterThanOrEqualTo(4.5), reason: 'legend on the primary key');
@@ -70,6 +77,7 @@ void main() {
         for (final (name, bg) in surfaces) {
           expect(_contrast(p.edge, bg), greaterThanOrEqualTo(3.0), reason: 'edge on $name');
         }
+        expect(_contrast(p.bodyEdge, p.body), greaterThanOrEqualTo(3.0), reason: 'edges and rails on the body');
       });
 
       test('${p.id} ($mode): every status panel reads in full', () {
@@ -113,13 +121,15 @@ void main() {
         expect(_contrast(Colors.white, p.dangerKey), greaterThanOrEqualTo(4.5), reason: 'white on the Call key');
         expect(_contrast(p.dangerKey, p.dangerWash), greaterThanOrEqualTo(3.0), reason: 'Call key on the fall panel');
         expect(_contrast(p.safeInk, p.safeWash), greaterThanOrEqualTo(4.5), reason: 'Mark as safe legend');
-        expect(_contrast(p.dangerInk, p.body), greaterThanOrEqualTo(4.5), reason: 'Delete account legend');
+        expect(_contrast(p.bodyDangerInk, p.body), greaterThanOrEqualTo(4.5), reason: 'Delete account legend');
+        // The top bar names a fall in red words on the body.
+        expect(_contrast(p.bodyDangerInk, p.body), greaterThanOrEqualTo(4.5), reason: 'Fall Detected in the top bar');
       });
 
       test('${p.id} ($mode): every glyph well reads', () {
         // Severity and empty-state glyphs, each on the well it's pressed into.
         for (final (name, glyph, fill) in [
-          ('neutral', p.inkSoft, p.body),
+          ('neutral', p.inkSoft, p.wellFill),
           ('safe', p.safeInk, p.safeWash),
           ('warn', p.warnInk, p.warnWash),
           ('danger', p.dangerInk, p.dangerWash),
@@ -137,9 +147,17 @@ void main() {
       // body, what you press stands off it. By tone as well as by shading.
       for (final p in palettes) {
         final mode = '${p.id} ${p.isDark ? 'dark' : 'light'}';
-        expect(_luminance(p.window), lessThan(_luminance(p.body)), reason: '$mode: window must sit below the body');
-        expect(_luminance(p.face), greaterThan(_luminance(p.body)), reason: '$mode: a key must stand off the body');
-        expect(_contrast(p.window, p.body), greaterThanOrEqualTo(1.08), reason: '$mode: window a visible step down');
+        if (p.isDark) {
+          // By night a window is a deep pane in the colourway's hue, lit a
+          // step above the body (the owner's 2026-10-06 audit pass), and a
+          // key still stands above the window it sits in.
+          expect(_luminance(p.window), greaterThan(_luminance(p.body)), reason: '$mode: a pane lit above the body');
+          expect(_luminance(p.face), greaterThan(_luminance(p.window)), reason: '$mode: a key above its pane');
+        } else {
+          expect(_luminance(p.window), lessThan(_luminance(p.body)), reason: '$mode: window must sit below the body');
+          expect(_luminance(p.face), greaterThan(_luminance(p.body)), reason: '$mode: a key must stand off the body');
+        }
+        expect(_contrast(p.window, p.body), greaterThanOrEqualTo(1.08), reason: '$mode: window a visible step');
         expect(_luminance(p.lip), lessThan(_luminance(p.face)), reason: '$mode: a key\'s lip is its shadow side');
         expect(_luminance(p.shade), lessThan(_luminance(p.window)), reason: '$mode: a recess is shaded at its top');
       }
@@ -151,11 +169,9 @@ void main() {
         final first = all.first;
         final mode = isDark ? 'dark' : 'light';
         for (final p in all) {
-          // Windows, keys and text are one neutral ramp, so a reading always
-          // sits on the same ground whatever the theme.
+          // Text and the lines around it are one neutral ramp, so a reading
+          // always reads the same whatever the theme.
           for (final (name, tone, base) in [
-            ('window', p.window, first.window),
-            ('face', p.face, first.face),
             ('groove', p.groove, first.groove),
             ('hairline', p.hairline, first.hairline),
             ('edge', p.edge, first.edge),
@@ -165,12 +181,17 @@ void main() {
           ]) {
             expect(tone, base, reason: '${p.id} $mode $name differs from the other colourways');
           }
+          // Windows (and keys by night) lean toward their own colourway
+          // (2026-10-06), faintly: never a neighbour's hue, never loud.
           for (final (name, tone) in [('window', p.window), ('face', p.face)]) {
-            expect(_spread(tone), lessThan(0.025), reason: '${p.id} $mode $name is tinted');
+            expect(_spread(tone), lessThan(0.12), reason: '${p.id} $mode $name is tinted too hard');
+            if (_spread(tone) >= 8 / 255) {
+              expect(_hueApart(tone, p.accent), lessThan(30), reason: '${p.id} $mode $name is not in its own hue');
+            }
           }
-          if (p.id == AppPalettes.defaultHueId) {
-            // The default unit is untinted porcelain by day and charcoal by
-            // night: no hue for a reading or an accent to fight.
+          if (p.id == 'graphite') {
+            // Graphite is untinted porcelain by day and charcoal by night:
+            // no hue for a reading or an accent to fight.
             expect(_spread(p.body), lessThan(0.025), reason: '${p.id} $mode body picked up a tint');
           } else {
             // A picked colourway visibly carries its own hue into the body
@@ -202,40 +223,48 @@ void main() {
   });
 
   group('palette resolution', () {
-    test('defaults to the graphite colourway in light mode', () {
+    test('defaults to the teal colourway in light mode', () {
       final controller = ThemeController();
-      expect(controller.palette.id, 'graphite');
-      expect(controller.palette.label, 'Graphite');
+      expect(controller.palette.id, 'teal');
+      expect(controller.palette.label, 'Teal');
       expect(controller.palette.isDark, isFalse);
     });
 
     test('offers four colourways, the default first', () {
-      expect(AppPalettes.allFor(isDark: false).map((p) => p.id), ['graphite', 'indigo', 'teal', 'rose']);
+      expect(AppPalettes.allFor(isDark: false).map((p) => p.id), ['teal', 'graphite', 'indigo', 'rose']);
     });
 
     test('a colour saved by an older build keeps its colourway', () {
       // The four current ids are the ones older builds already stored.
-      for (final id in ['indigo', 'teal', 'rose', 'graphite']) {
+      for (final id in ['teal', 'graphite', 'indigo', 'rose']) {
         expect(AppPalettes.resolve(id).id, id);
         expect(AppPalettes.resolve(id, isDark: true).id, id);
       }
     });
 
     test('retired and unknown ids land on the default', () {
-      for (final id in ['sky', 'blue', 'violet', 'ruby', 'haiti', 'ocean', 'midnight', 'light', 'dark', '']) {
-        expect(AppPalettes.resolve(id).id, 'graphite', reason: id);
-        expect(AppPalettes.resolve(id, isDark: true).id, 'graphite', reason: id);
+      for (final id in ['mediwrist', 'sky', 'blue', 'violet', 'ruby', 'haiti', 'ocean', 'midnight', 'light', 'dark', '']) {
+        expect(AppPalettes.resolve(id).id, 'teal', reason: id);
+        expect(AppPalettes.resolve(id, isDark: true).id, 'teal', reason: id);
       }
     });
 
-    test('the default accent never lands on a status hue', () {
-      // What you can press must never be read as a status.
+    test('the default accent and key never land on a status hue', () {
+      // What you can press must never be read as a status. Teal sits about
+      // 45° from the in-range green, deep and greyed where the green is
+      // mid-tone and saturated, so the bar is 40° here rather than the 60°
+      // the old Graphite default cleared (the owner chose Teal, 2026-10-06).
       for (final isDark in [false, true]) {
         final p = AppPalettes.resolve(AppPalettes.defaultHueId, isDark: isDark);
         for (final (name, status) in [('safe', p.safe), ('warn', p.warn), ('danger', p.danger)]) {
           expect(
+            _hueApart(p.key, status),
+            greaterThan(40),
+            reason: 'the default key sits too close to $name (${isDark ? 'dark' : 'light'})',
+          );
+          expect(
             _hueApart(p.accent, status),
-            greaterThan(60),
+            greaterThan(40),
             reason: 'the default accent sits too close to $name (${isDark ? 'dark' : 'light'})',
           );
         }

@@ -1,4 +1,4 @@
-const {onValueUpdated} = require("firebase-functions/v2/database");
+const {onValueUpdated, onValueWritten} = require("firebase-functions/v2/database");
 const {logger} = require("firebase-functions");
 const admin = require("firebase-admin");
 
@@ -53,17 +53,23 @@ exports.notifyOnFallDetected = onValueUpdated(
         return null;
       }
 
+      // Shown by Android even when the app is closed. The data part wakes
+      // the app's monitoring service, which runs the 15-second countdown
+      // and calls the patient if nobody answers; its own notification
+      // then replaces this one (same channel, the app clears this tag).
       await admin.messaging().send({
         token,
         notification: {
           title: `Fall Detected: ${patientName}`,
-          body: "Open MediWrist immediately to respond, or call the patient directly.",
+          body: "MediWrist will call the patient in 15 seconds unless you respond.",
         },
+        data: {type: "fall"},
         android: {
           priority: "high",
           notification: {
-            channelId: "fall_alerts",
-            sound: "default",
+            channelId: "fall_alerts_v3",
+            tag: "mediwrist_fall_push",
+            sound: "fall_alarm",
           },
         },
       });
@@ -81,6 +87,79 @@ exports.notifyOnFallDetected = onValueUpdated(
       return null;
     } catch (error) {
       logger.error(`Failed to send fall notification for ${uid}:`, error);
+      return null;
+    }
+  },
+);
+
+/**
+ * A reading crossing out of the safe range (heart rate outside the
+ * thresholds, blood oxygen below its minimum) sends one ordinary push,
+ * with the normal buzz, so the caregiver hears about it with the app
+ * closed. It fires on the crossing only, not on every reading while it
+ * stays out of range. The app's monitoring service shows the same alert
+ * itself when it's running, and clears this push if so.
+ */
+exports.notifyOnAbnormalVitals = onValueWritten(
+  {
+    ref: "/patients/{uid}/current_vitals",
+    instance: DB_INSTANCE,
+  },
+  async (event) => {
+    const uid = event.params.uid;
+    const before = event.data.before.val() || {};
+    const after = event.data.after.val() || {};
+    if (!after.heartRate && !after.spo2) return null;
+
+    const db = admin.database();
+    try {
+      const t = (await db.ref("system_config/alert_thresholds").get()).val() || {};
+      const minHr = t.minHeartRate ?? 50;
+      const maxHr = t.maxHeartRate ?? 120;
+      const minSpo2 = t.minSpo2 ?? 92;
+      const hrOut = (v) => typeof v === "number" && v > 0 && (v < minHr || v > maxHr);
+      const spo2Out = (v) => typeof v === "number" && v > 0 && v < minSpo2;
+
+      const alerts = [];
+      if (hrOut(after.heartRate) && !hrOut(before.heartRate)) {
+        alerts.push({
+          kind: "hr",
+          title: after.heartRate > maxHr ? "Heart Rate High" : "Heart Rate Low",
+          body: `Heart rate is ${after.heartRate} bpm, outside the safe range of ${minHr}–${maxHr} bpm.`,
+        });
+      }
+      if (spo2Out(after.spo2) && !spo2Out(before.spo2)) {
+        alerts.push({
+          kind: "spo2",
+          title: "Blood Oxygen Low",
+          body: `Blood oxygen is ${after.spo2}%, below the safe level of ${minSpo2}%.`,
+        });
+      }
+      if (alerts.length === 0) return null;
+
+      const [profileSnap, tokenSnap] = await Promise.all([
+        db.ref(`patients/${uid}/profile`).get(),
+        db.ref(`patients/${uid}/fcm_token`).get(),
+      ]);
+      const token = tokenSnap.val();
+      if (!token) return null;
+      const patientName = (profileSnap.val() || {}).name || "Patient";
+
+      for (const a of alerts) {
+        await admin.messaging().send({
+          token,
+          notification: {title: `${a.title}: ${patientName}`, body: a.body},
+          data: {type: "vital", kind: a.kind},
+          android: {
+            priority: "high",
+            notification: {channelId: "vital_alerts", tag: `mediwrist_${a.kind}_push`, sound: "default"},
+          },
+        });
+      }
+      logger.info(`Reading alert sent for patient ${uid}: ${alerts.map((a) => a.kind).join(", ")}`);
+      return null;
+    } catch (error) {
+      logger.error(`Failed to send reading alert for ${uid}:`, error);
       return null;
     }
   },

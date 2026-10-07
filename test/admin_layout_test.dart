@@ -9,6 +9,7 @@ import 'package:mediwrist/Admin%20section/system_overview.dart';
 import 'package:mediwrist/Admin%20section/users_links.dart';
 import 'package:mediwrist/admin_service.dart';
 import 'package:mediwrist/audit_service.dart';
+import 'package:mediwrist/mediwrist_logo.dart';
 import 'package:mediwrist/Admin%20section/call_light/care_theme.dart';
 import 'package:mediwrist/Admin%20section/call_light/theme_palette.dart';
 
@@ -250,9 +251,13 @@ void main() {
       expect(loggedOut, isTrue);
     });
 
-    testWidgets('the brand mark replaces the old image logo', (tester) async {
+    testWidgets('the logo is the bundled MediWrist artwork, never the old missing JPEG', (tester) async {
       await pumpAt(tester, const Size(360, 780));
-      expect(find.byType(Image), findsNothing);
+      expect(find.byType(MediWristLogo), findsOneWidget);
+      final images = tester.widgetList<Image>(find.byType(Image));
+      for (final image in images) {
+        expect((image.image as AssetImage).assetName, MediWristLogo.asset);
+      }
       expect(find.bySemanticsLabel('MediWrist'), findsOneWidget);
     });
 

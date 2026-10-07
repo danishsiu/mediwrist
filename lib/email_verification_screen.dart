@@ -208,20 +208,28 @@ class EmailVerificationView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: MediWristTile(size: 60, color: p.key, glyphColor: p.onKey)),
+        const Center(child: MediWristLogo(height: 60)),
         const SizedBox(height: Mw.space5),
         Semantics(
           header: true,
-          child: Text('Check Your Email', textAlign: TextAlign.center, style: text.headlineMedium),
+          child: Text(
+            'Check Your Email',
+            textAlign: TextAlign.center,
+            style: text.headlineMedium!.copyWith(color: p.bodyInk),
+          ),
         ),
         const SizedBox(height: Mw.space6),
+        // Like sign-in: what was sent and the key that answers it in one
+        // panel, the quieter ways out as small links below.
         MwWindow(
           palette: p,
-          padding: const EdgeInsets.fromLTRB(Mw.space5, Mw.space6, Mw.space5, Mw.space6),
+          padding: const EdgeInsets.fromLTRB(Mw.space4, Mw.space5, Mw.space4, Mw.space4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(child: MwGlyphWell(palette: p, icon: Icons.mark_email_unread_outlined, color: p.accent, size: 48)),
+              Center(
+                child: MwGlyphWell(palette: p, icon: Icons.mark_email_unread_outlined, color: p.accent, size: 48),
+              ),
               const SizedBox(height: Mw.space4),
               Text('We sent a verification link to', textAlign: TextAlign.center, style: text.bodyMedium),
               const SizedBox(height: Mw.space1),
@@ -234,33 +242,37 @@ class EmailVerificationView extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: text.bodyMedium,
               ),
+              const SizedBox(height: Mw.space5),
+              FilledButton(
+                onPressed: checking ? null : onCheck,
+                style: FilledButton.styleFrom(minimumSize: const Size(64, Mw.target)),
+                child: checking
+                    ? SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
+                      )
+                    : const Text('I’ve verified, continue'),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: Mw.space6),
-        FilledButton(
-          onPressed: checking ? null : onCheck,
-          child: checking
-              ? SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
-                )
-              : const Text('I’ve verified, continue'),
-        ),
-        const SizedBox(height: Mw.space2),
-        TextButton(
-          onPressed: (cooling || resending) ? null : onResend,
-          child: Text(
-            cooling
-                ? 'Resend in $resendCooldown ${resendCooldown == 1 ? 'second' : 'seconds'}'
-                : (resending ? 'Sending…' : 'Resend verification email'),
-            textAlign: TextAlign.center,
+        const SizedBox(height: Mw.space3),
+        MwOnBody(
+          palette: p,
+          child: TextButton(
+            style: TextButton.styleFrom(textStyle: text.labelMedium),
+            onPressed: (cooling || resending) ? null : onResend,
+            child: Text(
+              cooling
+                  ? 'Resend in $resendCooldown ${resendCooldown == 1 ? 'second' : 'seconds'}'
+                  : (resending ? 'Sending…' : 'Resend verification email'),
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
-        const SizedBox(height: Mw.space2),
         TextButton(
           onPressed: onSignOut,
-          style: TextButton.styleFrom(foregroundColor: p.inkSoft),
+          style: TextButton.styleFrom(foregroundColor: p.bodyInkSoft, textStyle: text.labelMedium),
           child: const Text('Log out'),
         ),
       ],
