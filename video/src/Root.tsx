@@ -1,6 +1,7 @@
 import React from 'react';
 import {Composition, Folder} from 'remotion';
 import {MediWristAd} from './MediWristAd';
+import {MediWristAd as MediWristAdLight} from './adlight/AdLight';
 import {S1Problem} from './scenes/S1Problem';
 import {S2Meet} from './scenes/S2Meet';
 import {S3Monitor} from './scenes/S3Monitor';
@@ -19,14 +20,83 @@ import {Support} from './promo/scenes/Support';
 import {Personalise} from './promo/scenes/Personalise';
 import {EndCard} from './promo/scenes/EndCard';
 import {SEQ, TOTAL} from './promo/timing';
+import {calculateFilmMetadata, Film} from './film/Film';
+import {PLANNED} from './film/timeline';
+import {S00Intro} from './film/scenes/S00Intro';
+import {S01Worry} from './film/scenes/S01Worry';
+import {S02Meet} from './film/scenes/S02Meet';
+import {S03AllClear} from './film/scenes/S03AllClear';
+import {S04Fall} from './film/scenes/S04Fall';
+import {S05Support} from './film/scenes/S05Support';
+import {S06Personalise} from './film/scenes/S06Personalise';
+import {S07End} from './film/scenes/S07End';
+import {ScreenCheck} from './film/dev/ScreenCheck';
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      {/* The 2026-10-07 promo: real app screens, Teal, 60 s. */}
-      <Folder name="Promo">
-        <Composition id="MediWristPromo" component={Promo} durationInFrames={TOTAL} fps={30} width={1920} height={1080} />
-        <Composition id="MediWristPromoVertical" component={Promo} durationInFrames={TOTAL} fps={30} width={1080} height={1920} />
+      {/* The MediWrist film (2026-10-07, second cut): illustrated, narrated,
+          app screens rebuilt in code. Its length follows the voiceover. */}
+      <Folder name="Film">
+        <Composition
+          id="MediWristPromo"
+          component={Film}
+          durationInFrames={PLANNED.total}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{durations: null}}
+          calculateMetadata={calculateFilmMetadata}
+        />
+        <Composition
+          id="MediWristPromoVertical"
+          component={Film}
+          durationInFrames={PLANNED.total}
+          fps={30}
+          width={1080}
+          height={1920}
+          defaultProps={{durations: null}}
+          calculateMetadata={calculateFilmMetadata}
+        />
+        <Folder name="Film-scenes">
+          <Composition id="Film-0-Intro" component={S00Intro} durationInFrames={PLANNED.scenes.intro.duration} fps={30} width={1920} height={1080} />
+          <Composition id="Film-1-Worry" component={S01Worry} durationInFrames={PLANNED.scenes.worry.duration} fps={30} width={1920} height={1080} />
+          <Composition id="Film-2-Meet" component={S02Meet} durationInFrames={PLANNED.scenes.meet.duration} fps={30} width={1920} height={1080} />
+          <Composition id="Film-3-AllClear" component={S03AllClear} durationInFrames={PLANNED.scenes.allClear.duration} fps={30} width={1920} height={1080} />
+          <Composition id="Film-4-Fall" component={S04Fall} durationInFrames={PLANNED.scenes.fall.duration} fps={30} width={1920} height={1080} />
+          <Composition id="Film-5-Support" component={S05Support} durationInFrames={PLANNED.scenes.support.duration} fps={30} width={1920} height={1080} />
+          <Composition id="Film-6-Personalise" component={S06Personalise} durationInFrames={PLANNED.scenes.personalise.duration} fps={30} width={1920} height={1080} />
+          <Composition id="Film-7-End" component={S07End} durationInFrames={PLANNED.scenes.end.duration} fps={30} width={1920} height={1080} />
+        </Folder>
+        <Folder name="Film-scenes-vertical">
+          <Composition id="Film-0-Intro-V" component={S00Intro} durationInFrames={PLANNED.scenes.intro.duration} fps={30} width={1080} height={1920} />
+          <Composition id="Film-1-Worry-V" component={S01Worry} durationInFrames={PLANNED.scenes.worry.duration} fps={30} width={1080} height={1920} />
+          <Composition id="Film-2-Meet-V" component={S02Meet} durationInFrames={PLANNED.scenes.meet.duration} fps={30} width={1080} height={1920} />
+          <Composition id="Film-3-AllClear-V" component={S03AllClear} durationInFrames={PLANNED.scenes.allClear.duration} fps={30} width={1080} height={1920} />
+          <Composition id="Film-4-Fall-V" component={S04Fall} durationInFrames={PLANNED.scenes.fall.duration} fps={30} width={1080} height={1920} />
+          <Composition id="Film-5-Support-V" component={S05Support} durationInFrames={PLANNED.scenes.support.duration} fps={30} width={1080} height={1920} />
+          <Composition id="Film-6-Personalise-V" component={S06Personalise} durationInFrames={PLANNED.scenes.personalise.duration} fps={30} width={1080} height={1920} />
+          <Composition id="Film-7-End-V" component={S07End} durationInFrames={PLANNED.scenes.end.duration} fps={30} width={1080} height={1920} />
+        </Folder>
+        <Folder name="Film-checks">
+          <Composition
+            id="Film-ScreenCheck"
+            component={ScreenCheck}
+            durationInFrames={1}
+            fps={30}
+            width={720}
+            height={1600}
+            defaultProps={{screen: 'vitals-clear' as const, dark: false}}
+          />
+        </Folder>
+      </Folder>
+
+      {/* The first 2026-10-07 promo: real app screenshots, music only, 60 s.
+          Renamed from MediWristPromo / MediWristPromoVertical so the film
+          could take those names. */}
+      <Folder name="Promo-screens">
+        <Composition id="MediWristPromoScreens" component={Promo} durationInFrames={TOTAL} fps={30} width={1920} height={1080} />
+        <Composition id="MediWristPromoScreensVertical" component={Promo} durationInFrames={TOTAL} fps={30} width={1080} height={1920} />
         <Folder name="Promo-scenes">
           <Composition id="Promo-Hook" component={Hook} durationInFrames={SEQ.hook} fps={30} width={1920} height={1080} />
           <Composition id="Promo-Answer" component={Answer} durationInFrames={SEQ.answer} fps={30} width={1920} height={1080} />
@@ -38,6 +108,9 @@ export const RemotionRoot: React.FC = () => {
           <Composition id="Promo-End" component={EndCard} durationInFrames={SEQ.end} fps={30} width={1920} height={1080} />
         </Folder>
       </Folder>
+      {/* The light illustrated ad (the 2026-10-05 "v2" cut, rebuilt from that
+          session's own code), updated to the latest app: see src/adlight/. */}
+      <Composition id="MediWristAdLight" component={MediWristAdLight} durationInFrames={1800} fps={30} width={1920} height={1080} />
       <Composition id="MediWristAd" component={MediWristAd} durationInFrames={1800} fps={30} width={1920} height={1080} />
       <Folder name="Scenes">
         <Composition id="S1-Problem" component={S1Problem} durationInFrames={255} fps={30} width={1920} height={1080} />
