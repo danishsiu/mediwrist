@@ -104,6 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
         // dialog to trigger again if a new fall happens later.
         _fallDialogShown = false;
         _fallActive.value = false;
+        if (wasDanger) _stopFallSiren();
       }
 
       _checkThresholdBreach(vitals);
@@ -276,6 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 type: 'ALERT',
                 message: 'Auto-call to patient triggered: no response to fall alert within ${kFallCountdown.inSeconds} seconds',
               );
+              await _stopFallSiren();
               await _contactPatient();
             },
             onCancel: () async {
@@ -286,6 +288,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if (serviceOwns) {
                 FlutterBackgroundService().invoke('fallCallNow');
               } else {
+                await _stopFallSiren();
                 await _contactPatient();
               }
             },
@@ -293,6 +296,19 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+  }
+
+  /// Takes the fall alert down, the only way Android stops its siren early,
+  /// so it never plays over the call or after the fall is cleared. The
+  /// monitoring service does this for its own alert; without the service,
+  /// the alert is the app's (clearing it twice does no harm).
+  Future<void> _stopFallSiren() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await CareAlerts.clearFall();
+    } catch (e) {
+      debugPrint('Could not clear the fall alert: $e');
+    }
   }
 
   Future<void> _contactPatient() async {

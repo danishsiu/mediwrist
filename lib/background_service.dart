@@ -104,6 +104,7 @@ void _onServiceStart(ServiceInstance service) async {
     service.stopSelf();
   });
   service.on('fallCallNow').listen((_) => watch.callNow());
+  service.on('serverPush').listen((event) => watch.onServerPush(event?['tag'] as String? ?? ''));
 
   try {
     await watch.start();
@@ -130,6 +131,15 @@ class _CareWatch {
   bool _fallCalled = false;
   Timer? _countdown;
   final Set<String> _abnormal = {};
+
+  /// The fall alert on screen, kept so its siren can be sounded again.
+  ({DateTime deadline, String name, String number})? _fallAlert;
+
+  /// The fall alert is up, counting down, and no call has gone out yet.
+  bool get _sirenOn {
+    final alert = _fallAlert;
+    return _fallActive && !_fallCalled && alert != null && DateTime.now().isBefore(alert.deadline);
+  }
 
   Future<void> start() async {
     if (Firebase.apps.isEmpty) {
@@ -185,12 +195,8 @@ class _CareWatch {
     final deadline = DateTime.now().add(kFallCountdown);
     final (name, number) = await _patient();
     if (!_fallActive) return;
-    await CareAlerts.showFall(
-      uid: _uid!,
-      patientName: name,
-      patientNumber: number,
-      deadline: deadline,
-    );
+    _fallAlert = (deadline: deadline, name: name, number: number);
+    await _showFallAlert();
     // The plain server push, if it got here first, gives way to this one.
     await FlutterLocalNotificationsPlugin().cancel(id: 0, tag: kFallPushTag);
     if (!countDown) return;
@@ -208,8 +214,39 @@ class _CareWatch {
     debugPrint('MediWrist: monitoring saw the fall cleared');
     _fallActive = false;
     _fallCalled = false;
+    _fallAlert = null;
     _countdown?.cancel();
     CareAlerts.clearFall();
+  }
+
+  Future<void> _showFallAlert() {
+    final alert = _fallAlert!;
+    return CareAlerts.showFall(
+      uid: _uid!,
+      patientName: alert.name,
+      patientNumber: alert.number,
+      deadline: alert.deadline,
+    );
+  }
+
+  /// A server push landed while this watch runs. The watch's own alert says
+  /// the same thing, so the push is cleared, but not at once while the fall
+  /// siren sounds: Android plays one notification sound at a time, so the
+  /// push has taken the siren over, and clearing it would cut the siren
+  /// short. The fall alert is sounded again first (two seconds on, since
+  /// Android mutes an app's alerts that come less than a second apart), and
+  /// the push is cleared once the alert has the sound back.
+  Future<void> onServerPush(String tag) async {
+    // Still putting its own alert up: _startFall clears the push after.
+    if (tag == kFallPushTag && _fallActive && _fallAlert == null) return;
+    if (_sirenOn) {
+      await Future.delayed(const Duration(seconds: 2));
+      if (_sirenOn) {
+        await _showFallAlert();
+        await Future.delayed(const Duration(seconds: 1));
+      }
+    }
+    await FlutterLocalNotificationsPlugin().cancel(id: 0, tag: tag);
   }
 
   /// "Call patient", from the notification or the open app.
@@ -262,7 +299,8 @@ class _CareWatch {
   Future<void> _crossing(String kind, bool abnormal, {required String title, required String body}) async {
     if (abnormal && _abnormal.add(kind)) {
       final (name, _) = await _patient();
-      await CareAlerts.showVital(kind: kind, title: '$title: $name', body: body);
+      // Its sound would replace the fall siren, so it comes in silently then.
+      await CareAlerts.showVital(kind: kind, title: '$title: $name', body: body, silent: _sirenOn);
     } else if (!abnormal) {
       _abnormal.remove(kind);
     }

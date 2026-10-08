@@ -21,8 +21,9 @@ const String _kImOkActionId = 'im_ok_action';
 const String _kFallChannelId = 'fall_alerts_v3';
 const List<String> _kLegacyFallChannelIds = ['fall_alerts', 'fall_alerts_v2'];
 
-/// The fall siren, `res/raw/fall_alarm.ogg`: an 8-second two-tone hi-lo
-/// alarm made for MediWrist, played at alarm volume with the long buzz.
+/// The fall siren, `res/raw/fall_alarm.ogg`: a two-tone hi-lo alarm made for
+/// MediWrist, played at alarm volume with the long buzz. It lasts 15 seconds
+/// so it sounds for the whole [kFallCountdown]; remake it if that changes.
 /// Falls only; reading alerts keep the ordinary sound.
 const _kFallSound = RawResourceAndroidNotificationSound('fall_alarm');
 
@@ -120,16 +121,16 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   // stopped it (a high-priority push is allowed to start it), so the
   // countdown and the automatic call still happen with the app closed.
   // If the service was already watching, its own notification (with the
-  // buttons and the countdown) is up, and the plain push is cleared.
+  // buttons and the countdown) is up, and it clears the plain push, taking
+  // care not to cut the fall siren short (see _CareWatch.onServerPush).
   debugPrint('Background FCM message: ${message.messageId}');
   final type = message.data['type'];
   if (!Platform.isAndroid || (type != 'fall' && type != 'vital')) return;
   try {
     final service = FlutterBackgroundService();
     if (await service.isRunning()) {
-      final notifications = FlutterLocalNotificationsPlugin();
       final tag = type == 'fall' ? kFallPushTag : vitalPushTag(message.data['kind'] ?? '');
-      await notifications.cancel(id: 0, tag: tag);
+      service.invoke('serverPush', {'tag': tag});
     } else {
       await service.startService();
     }
@@ -150,6 +151,7 @@ abstract final class CareAlerts {
     required String body,
     DateTime? deadline,
     bool withActions = true,
+    bool silent = false,
   }) => AndroidNotificationDetails(
     _kFallChannelId,
     'Fall alerts',
@@ -160,6 +162,7 @@ abstract final class CareAlerts {
     vibrationPattern: _kFallVibration,
     sound: _kFallSound,
     audioAttributesUsage: AudioAttributesUsage.alarm,
+    silent: silent,
     tag: _kFallTag,
     styleInformation: BigTextStyleInformation(body),
     // While it counts down it can't be swiped away by accident.
@@ -207,11 +210,19 @@ abstract final class CareAlerts {
         : patientNumber.isEmpty
         ? 'No patient phone number is saved, so MediWrist couldn’t call. Add one in Profile.'
         : 'MediWrist couldn’t place the call. Allow phone calls for MediWrist in Settings.';
+    // An update would start the siren over, and Android stops a sound early
+    // only when its notification is removed. So once the call is going out,
+    // the alert comes down and this note goes up silently: the siren never
+    // plays over the call. If no call was made, the siren sounds again.
+    if (placed) {
+      await _plugin.cancel(id: 0, tag: _kFallTag);
+      await _plugin.cancel(id: 0, tag: kFallPushTag);
+    }
     await _plugin.show(
       id: 0,
       title: placed ? 'Calling $patientName' : 'Fall Detected: $patientName',
       body: body,
-      notificationDetails: NotificationDetails(android: _fallDetails(body: body)),
+      notificationDetails: NotificationDetails(android: _fallDetails(body: body, silent: placed)),
       payload: '$uid|$patientNumber',
     );
   }
@@ -223,7 +234,12 @@ abstract final class CareAlerts {
   }
 
   /// A reading out of range: the ordinary buzz, no countdown.
-  static Future<void> showVital({required String kind, required String title, required String body}) async {
+  static Future<void> showVital({
+    required String kind,
+    required String title,
+    required String body,
+    bool silent = false,
+  }) async {
     await _plugin.cancel(id: 0, tag: vitalPushTag(kind));
     await _plugin.show(
       id: 0,
@@ -236,6 +252,7 @@ abstract final class CareAlerts {
           channelDescription: 'Heart rate or blood oxygen outside the safe range',
           importance: Importance.high,
           priority: Priority.high,
+          silent: silent,
           tag: vitalTag(kind),
           styleInformation: BigTextStyleInformation(body),
         ),

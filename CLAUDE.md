@@ -14,6 +14,37 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-08** (3) — **The v2 light ad, again, on the latest app** (owner's request: "make the same exactly like this but based on latest code", main theme Teal dark, slogan "Peace of mind, wherever you are."). Composition `MediWristAdLight` in `video/src/adlight/`, rendered to `video/out/MediWrist-Ad-v2-latest.mp4` (60 s). Details in `video/README.md`.
+  - **How:** v2's source had been overwritten by v3. It was rebuilt by replaying the 2026-10-05 session's edits from its transcript and matched against the uploaded MP4.
+  - **Changes from v2:** the app screens are now the latest Base Station in Teal by night, wrapping `video/src/film/app`. The rooms, people and studio stay light (owner's choice). The logo is the new artwork, also engraved on the band. The countdown is 15 s.
+  - **Voice:** two lines were re-voiced in the same voice: line 5 (now "fifteen seconds") and line 8 (the slogan). Everything else in the audio is unchanged, checked second by second against the upload.
+  - **Also:** `film/app` gained optional props that the film doesn't use (a window highlight, the Trend key press, dark notification colours). No app code changed.
+
+- **2026-10-08** (2) — **Promo film: three changes at the owner's request.**
+  - **Logo first:** the film now opens on the logo, which writes itself in, "MediWrist" rises under it, and both lift away (`scenes/S00Intro.tsx`, 2.7 s). Scene 2 lost its logo moment.
+  - **Every colourway:** the colour scene shows all four colourways light then dark, Teal, Graphite, Indigo and lastly Rose, and the end card picks up from Rose dark.
+  - **No small print:** the end card's lines ("For Android phones." / "Wristband in development. App shown with demo data.") are removed.
+  - Still 68.3 s; both films re-rendered and checked in both formats.
+
+- **2026-10-08** — **Narrated promo film rebuilt** (`video/src/film/`, compositions `MediWristPromo` and `MediWristPromoVertical`), to the owner's brief and approved creative plan.
+  - **Choices:** English; tagline "Peace of mind, wherever you are."; call to action "Ask us for a demo.".
+  - **Story:** seven scenes, 68.4 s each way. The worry, then meet MediWrist, then one look (All Clear), then the fall, then Trends/Alerts/Device, then the colourways, then the end card.
+  - **The fall scene:** told through the band's red signal, never a person falling. The countdown dialog runs 15 s, then a visible dissolve to the last 3. Beside it, a locked phone ("App closed") counts on the same second. The call goes to the patient's own phone, the parent answers, and "Mark as safe" brings back All Clear.
+  - **How it was built:** the illustrations, the scene logic and the app-screen ports (including a new countdown dialog) were written in code. The scenes were built by parallel agents, then went through a whole-film review in five lenses with adversarial verification, and every confirmed finding was fixed. Details are in `video/README.md`.
+  - **Still to do:** the voice files in `video/public/voiceover/` are **silent placeholders**, since no ElevenLabs key was set. The owner records them from the README's list, then sets `VOICEOVER_RECORDED = true`.
+  - **Renders:** `video/out/MediWrist-Film.mp4` and `-Vertical.mp4`. The first cut is kept as `-v1`.
+  - **Music:** "A Kind Of Hope" by Scott Buckley, CC BY 4.0; the credit must go in the description.
+  - **Not yet checked by ear:** the mix.
+
+- **2026-10-07** (2) — **The fall siren lasts the whole 15 s countdown** (owner's request; it was 8 s). Details in AGENTS.md ("Keeping the siren going").
+  - **The sound:** `res/raw/fall_alarm.ogg` was remade at 15.0 s. It's the same siren: 960/640 Hz hi-lo, 0.42 s a tone, odd harmonics, 22.05 kHz mono, Vorbis via `ffmpeg -c:a libvorbis -q:a 4`, made by a throwaway Python script (the earlier session's `siren.py` with the length as an argument). The existing `fall_alerts_v3` channel plays the new file, since it refers to the sound by name. So no new channel id and no redeploy.
+  - **Found on the emulator, now fixed:**
+    - The "Calling" update restarted the siren over the call. The call now takes the alert down first.
+    - In the usual case (app in the background, service running), the server push lands after the service's alert, takes the siren over, and was cleared at once. That cut the siren to about 2 s, with the old 8 s file too. The service now takes the siren back first.
+    - A reading alert's ding replaced the siren. Reading alerts are silent while it sounds.
+    - Without the service, the open app never took its alert down when the fall was marked safe.
+  - **Verified on the Pixel 9a emulator** (API 37) with a temporary probe build (deleted), which replayed each case through the real `CareAlerts` code. The siren was timed from the player start and stop events in `dumpsys audio`, with notification cooldown both off and at the default (on). No Firebase writes. Not yet tested: the live server push end to end, and a real phone. The buzz is still ~8.5 s; making it 15 s too needs a new channel id and a redeploy of `functions/index.js`. Analyze is clean; 300 tests pass (only the known `widget_test.dart` fails).
+
 - **2026-10-07** — **Fall and reading alerts now work with the app closed** (owner's request: a 15-second countdown, an automatic call without opening the app, a longer buzz for falls, and normal-buzz notifications for abnormal readings). Details in AGENTS.md ("Alerts work with the app closed").
   - **Built:** the monitoring service now watches readings and owns the fall countdown and the call. New `packages/mediwrist_caller` (Java, `TelecomManager.placeCall`) replaces `flutter_phone_direct_caller`, which needed an Activity and so couldn't call from the background. There are new channels `fall_alerts_v2` (~8 s vibration; the old `fall_alerts` is deleted) and `vital_alerts`. A new Cloud Function, `notifyOnAbnormalVitals`, and the fall push now carry `data.type` and tags.
   - **Pre-existing bugs found:** the notification's "Call patient" / "Mark as safe" buttons never worked (no `ActionBroadcastReceiver` in the manifest), and the in-app countdown kept running, and would call, after a fall was cleared elsewhere.
@@ -268,7 +299,7 @@ Keep this section current — newest entry on top. One entry per meaningful sess
 
 ## Open items to track
 
-- **Test the alerts on a real Android phone** (the fall siren, the 15 s auto-call, the notification buttons). Known limits: Android 15+ caps `dataSync` foreground services at about 6 hours a day (after that, the next push wakes the service again); a force-stopped app gets nothing; iOS can't auto-call.
+- **Test the alerts on a real Android phone** (the fall siren, including that it lasts all 15 s when the server push lands mid-countdown; the 15 s auto-call; the notification buttons). Known limits: Android 15+ caps `dataSync` foreground services at about 6 hours a day (after that, the next push wakes the service again); a force-stopped app gets nothing; iOS can't auto-call.
 
 - **Test the profile photo on a real phone** (gallery and camera, Android and iOS). If the admin console ever reads the whole `patients` node, each photo (~50–70KB) comes with it.
 
