@@ -14,6 +14,12 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-12** — **Wristband hardware plan and case** (`hardware/`), from the owner's Myduino parts order. No app code changed.
+  - **Circuit:** an ESP32-C3 Super Mini Plus with the GY-521 and MAX30102 sharing I²C on GPIO4/3 (GY INT optional on GPIO1). The TP4056 OUT+ feeds the ESP32 5V through a 1N5817 diode, which isn't in the kit but is needed so the ESP32's USB can't backfeed the battery. There's no power switch. The T-plugs, KF301s and tall headers are left out.
+  - **Board:** everything is on half the 5×7 donut board (50×35 mm, 18×12 holes): ESP32 and TP4056 on top, GY-521 and MAX30102 hanging underneath. The soldering plan is `wiring.png`, drawn by `wiring_diagram.py`.
+  - **Case:** `mediwrist_band_case.scad` is OpenSCAD, installed in the session. The sensor sits on a rim in a 1.5 mm boss, and the base doubles as the jig that sets its height. The board is clamped between a ledge and the lid ribs, the lugs are low, and four M2 screws close it from the back. It's about 57×40×23 mm, mostly because of the 6 mm battery. `PART="clash"` renders empty, so no part overlaps the case.
+  - **Not done yet:** module sizes and pin orders are typical listings, not measured. Nothing has been printed or soldered. `wiring_check.ino` compiles against stub headers only. Real firmware (writing to `current_vitals`/`device_health`) is not written.
+
 - **2026-10-08** (3) — **The v2 light ad, again, on the latest app** (owner's request: "make the same exactly like this but based on latest code", main theme Teal dark, slogan "Peace of mind, wherever you are."). Composition `MediWristAdLight` in `video/src/adlight/`, rendered to `video/out/MediWrist-Ad-v2-latest.mp4` (60 s). Details in `video/README.md`.
   - **How:** v2's source had been overwritten by v3. It was rebuilt by replaying the 2026-10-05 session's edits from its transcript and matched against the uploaded MP4.
   - **Changes from v2:** the app screens are now the latest Base Station in Teal by night, wrapping `video/src/film/app`. The rooms, people and studio stay light (owner's choice). The logo is the new artwork, also engraved on the band. The countdown is 15 s.
