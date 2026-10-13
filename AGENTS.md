@@ -84,6 +84,7 @@ test/
   widget_test.dart           # Stale Flutter starter test (fails; predates the app)
 video/                       # Remotion promo video (60s, 1080p; app screens replicated in video/src/components/App.tsx); see video/README.md. Separate Node project, not part of the Flutter build
 hardware/                    # Wristband build plan: wiring plan (wiring.png), OpenSCAD case (base/lid STL), wiring_check.ino; see hardware/README.md
+  firmware/mediwrist_band/   # Wristband firmware (Arduino, ESP32-C3): readings, falls, device health to RTDB; secrets.h is git-ignored. See hardware/firmware/README.md
 appium_tests/                # End-to-end Appium tests (TC00–TC14) for the emulator or BrowserStack; firebase_sim.py simulates the wristband. See its README; .env and the service account key are git-ignored
 assets/fonts/                # Bundled Rubik and Public Sans (Google Fonts, OFL)
 PRODUCT.md / DESIGN.md       # Product record and design system (Impeccable); .impeccable/ holds its briefs

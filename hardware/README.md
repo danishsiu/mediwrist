@@ -11,6 +11,7 @@ OpenSCAD model built around that board, with the pulse sensor held against the s
 | `base.stl`, `lid.stl` | The case, ready to slice (lid is already upside down for printing) |
 | `exploded.png`, `section.png`, `back.png` | Renders: the stack, a cut through the sensor, the skin side |
 | `wiring_check/wiring_check.ino` | Bench test: finds both sensors on I²C and prints live readings |
+| `firmware/` | **The wristband firmware**: readings and falls to Firebase. Setup in `firmware/README.md` |
 
 **Nothing here has been built or printed yet.** Module sizes and pin orders are typical listings for
 these boards, not measurements of yours. Measure first (below).
@@ -53,7 +54,7 @@ ESP32 GPIO1 ── GY-521 INT                          (optional: motion wake-up
   1.8 V instead; if yours has a 1.8V/3.3V jumper on the back, set it to 3.3V.
 - **Charge current.** The TP4056 charges at 1 A, which is 1.25C for this battery. If the battery says 0.5C,
   swap the TP4056's 1.2 kΩ R_PROG resistor for 2 kΩ (about 580 mA).
-- **Firmware pins:** `SDA 4`, `SCL 3`, `IMU_INT 1`, battery ADC `0` (only with the divider).
+- **Firmware pins:** `SDA 4`, `SCL 3`, `IMU_INT 1` (wired but unused: the firmware polls), battery ADC `0` (only with the divider).
 
 ## Board layout
 
@@ -92,6 +93,7 @@ ESP32 GPIO1 ── GY-521 INT                          (optional: motion wake-up
    (kapton under it), with its anode on OUT+ and its band toward the ESP32.
 10. **Test** with `wiring_check.ino`, USB on the ESP32 and no battery yet. Both sensors should report OK.
     A finger on the MAX30102 should push IR above 50 000.
+    Then flash `firmware/mediwrist_band` (see `firmware/README.md`).
 11. **Battery last.** Put kapton over the ESP32 and TP4056, then tape the battery on top. Solder red to B+ and
     black to B−. Check twice: a reversed LiPo destroys the TP4056.
 12. **Close.** Fit the board on its ledge, then the lid (its ribs clamp the board down). Fit four M2 × 12 screws from the back.

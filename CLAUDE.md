@@ -14,6 +14,21 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-13** — **Wristband firmware** (`hardware/firmware/mediwrist_band`, Arduino, ESP32-C3), at the owner's request ("give me the code for the wristband"). No app code changed.
+  - **Database shape:** the same as `vitals_service.dart` and `appium_tests/firebase_sim.py`.
+    - `current_vitals` gets `heartRate`/`spo2`/`lastUpdated` every 10 s. Each write runs `notifyOnAbnormalVitals` once, so don't go much faster.
+    - A fall is one PATCH: `deviceStatus: "Danger"`, `motionStatus: "Fall Detected"`. The band never writes "Safe": it polls until the caregiver's "Mark as safe", then re-arms after 30 s.
+    - `vitals_history` gets one point a minute.
+    - `device_health` (connected, signal, lastSync, battery only with the optional divider) goes every 5 min and when `syncRequestedAt` changes.
+    - On first connect, an account with no `deviceStatus` gets "Safe", because `notifyOnFallDetected` is an `onValueUpdated` trigger and doesn't fire on create.
+  - **Auth:** Firebase REST with the app's own email/password account (in a git-ignored `secrets.h`) and the web API key. HTTPS is checked against GTS Root R1/R3/R4 in `root_ca.h`.
+  - **Sensors:** a 100 Hz FreeRTOS task, above `loop()`. MAX30102 runs SparkFun's library with the Maxim SpO2 algorithm over 4 s windows, reporting the median of five. MPU6050 is read raw at ±8 g into `FallDetector`, which looks for an impact (after free fall, or a hard one), a 1 s settle, then 2 s still at ≥35° from the earlier angle.
+  - **Checked:**
+    - Compiles for the ESP32-C3 (core 3.3.0, installed from GitHub since downloads.arduino.cc is blocked here): 1.16 MB, 88% of flash. `wiring_check.ino` now compiles for real too.
+    - In this sandbox the `.ino` was built as a `.cpp`, because Ubuntu's ctags breaks Arduino's prototype step. The code doesn't rely on the generated prototypes.
+    - `test/test_fall_detector.cpp`: 8 simulated scenarios pass.
+  - **Not done:** nothing has run on hardware. `kSeededDemoData` must go to `false` before relying on it.
+
 - **2026-10-12** — **Wristband hardware plan and case** (`hardware/`), from the owner's Myduino parts order. No app code changed.
   - **Circuit:** an ESP32-C3 Super Mini Plus with the GY-521 and MAX30102 sharing I²C on GPIO4/3 (GY INT optional on GPIO1). The TP4056 OUT+ feeds the ESP32 5V through a 1N5817 diode, which isn't in the kit but is needed so the ESP32's USB can't backfeed the battery. There's no power switch. The T-plugs, KF301s and tall headers are left out.
   - **Board:** everything is on half the 5×7 donut board (50×35 mm, 18×12 holes): ESP32 and TP4056 on top, GY-521 and MAX30102 hanging underneath. The soldering plan is `wiring.png`, drawn by `wiring_diagram.py`.
