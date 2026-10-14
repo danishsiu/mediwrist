@@ -1,8 +1,24 @@
 # MediWrist wristband: circuit, board and case
 
-A build plan for the parts on the Myduino order (INV S2601469). Everything mounts on **half of the
-5×7 cm donut board**, cut across the 70 mm side: 50 × 35 mm, 18 × 12 holes. The case is a parametric
-OpenSCAD model built around that board, with the pulse sensor held against the skin.
+A build plan for the parts on the Myduino order (INV S2601469). There are **two case designs**, with
+the same circuit and firmware in both:
+
+- **Design 1, on the donut board.** Everything mounts on half of the 5×7 cm donut board, cut across the
+  70 mm side (50 × 35 mm, 18 × 12 holes). Files: `mediwrist_band_case.scad`, `base.stl`, `lid.stl`.
+- **Design 2, no board.** Each module sits in its own pocket in the case, wired point to point.
+  Files: `mediwrist_band_case_direct.scad`, `direct_base.stl`, `direct_lid.stl`. See
+  [Design 2](#design-2-no-donut-board) below.
+
+| | Design 1: donut board | Design 2: no board |
+|---|---|---|
+| Size (along arm × across × tall, incl. sensor boss) | 57 × 40 × 23 mm | 48 × 41 × 20 mm body; 55 × 48 mm counting the four corner screw lobes |
+| Across the strap lugs | 51 mm | 52 mm |
+| Building it | Modules soldered to a rigid board. Tidy, easy to probe and rework | Free wires, fewer joints. Wire lengths matter, and it's harder to keep tidy |
+| Sensor on the skin | Rigid: the board is clamped and the sensor height is set in the case | Sprung: foam between the layers presses the sensor down |
+| Wi-Fi | Battery sits over the ESP32's antenna | ESP32 sits under the lid, above the battery: better signal |
+| Screws | 4 × M2 × 12 countersunk | 4 × M2 × 16 countersunk |
+
+Both cases are parametric OpenSCAD models with the pulse sensor held against the skin.
 
 | File | What it is |
 |---|---|
@@ -10,6 +26,9 @@ OpenSCAD model built around that board, with the pulse sensor held against the s
 | `mediwrist_band_case.scad` | The case. Edit the numbers at the top, then re-export |
 | `base.stl`, `lid.stl` | The case, ready to slice (lid is already upside down for printing) |
 | `exploded.png`, `section.png`, `back.png` | Renders: the stack, a cut through the sensor, the skin side |
+| `mediwrist_band_case_direct.scad` | Design 2 (no board) |
+| `direct_base.stl`, `direct_lid.stl` | Design 2, ready to slice |
+| `direct_exploded.png`, `direct_section.png`, `direct_back.png` | Design 2 renders |
 | `wiring_check/wiring_check.ino` | Bench test: finds both sensors on I²C and prints live readings |
 | `firmware/` | **The wristband firmware**: readings and falls to Firebase. Setup in `firmware/README.md` |
 
@@ -128,3 +147,58 @@ python3 wiring_diagram.py                                           # redraws wi
 
 `PART="clash"` overlaps every module, the board and the battery with the case. It must come out empty,
 so run it after changing any size. Other parts: `assembly`, `exploded`, `section`.
+
+## Design 2: no donut board
+
+![design 2, exploded](direct_exploded.png)
+
+Same circuit, same wire list, same firmware. Only the mounting changes: the wires solder straight
+onto each module's pads, with no headers and no perfboard. Three layers, from the skin up:
+
+1. **Base floor:** the MAX30102 sits in the sensor boss, on a rim like design 1, with its pads toward
+   the GY-521. The GY-521 lies flat beside it in a low frame, on foam tape.
+2. **The battery:** it rests on both modules, with foam tape on the MAX30102's back.
+3. **Under the lid:** the ESP32 and TP4056 are taped to the lid's ceiling, parts facing down. Ribs in the
+   lid locate them so the two USB-C ports line up with the holes in the end walls.
+
+**Sensor contact:** the lid presses the top modules onto foam over the battery, and the battery presses
+foam onto the MAX30102. The sensor gets a gentle, sprung push into the wrist, and a bump doesn't lift it.
+
+### Wires
+
+Use the kit's 0.5 mm multicore and the wire list on `wiring.png`. Cut the wires long enough to open the
+case flat, with the lid lying beside the base:
+
+| Run | Wires | Length |
+|---|---|---|
+| GY-521 to MAX30102 (both in the base) | VCC, GND, SDA, SCL | about 3 cm |
+| ESP32 (lid) to GY-521 (base) | 3V3, GND, SDA, SCL, INT (optional) | about 8 cm |
+| TP4056 OUT+ → 1N5817 → ESP32 5V, OUT− → ESP32 GND (both in the lid) | 2 | about 3 cm |
+| Battery (base) to TP4056 B+ / B− (lid) | the battery leads | about 8 cm; extend them if they're shorter |
+
+Run the bundle up beside the battery: there is 3.5 mm free along each long side. Tin each pad and
+solder the wire flat along the PCB, so nothing stands up into the next layer. On the MAX30102,
+solder from the back and keep the sensor side flat.
+
+### Build order (design 2)
+
+1. **Measure** all five modules and the battery. Edit the block at the top of `mediwrist_band_case_direct.scad`
+   and re-export (commands below).
+2. **Print** `direct_base.stl` (back down, supports from the build plate under the back) and `direct_lid.stl`
+   (flat on its top, no supports), in a dark colour.
+3. **Wire the base pair first:** the MAX30102 to the GY-521, about 3 cm each.
+4. Solder the long wires to the GY-521, then **test** with `wiring_check.ino` before anything goes in the case.
+5. **Fit the base:** the MAX30102 into the boss pocket (sensor through the window), the GY-521 into its frame
+   on foam tape, foam tape on the MAX30102's back.
+6. **Fit the lid:** kapton on the ceiling, then tape the ESP32 and TP4056 against the ribs, USB-C into the
+   wall holes. Wire the diode and the TP4056's output to the ESP32.
+7. **Flash and test** the firmware with USB on the ESP32 and the battery not yet connected.
+8. **Battery last:** put it in the base on the foam. Solder red to B+ and black to B− and check twice.
+   Put foam on top, then close the case with 4 × M2 × 16 from the back.
+
+```
+openscad -D 'PART="base"' -o direct_base.stl mediwrist_band_case_direct.scad
+openscad -D 'PART="lid"'  -o direct_lid.stl  mediwrist_band_case_direct.scad
+openscad -D 'PART="clash"' -o clash.stl mediwrist_band_case_direct.scad   # must say "top level object is empty"
+```
+

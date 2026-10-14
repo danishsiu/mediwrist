@@ -14,6 +14,12 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-14** — **Second case design, without the donut board** (`hardware/mediwrist_band_case_direct.scad`, `direct_base.stl`/`direct_lid.stl`), at the owner's request ("2 case design, with and without the donut board"). Design 1 (the board case) is unchanged.
+  - **Layout:** modules are wired point to point, in three layers. The MAX30102 sits in the sensor boss with the GY-521 beside it in a floor frame; the battery rests on both on foam. The ESP32 and TP4056 are taped to the lid ceiling, parts down, with ribs aligning their USB-C to the end-wall holes.
+  - **Effects:** the foam stack gives the sensor a sprung push, and the ESP32's antenna now sits above the battery, not under it.
+  - **Size:** the body is 48×41×20 mm (vs 57×40×23), but the four M2×16 screw lobes at the corners make the outline 55×48.
+  - **Checked:** `PART="clash"` and the part-vs-part check render empty; the wire lengths are in `hardware/README.md`. Nothing has been printed.
+
 - **2026-10-13** — **Wristband firmware** (`hardware/firmware/mediwrist_band`, Arduino, ESP32-C3), at the owner's request ("give me the code for the wristband"). No app code changed.
   - **Database shape:** the same as `vitals_service.dart` and `appium_tests/firebase_sim.py`.
     - `current_vitals` gets `heartRate`/`spo2`/`lastUpdated` every 10 s. Each write runs `notifyOnAbnormalVitals` once, so don't go much faster.
