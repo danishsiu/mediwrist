@@ -10,7 +10,7 @@
 // Frame: X along the forearm (ESP32 USB at -X, TP4056 USB at +X), Y around the wrist,
 // Z = 0 on the skin. The origin is the inside corner of the case.
 //   PART = "base" | "lid" | "assembly" | "exploded" | "section" | "clash" | "info"
-//   openscad -D 'PART="base"' -o direct_base.stl mediwrist_band_case_direct.scad
+//   openscad -D 'PART="base"' -o stl/MediWrist_Case2_NoBoard_Base.stl mediwrist_band_case_direct.scad
 //
 // Module sizes are typical listings, NOT measured: measure yours and edit this block.
 

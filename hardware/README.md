@@ -4,9 +4,9 @@ A build plan for the parts on the Myduino order (INV S2601469). There are **two 
 the same circuit and firmware in both:
 
 - **Design 1, on the donut board.** Everything mounts on half of the 5×7 cm donut board, cut across the
-  70 mm side (50 × 35 mm, 18 × 12 holes). Files: `mediwrist_band_case.scad`, `base.stl`, `lid.stl`.
+  70 mm side (50 × 35 mm, 18 × 12 holes). Files: `mediwrist_band_case.scad`, `stl/MediWrist_Case1_DonutBoard_Base.stl`, `stl/MediWrist_Case1_DonutBoard_Lid.stl`.
 - **Design 2, no board.** Each module sits in its own pocket in the case, wired point to point.
-  Files: `mediwrist_band_case_direct.scad`, `direct_base.stl`, `direct_lid.stl`. See
+  Files: `mediwrist_band_case_direct.scad`, `stl/MediWrist_Case2_NoBoard_Base.stl`, `stl/MediWrist_Case2_NoBoard_Lid.stl`. See
   [Design 2](#design-2-no-donut-board) below.
 
 | | Design 1: donut board | Design 2: no board |
@@ -24,10 +24,10 @@ Both cases are parametric OpenSCAD models with the pulse sensor held against the
 |---|---|
 | `wiring.png` / `wiring.svg` | Soldering plan: top side, underside, wire list. Made by `wiring_diagram.py` |
 | `mediwrist_band_case.scad` | The case. Edit the numbers at the top, then re-export |
-| `base.stl`, `lid.stl` | The case, ready to slice (lid is already upside down for printing) |
+| `stl/MediWrist_Case1_DonutBoard_Base.stl`, `…_Lid.stl` | Design 1, ready to slice (the lid is already upside down for printing) |
 | `exploded.png`, `section.png`, `back.png` | Renders: the stack, a cut through the sensor, the skin side |
 | `mediwrist_band_case_direct.scad` | Design 2 (no board) |
-| `direct_base.stl`, `direct_lid.stl` | Design 2, ready to slice |
+| `stl/MediWrist_Case2_NoBoard_Base.stl`, `…_Lid.stl` | Design 2, ready to slice |
 | `direct_exploded.png`, `direct_section.png`, `direct_back.png` | Design 2 renders |
 | `wiring_check/wiring_check.ino` | Bench test: finds both sensors on I²C and prints live readings |
 | `firmware/` | **The wristband firmware**: readings and falls to Firebase. Setup in `firmware/README.md` |
@@ -139,8 +139,8 @@ ESP32 GPIO1 ── GY-521 INT                          (optional: motion wake-up
 - **Placement:** the long side runs along the forearm, with the ESP32 port toward the elbow and the charging port toward the hand.
 
 ```
-openscad -D 'PART="base"' -o base.stl mediwrist_band_case.scad
-openscad -D 'PART="lid"'  -o lid.stl  mediwrist_band_case.scad
+openscad -D 'PART="base"' -o stl/MediWrist_Case1_DonutBoard_Base.stl mediwrist_band_case.scad
+openscad -D 'PART="lid"'  -o stl/MediWrist_Case1_DonutBoard_Lid.stl  mediwrist_band_case.scad
 openscad -D 'PART="clash"' -o clash.stl mediwrist_band_case.scad   # must say "top level object is empty"
 python3 wiring_diagram.py                                           # redraws wiring.svg
 ```
@@ -184,7 +184,7 @@ solder from the back and keep the sensor side flat.
 
 1. **Measure** all five modules and the battery. Edit the block at the top of `mediwrist_band_case_direct.scad`
    and re-export (commands below).
-2. **Print** `direct_base.stl` (back down, supports from the build plate under the back) and `direct_lid.stl`
+2. **Print** `stl/MediWrist_Case2_NoBoard_Base.stl` (back down, supports from the build plate under the back) and `stl/MediWrist_Case2_NoBoard_Lid.stl`
    (flat on its top, no supports), in a dark colour.
 3. **Wire the base pair first:** the MAX30102 to the GY-521, about 3 cm each.
 4. Solder the long wires to the GY-521, then **test** with `wiring_check.ino` before anything goes in the case.
@@ -197,8 +197,8 @@ solder from the back and keep the sensor side flat.
    Put foam on top, then close the case with 4 × M2 × 16 from the back.
 
 ```
-openscad -D 'PART="base"' -o direct_base.stl mediwrist_band_case_direct.scad
-openscad -D 'PART="lid"'  -o direct_lid.stl  mediwrist_band_case_direct.scad
+openscad -D 'PART="base"' -o stl/MediWrist_Case2_NoBoard_Base.stl mediwrist_band_case_direct.scad
+openscad -D 'PART="lid"'  -o stl/MediWrist_Case2_NoBoard_Lid.stl  mediwrist_band_case_direct.scad
 openscad -D 'PART="clash"' -o clash.stl mediwrist_band_case_direct.scad   # must say "top level object is empty"
 ```
 

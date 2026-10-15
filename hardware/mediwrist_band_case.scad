@@ -4,7 +4,7 @@
 // Z = 0 is the case back that rests on the skin.
 //
 //   PART = "base" | "lid" | "assembly" | "exploded" | "section" | "clash"
-//   openscad -D 'PART="base"' -o base.stl mediwrist_band_case.scad
+//   openscad -D 'PART="base"' -o stl/MediWrist_Case1_DonutBoard_Base.stl mediwrist_band_case.scad
 //   "clash" renders where any part overlaps the case; it must come out empty.
 //
 // Module sizes are typical listings for the parts on the order, NOT measured.
