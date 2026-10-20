@@ -24,7 +24,7 @@ constexpr bool WIFI_LOW_TX_POWER = false;
 // 10 minutes (readingFreshFor in lib/device_link.dart).
 constexpr uint32_t VITALS_EVERY_MS = 10000;
 constexpr uint32_t HISTORY_EVERY_MS = 60000;       // one Trends point a minute
-constexpr uint32_t HEALTH_EVERY_MS = 300000;       // battery, signal, lastSync
+constexpr uint32_t HEALTH_EVERY_MS = 15000;        // battery, signal, lastSync: the Device tab stays live on its own
 constexpr uint32_t SYNC_POLL_EVERY_MS = 20000;     // the app's Refresh writes syncRequestedAt
 constexpr uint32_t FALL_POLL_EVERY_MS = 5000;      // while a fall is open, wait for "Mark as safe"
 constexpr uint32_t FALL_COOLDOWN_MS = 30000;       // after a fall is cleared

@@ -32,6 +32,7 @@ bool FallDetector::update(float ax, float ay, float az, uint32_t nowMs) {
       before_ = gravityAgo(1000);
       state_ = State::Settling;
       eventMs_ = nowMs;
+      report_.impactG = mag;
     }
     return false;
   }
@@ -58,7 +59,11 @@ bool FallDetector::update(float ax, float ay, float az, uint32_t nowMs) {
   const double variance = sumMag2_ / samples_ - mean * mean;
   const float stdG = variance > 0 ? (float)sqrt(variance) : 0.0f;
   const Vec after = {sumVec_.x / samples_, sumVec_.y / samples_, sumVec_.z / samples_};
-  const bool fell = stdG <= cfg_.stillStdG && angleDeg(before_, after) >= cfg_.minTiltDeg;
+  const float tilt = angleDeg(before_, after);
+  const bool fell = stdG <= cfg_.stillStdG && tilt >= cfg_.minTiltDeg;
+  report_.stdG = stdG;
+  report_.tiltDeg = tilt;
+  reported_ = true;
 
   state_ = State::Watching;
   sawFreefall_ = false;

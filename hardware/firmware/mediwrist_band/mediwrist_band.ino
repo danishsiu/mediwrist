@@ -80,7 +80,9 @@ void sendHealth() {
                 FirebaseRest::kServerTime;
   if (HAS_BATTERY_DIVIDER) json += ",\"batteryPercent\":" + String(batteryPercent());
   json += "}";
-  if (cloud.patch("device_health", json) == 200) lastHealth = millis();
+  const int code = cloud.patch("device_health", json);
+  Serial.printf("Device health sent: HTTP %d\n", code);
+  if (code == 200) lastHealth = millis();
 }
 
 void sendFall() {
@@ -141,8 +143,8 @@ void onFirstConnect() {
 
 void logStatus() {
   const VitalsSnapshot v = sensors::latest();
-  Serial.printf("%s  HR %d  SpO2 %d%%  | Wi-Fi %s  | cloud %s%s\n", v.contact ? "on skin" : "no contact",
-                v.valid ? v.heartRate : 0, v.valid ? v.spo2 : 0,
+  Serial.printf("%s  HR %d  SpO2 %d%%  peak %.1f g  | Wi-Fi %s  | cloud %s%s\n", v.contact ? "on skin" : "no contact",
+                v.valid ? v.heartRate : 0, v.valid ? v.spo2 : 0, sensors::takePeakG(),
                 WiFi.status() == WL_CONNECTED ? signalWord() : "down", cloud.ready() ? "ok" : "not signed in",
                 fallOpen ? "  | FALL OPEN" : "");
 }

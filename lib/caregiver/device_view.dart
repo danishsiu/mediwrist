@@ -107,10 +107,15 @@ class _BatteryWindow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = palette;
     final text = Theme.of(context).textTheme;
-    final battery = device.batteryPercent ?? 0;
+    final reported = device.batteryPercent;
+    final battery = reported ?? 0;
     final good = battery > 20;
     final state = good ? LedState.safe : LedState.warn;
-    final message = good ? 'Battery level is good.' : 'Battery low. Charge the wristband soon.';
+    final message = reported == null
+        ? 'This wristband does not report its charge.'
+        : good
+        ? 'Battery level is good.'
+        : 'Battery low. Charge the wristband soon.';
     final lastSync = device.lastSync;
 
     final words = Column(
@@ -127,7 +132,7 @@ class _BatteryWindow extends StatelessWidget {
         ),
         const SizedBox(height: Mw.space2),
         // The ring already shows the charge in its status colour.
-        Text(message, style: text.bodyMedium!.copyWith(color: p.ledInk(state))),
+        Text(message, style: text.bodyMedium!.copyWith(color: reported == null ? p.inkSoft : p.ledInk(state))),
       ],
     );
 
@@ -158,9 +163,10 @@ class _BatteryWindow extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: Mw.space3),
             child: Semantics(
-              label: 'Battery $battery percent. $message',
+              label: reported == null ? 'Battery. $message' : 'Battery $battery percent. $message',
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  if (reported == null) return words;
                   final ring = _BatteryRing(palette: p, percent: battery, state: state);
                   final scale = MediaQuery.textScalerOf(context).scale(1);
                   if (constraints.maxWidth - _BatteryRing.size - 20 < 150 * scale) {
