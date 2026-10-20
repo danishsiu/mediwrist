@@ -342,6 +342,13 @@ ThemeData _buildTheme(AppPalette p) {
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
     ),
+    // The account menu is a panel like a dialog: face tone, hairline, no shadow.
+    popupMenuTheme: PopupMenuThemeData(
+      color: p.face,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: Mw.radius(Mw.chipRadius), side: BorderSide(color: p.hairline)),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: p.ink,

@@ -102,7 +102,7 @@ Map<String, Widget Function(AppPalette p)> _screens() {
   Widget shell(AppPalette p, Widget body, {bool alertLit = false, int tab = 0}) => Scaffold(
     backgroundColor: p.body,
     // The longest page title.
-    appBar: MwTopBar(palette: p, title: 'Live Vitals'),
+    appBar: MwTopBar(palette: p, title: 'Live Vitals', onOpenProfile: () {}, onLogout: () {}),
     body: MwTabSwitcher(index: tab, child: body),
     bottomNavigationBar: MwNavigationBar(palette: p, selectedIndex: tab, onSelected: (_) {}, alertLit: alertLit),
   );
@@ -574,17 +574,52 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the top bar carries the logo and the page name, and no Log out', (tester) async {
+  testWidgets('the top bar carries the logo, the page name and the account menu', (tester) async {
     final handle = tester.ensureSemantics();
     final p = palettes.first;
-    await tester.pumpWidget(_app(p, 1.0, (p) => Scaffold(appBar: MwTopBar(palette: p, title: 'Live Vitals'))));
+    var profile = 0, logout = 0;
+    await tester.pumpWidget(
+      _app(
+        p,
+        1.0,
+        (p) => Scaffold(
+          appBar: MwTopBar(
+            palette: p,
+            title: 'Live Vitals',
+            onOpenProfile: () => profile++,
+            onLogout: () => logout++,
+          ),
+        ),
+      ),
+    );
     expect(find.byType(MediWristLogo), findsOneWidget);
     expect(find.text('Live Vitals'), findsOneWidget);
     expect(find.bySemanticsLabel('Live Vitals'), findsOneWidget);
-    // Logging out stops fall monitoring, so it lives in Profile only.
-    expect(find.byTooltip('Log out'), findsNothing);
+    // Log out sits behind the menu, never one tap away.
     expect(find.byIcon(Icons.logout_rounded), findsNothing);
+    final button = find.byTooltip('Account');
+    expect(button, findsOneWidget);
+    expect(tester.getSize(button).height, greaterThanOrEqualTo(Mw.target));
+    expect(tester.getCenter(button).dx, greaterThan(tester.getCenter(find.text('Live Vitals')).dx));
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('User Profile'));
+    await tester.pumpAndSettle();
+    expect(profile, 1);
+
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log Out'));
+    await tester.pumpAndSettle();
+    expect(logout, 1);
     handle.dispose();
+  });
+
+  testWidgets('without its callbacks the top bar has no account button', (tester) async {
+    final p = palettes.first;
+    await tester.pumpWidget(_app(p, 1.0, (p) => Scaffold(appBar: MwTopBar(palette: p, title: 'Live Vitals'))));
+    expect(find.byTooltip('Account'), findsNothing);
   });
 
   testWidgets('each reading window opens its own trend', (tester) async {
@@ -660,7 +695,7 @@ void main() {
             1.0,
             (p) => Scaffold(
               backgroundColor: p.body,
-              appBar: MwTopBar(palette: p, title: 'Live Vitals'),
+              appBar: MwTopBar(palette: p, title: 'Live Vitals', onOpenProfile: () {}, onLogout: () {}),
               body: MonitorView(
                 palette: p,
                 vitals: state.value,

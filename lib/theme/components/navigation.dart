@@ -12,6 +12,9 @@ import 'indicators.dart';
 ///
 /// During a fall it says so in place of the page name, for the tabs that
 /// don't already lead with the fall panel.
+///
+/// With [onOpenProfile] and [onLogout] it also carries the account button in
+/// its right corner, a menu of the two.
 class MwTopBar extends StatefulWidget implements PreferredSizeWidget {
   final AppPalette palette;
   final String title;
@@ -19,7 +22,17 @@ class MwTopBar extends StatefulWidget implements PreferredSizeWidget {
   /// A fall is active and this tab doesn't show the fall panel itself.
   final bool fall;
 
-  const MwTopBar({super.key, required this.palette, required this.title, this.fall = false});
+  final VoidCallback? onOpenProfile;
+  final VoidCallback? onLogout;
+
+  const MwTopBar({
+    super.key,
+    required this.palette,
+    required this.title,
+    this.fall = false,
+    this.onOpenProfile,
+    this.onLogout,
+  });
 
   static const double _height = 64;
 
@@ -111,6 +124,10 @@ class _MwTopBarState extends State<MwTopBar> {
                         ),
                       ),
                     ),
+                    if (widget.onOpenProfile != null && widget.onLogout != null) ...[
+                      const SizedBox(width: Mw.space2),
+                      MwAccountButton(palette: p, onOpenProfile: widget.onOpenProfile!, onLogout: widget.onLogout!),
+                    ],
                   ],
                 ),
               ),
@@ -130,6 +147,85 @@ class _MwTopBarState extends State<MwTopBar> {
       ),
     );
   }
+}
+
+enum _AccountChoice { profile, logout }
+
+/// The account button in the top bar's corner: a plain person in a disc,
+/// opening a menu with User Profile and Log Out. Log Out is still confirmed
+/// by whoever handles it, since it stops this phone's fall monitoring.
+class MwAccountButton extends StatelessWidget {
+  final AppPalette palette;
+  final VoidCallback onOpenProfile;
+  final VoidCallback onLogout;
+
+  const MwAccountButton({super.key, required this.palette, required this.onOpenProfile, required this.onLogout});
+
+  static const double _size = 38;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+
+    PopupMenuItem<_AccountChoice> item(_AccountChoice value, IconData icon, String label) => PopupMenuItem(
+      value: value,
+      height: Mw.target,
+      child: Row(
+        children: [
+          Icon(icon, size: 22, color: p.inkSoft),
+          const SizedBox(width: Mw.space3),
+          Text(label, style: text.bodyLarge!.copyWith(color: p.ink)),
+        ],
+      ),
+    );
+
+    return PopupMenuButton<_AccountChoice>(
+      tooltip: 'Account',
+      position: PopupMenuPosition.under,
+      padding: EdgeInsets.zero,
+      onOpened: HapticFeedback.selectionClick,
+      onSelected: (choice) => choice == _AccountChoice.profile ? onOpenProfile() : onLogout(),
+      itemBuilder: (_) => [
+        item(_AccountChoice.profile, Icons.person_outline_rounded, 'User Profile'),
+        item(_AccountChoice.logout, Icons.logout_rounded, 'Log Out'),
+      ],
+      child: SizedBox.square(
+        dimension: Mw.target,
+        child: Center(
+          child: SizedBox.square(
+            dimension: _size,
+            child: CustomPaint(painter: _AvatarPainter(disc: p.bodyInkFaint, figure: p.body)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A head and shoulders cut out of a disc, the shoulders clipped by its edge.
+class _AvatarPainter extends CustomPainter {
+  final Color disc;
+  final Color figure;
+
+  const _AvatarPainter({required this.disc, required this.figure});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width / 2;
+    final centre = Offset(r, r);
+    final circle = Path()..addOval(Rect.fromCircle(center: centre, radius: r));
+    canvas.drawPath(circle, Paint()..color = disc);
+    final fill = Paint()..color = figure;
+    canvas.drawCircle(Offset(r, r * 0.74), r * 0.33, fill);
+    canvas.save();
+    canvas.clipPath(circle);
+    canvas.drawOval(Rect.fromCenter(center: Offset(r, r * 1.78), width: r * 1.36, height: r * 1.3), fill);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_AvatarPainter old) => old.disc != disc || old.figure != figure;
 }
 
 /// The docked navigation bar: five labelled selector keys on the body. The

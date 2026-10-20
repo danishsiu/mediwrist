@@ -14,6 +14,8 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-20** — **Account button in the top bar** (owner's request, from a reference icon): a grey person-in-a-disc (`MwAccountButton`, painted in `bodyInkFaint` with the figure cut out in `body`) at the right of `MwTopBar` on every caregiver tab. It opens a menu with "User Profile" (to the Profile tab) and "Log Out" (through `confirmCareLogout()`, then stop monitoring and sign out, as Profile does). The menu is themed like a dialog (`popupMenuTheme`: face, hairline, no shadow). The top-bar test now checks the menu instead of "no Log out", and the layout matrix renders the bar with the button. Analyze clean; 301 tests pass (only `widget_test.dart` fails).
+
 - **2026-10-08** (3) — **The v2 light ad, again, on the latest app** (owner's request: "make the same exactly like this but based on latest code", main theme Teal dark, slogan "Peace of mind, wherever you are."). Composition `MediWristAdLight` in `video/src/adlight/`, rendered to `video/out/MediWrist-Ad-v2-latest.mp4` (60 s). Details in `video/README.md`.
   - **How:** v2's source had been overwritten by v3. It was rebuilt by replaying the 2026-10-05 session's edits from its transcript and matched against the uploaded MP4.
   - **Changes from v2:** the app screens are now the latest Base Station in Teal by night, wrapping `video/src/film/app`. The rooms, people and studio stay light (owner's choice). The logo is the new artwork, also engraved on the band. The countdown is 15 s.
