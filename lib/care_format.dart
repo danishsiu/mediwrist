@@ -2,9 +2,10 @@ const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 
 /// "9:14 PM": no seconds, which are noise to someone checking on a person,
 /// and a non-breaking space so a narrow line never strands "PM".
-String _clock(DateTime t) {
+String _clock(DateTime t, {bool seconds = false}) {
   final hour12 = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  return '$hour12:${t.minute.toString().padLeft(2, '0')} ${t.hour >= 12 ? 'PM' : 'AM'}';
+  final sec = seconds ? ':${t.second.toString().padLeft(2, '0')}' : '';
+  return '$hour12:${t.minute.toString().padLeft(2, '0')}$sec ${t.hour >= 12 ? 'PM' : 'AM'}';
 }
 
 int _daysBefore(DateTime t, DateTime now) =>
@@ -12,9 +13,12 @@ int _daysBefore(DateTime t, DateTime now) =>
 
 /// Formats an event time for a caregiver scanning a log: "Today, 10:32 AM",
 /// "Yesterday, 9:14 PM", then "17 Sep, 9:14 PM".
-String careEventTime(int ms, {DateTime? now}) {
+///
+/// [seconds] is for the Device tab's sync time, where the band reports every
+/// 15 s and only the seconds show that it still is.
+String careEventTime(int ms, {DateTime? now, bool seconds = false}) {
   final t = DateTime.fromMillisecondsSinceEpoch(ms);
-  final clock = _clock(t);
+  final clock = _clock(t, seconds: seconds);
   return switch (_daysBefore(t, now ?? DateTime.now())) {
     0 => 'Today, $clock',
     1 => 'Yesterday, $clock',

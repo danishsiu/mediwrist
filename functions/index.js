@@ -1,4 +1,5 @@
 const {onValueUpdated, onValueWritten} = require("firebase-functions/v2/database");
+const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {logger} = require("firebase-functions");
 const admin = require("firebase-admin");
 
@@ -162,5 +163,40 @@ exports.notifyOnAbnormalVitals = onValueWritten(
       logger.error(`Failed to send reading alert for ${uid}:`, error);
       return null;
     }
+  },
+);
+
+// The audit log is kept for a rolling week (owner's rule, 2026-10-21). The admin
+// console also hides anything older, so a missed run never shows stale entries.
+const AUDIT_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Deletes audit_log entries older than a week, once a day. Pages through the
+ * oldest entries and removes each page in one multi-path update. An entry with
+ * no numeric timestamp is left alone: it can't be shown to be old.
+ */
+exports.purgeOldAuditLogs = onSchedule(
+  {
+    schedule: "every day 03:00",
+    timeZone: "Asia/Kuala_Lumpur",
+    region: "asia-southeast1",
+  },
+  async () => {
+    const ref = admin.database().ref("audit_log");
+    const cutoff = Date.now() - AUDIT_KEEP_MS;
+    let removed = 0;
+    for (;;) {
+      const page = await ref.orderByChild("timestamp").endAt(cutoff).limitToFirst(500).get();
+      const updates = {};
+      page.forEach((child) => {
+        const stamp = child.child("timestamp").val();
+        if (typeof stamp === "number" && stamp < cutoff) updates[child.key] = null;
+      });
+      const count = Object.keys(updates).length;
+      if (count === 0) break;
+      await ref.update(updates);
+      removed += count;
+    }
+    logger.info(`Audit log: removed ${removed} entries older than 7 days`);
   },
 );

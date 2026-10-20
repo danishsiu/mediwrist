@@ -12,7 +12,7 @@ constexpr bool HAS_BATTERY_DIVIDER = false;
 
 // Some ESP32-C3 Super Mini boards won't join Wi-Fi at full transmit power. If yours
 // keeps failing to connect next to the router, set this to true.
-constexpr bool WIFI_LOW_TX_POWER = false;
+constexpr bool WIFI_LOW_TX_POWER = true;
 
 // ---- Firebase project: the same public client values as lib/firebase_options.dart ----
 #define FIREBASE_API_KEY "AIzaSyClgKwndSDhBfPZhtIwfecufCGQ_CNQYJM"

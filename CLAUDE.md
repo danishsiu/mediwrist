@@ -14,6 +14,10 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-21** (5) — **Audit log kept for a week** (owner's request). New scheduled function `purgeOldAuditLogs` (daily 03:00 Kuala Lumpur, asia-southeast1) deletes `audit_log` entries older than 7 days; `AuditService.auditStream` also shows only the past week. **Not deployed yet** (needs `firebase deploy --only functions:purgeOldAuditLogs`, and Cloud Scheduler enabled on the project); syntax and analyze checked only.
+
+- **2026-10-21** (4) — **Band on battery didn't report every 15 s** (it did on USB). Suspected brownout under Wi-Fi current peaks. `WIFI_LOW_TX_POWER = true`, and `device_health` now also carries `uptimeSeconds` and `lastReset` ("brownout", "power-on", "crash"…) so a restart loop shows in the database without a serial cable. The Device tab's "Updated" shows seconds (`careEventTime(seconds: true)`, the one place the no-seconds rule is lifted). Firmware not compiled here (no arduino-cli); the IDE compiles on upload. Not committed.
+
 - **2026-10-21** (3) — **Device and Trends show real update times; fall diagnostics.**
   - **Device:** `DeviceHealth.hasData` is true for any of battery, signal or sync time. Before, a band without the battery divider (`HAS_BATTERY_DIVIDER = false`) left the tab on "No Battery Report Yet" and hid "Updated". Without a battery value the window says "This wristband does not report its charge." and drops the ring.
   - **Trends:** the chart header adds "Last reading …" (the chart is spaced by reading, not by clock; making x-spacing time-true is not done).
@@ -338,6 +342,7 @@ Keep this section current — newest entry on top. One entry per meaningful sess
 
 ## Open items to track
 
+- **Deploy `purgeOldAuditLogs` (reminder for the owner).** Until it's deployed, the audit log is only hidden past a week in the admin console, not deleted. The 2026-10-21 deploy failed: the CLI was logged in as `mediwristfyp@gmail.com`, which lacks `iam.serviceAccounts.ActAs` on `mediwrist-f35e9@appspot.gserviceaccount.com`. Fix: log in with the account that deployed before (`npx firebase-tools logout`, then `login`), or have a project Owner give this account **Service Account User** at https://console.cloud.google.com/iam-admin/iam?project=mediwrist-f35e9. Then run `npx firebase-tools deploy --only functions:purgeOldAuditLogs` (Cloud Scheduler may need enabling). Remind the owner at the start of a session until done.
 - Known limits of the alerts (tested on a real phone): Android 15+ caps `dataSync` foreground services at about 6 hours a day (after that, the next push wakes the service again); a force-stopped app gets nothing; iOS can't auto-call. If the admin console ever reads the whole `patients` node, each profile photo (~50–70KB) comes with it.
 - Optional hardening for Google sign-in: a `beforeUserCreated` blocking function rejecting `google.com` sign-ups (needs the Identity Platform upgrade). It would stop Firebase ever creating the account; today the client gate removes it right after.
 - Pre-existing, found by the Google-gate probe: `patients/{uid}/fcm_token` is never cleared on logout, and the `onTokenRefresh` listener is never cancelled. The server-side fall push therefore keeps going to this phone after the caregiver logs out. Clearing the token (or `FirebaseMessaging.instance.deleteToken()`) before sign-out would fix it.

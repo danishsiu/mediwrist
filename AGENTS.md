@@ -11,7 +11,7 @@ Core goals:
 - **Fall detection**: the wearable reports `deviceStatus` into RTDB; both the app (foreground/background service) and a Cloud Function (server-side, works even if the app is fully closed) watch for a transition into `"Danger"` and alert.
 - **Emergency response**: on a fall/danger alert, notify caregivers/admins and support direct calling of the patient (`flutter_phone_direct_caller`).
 - **Admin dashboard**: a separate role-gated view (`/admins/{uid}` in RTDB) for staff to manage patients, device fleet, per-patient alert thresholds, admin access grants, and a system audit log.
-- **Audit trail**: significant admin/system actions (threshold changes, admin grants, alerts) are written to `audit_log` in RTDB, including entries written server-side via the Admin SDK.
+- **Audit trail**: significant admin/system actions (threshold changes, admin grants, alerts) are written to `audit_log` in RTDB, including entries written server-side via the Admin SDK. The log is kept for a rolling week: `purgeOldAuditLogs` (`functions/index.js`, daily 03:00 Asia/Kuala_Lumpur) deletes older entries, and `AuditService.auditStream` hides them meanwhile.
 
 Target users: patients (likely elderly/at-risk) wearing a monitoring device, and admin/caregiver staff overseeing them.
 

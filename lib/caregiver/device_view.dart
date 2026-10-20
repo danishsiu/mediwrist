@@ -145,7 +145,7 @@ class _BatteryWindow extends StatelessWidget {
         // face, as it does on the Alerts tab.
         // With a battery level but no time, say nothing rather than "not
         // reported" beside a reading that plainly was.
-        if (lastSync != null) Text('Updated ${careEventTime(lastSync)}', style: text.bodySmall),
+        if (lastSync != null) Text('Updated ${careEventTime(lastSync, seconds: true)}', style: text.bodySmall),
         TextButton.icon(
           onPressed: syncing ? null : onRequestSync,
           icon: syncing ? _Spinner(palette: p) : const Icon(Icons.sync_rounded, size: 20),
