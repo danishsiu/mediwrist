@@ -14,6 +14,9 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-20** — **Demo switch off: `kSeededDemoData = false`** (`lib/device_link.dart`), because the owner's wristband now runs (wiring check passed on their board, flashed over COM6). Stale readings (over 10 min) and a band reporting itself disconnected now show on Vitals. An account with only seeded data and no band shows "No recent readings"; set it back to `true` to demo one. `test/care_ux_test.dart` now pins it `false`.
+  - **Checked here** with Flutter 3.47.7 (Dart 3.13.5, newer than the owner's): `care_ux_test.dart` passes and analyze is clean. In the full suite, 6 tests fail identically with and without the change: the known `widget_test.dart`, the two `_render` harnesses, sign-in overflow, and two Google sign-in screen tests. They're probably from the newer Flutter; not checked on the owner's version.
+
 - **2026-10-14** — **Second case design, without the donut board** (`hardware/mediwrist_band_case_direct.scad`, `direct_base.stl`/`direct_lid.stl`), at the owner's request ("2 case design, with and without the donut board"). Design 1 (the board case) is unchanged.
   - **Layout:** modules are wired point to point, in three layers. The MAX30102 sits in the sensor boss with the GY-521 beside it in a floor frame; the battery rests on both on foam. The ESP32 and TP4056 are taped to the lid ceiling, parts down, with ribs aligning their USB-C to the end-wall holes.
   - **Effects:** the foam stack gives the sensor a sprung push, and the ESP32's antenna now sits above the battery, not under it.

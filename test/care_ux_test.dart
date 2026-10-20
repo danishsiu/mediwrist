@@ -30,14 +30,14 @@ void main() {
   );
 
   group('reading freshness and the wristband link', () {
-    test('the demo switch is on, so seeded data still reads as live', () {
-      // Flip this only once real hardware writes readings; the demo relies
-      // on "All clear" and "Connected to Device" over seeded data.
-      expect(kSeededDemoData, isTrue);
-      expect(readingIsStale(ago(const Duration(days: 3)), now), isFalse);
+    test('the demo switch is off, so old readings and a disconnected band show', () {
+      // The wristband writes real readings now. Turning the switch back on
+      // would hide a band that has stopped sending behind "All clear".
+      expect(kSeededDemoData, isFalse);
+      expect(readingIsStale(ago(const Duration(days: 3)), now), isTrue);
       expect(
         deviceLink(device: DeviceHealth(batteryPercent: 50, connected: false), lastReading: null, now: now),
-        DeviceLink.connected,
+        DeviceLink.disconnected,
       );
     });
 

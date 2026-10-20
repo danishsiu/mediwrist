@@ -1,13 +1,14 @@
 import 'vitals_service.dart';
 
-/// The wristband isn't built yet: every reading in the database was seeded
-/// by hand for the supervisor demo, so none of it is ever fresh. While this
-/// is true, a reading's age and the band's connection flag are ignored, and
-/// Vitals keeps saying "Connected to Device" over the seeded readings.
+/// While the readings in the database were seeded by hand for the supervisor
+/// demo, none of them was ever fresh, so this switch ignored a reading's age
+/// and the band's connection flag and Vitals kept saying "Connected to
+/// Device". The wristband firmware (hardware/firmware) now writes
+/// `current_vitals` and `device_health`, so the checks below are on.
 ///
-/// Set it to false once real hardware is writing `current_vitals` and
-/// `device_health`; the checks below then take effect with no other change.
-const bool kSeededDemoData = true;
+/// Set it back to true only to demo an account that has seeded data and no
+/// band: with it false, that account shows "No recent readings".
+const bool kSeededDemoData = false;
 
 /// How long a reading counts as current. Past this, Vitals stops judging
 /// the wearer on it and says when the last one arrived instead.
