@@ -6,56 +6,53 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'call_light/care_theme.dart';
 import 'call_light/theme_palette.dart';
 
-/// The admin console's own color, #004F94, in both appearances. It never
-/// follows the ward color a caregiver picks: staff should always know
-/// they're in the console.
-///
-/// Surfaces and text reuse the Clinic blue ramp (the same hue family), and
-/// the lamps come straight from the caregiver palettes so a status color
-/// means the same on both sides. Checked in test/theme_contrast_test.dart.
+/// The admin console follows the caregiver side's Teal (2026-10-21, the
+/// owner's request): only its green/cyan hue, nothing else. Surfaces are the
+/// Teal body and neutral ink ramp, and the lamps come straight from the
+/// caregiver palettes so a status color means the same on both sides.
+/// Checked in test/admin_contrast_test.dart.
 abstract final class AdminPalettes {
-  /// By day #004F94 is the brand tile, primary actions, section headers
-  /// and the ink on the pale band.
+  /// By day the Teal accent is the brand tile, primary actions, section
+  /// headers and the ink on the pale band.
   static final AppPalette light = _build(
     isDark: false,
-    canvas: const Color(0xFFF5F7FA),
-    plate: const Color(0xFFFCFDFF),
-    sunk: const Color(0xFFE7ECF3),
-    hairline: const Color(0xFFD5DCE5),
-    edge: const Color(0xFF748192),
-    lensMilk: const Color(0xFFDEE5EF),
-    ink: const Color(0xFF141F2D),
-    inkSoft: const Color(0xFF414E5F),
-    inkFaint: const Color(0xFF576372),
-    zone: const Color(0xFF004F94),
-    zoneDeep: const Color(0xFF003C79),
+    canvas: const Color(0xFFEEF3F4),
+    plate: const Color(0xFFFAFCFC),
+    sunk: const Color(0xFFDDE7E9),
+    hairline: const Color(0xFFCBD7DA),
+    edge: const Color(0xFF677A7E),
+    lensMilk: const Color(0xFFD3E0E3),
+    ink: const Color(0xFF1A1C1D),
+    inkSoft: const Color(0xFF45484A),
+    inkFaint: const Color(0xFF585B5D),
+    zone: const Color(0xFF2B616D),
+    zoneDeep: const Color(0xFF1D4750),
     onZone: const Color(0xFFFFFFFF),
-    lens: const Color(0xFFD6E8FE),
-    onLens: const Color(0xFF04386A),
-    band: const Color(0xFFD4E5F8),
-    onBand: const Color(0xFF004F94),
+    lens: const Color(0xFFD3E6EA),
+    onLens: const Color(0xFF1D4750),
+    band: const Color(0xFFC8DEE3),
+    onBand: const Color(0xFF1D4750),
   );
 
-  /// By night #004F94 itself would read at about 2:1 on the wall, so the
-  /// same hue is lifted to a pale tint, and the band deepens to navy.
+  /// By night the accent is lifted to the pale Teal and the band deepens.
   static final AppPalette dark = _build(
     isDark: true,
-    canvas: const Color(0xFF0E1116),
-    plate: const Color(0xFF161B20),
-    sunk: const Color(0xFF20252C),
-    hairline: const Color(0xFF2C323A),
-    edge: const Color(0xFF6A7684),
-    lensMilk: const Color(0xFF333A43),
-    ink: const Color(0xFFE6EAEF),
-    inkSoft: const Color(0xFFB3BBC6),
-    inkFaint: const Color(0xFF969FAB),
-    zone: const Color(0xFF92C2FA),
-    zoneDeep: const Color(0xFF74A8E5),
-    onZone: const Color(0xFF012244),
-    lens: const Color(0xFF1E3959),
-    onLens: const Color(0xFFD4E9FF),
-    band: const Color(0xFF0D2F52),
-    onBand: const Color(0xFFD4E9FF),
+    canvas: const Color(0xFF0F1C1F),
+    plate: const Color(0xFF16262A),
+    sunk: const Color(0xFF1F3338),
+    hairline: const Color(0xFF2A3F44),
+    edge: const Color(0xFF6F8D94),
+    lensMilk: const Color(0xFF2C444A),
+    ink: const Color(0xFFEAEBEB),
+    inkSoft: const Color(0xFFB7B9BA),
+    inkFaint: const Color(0xFF989B9C),
+    zone: const Color(0xFF8FC7D2),
+    zoneDeep: const Color(0xFF6FB0BD),
+    onZone: const Color(0xFF12292E),
+    lens: const Color(0xFF1A3940),
+    onLens: const Color(0xFFD3ECF0),
+    band: const Color(0xFF1A3940),
+    onBand: const Color(0xFFD3ECF0),
   );
 
   static AppPalette of({required bool isDark}) => isDark ? dark : light;
@@ -82,7 +79,7 @@ abstract final class AdminPalettes {
     final lamps = AppPalettes.resolve(AppPalettes.defaultHueId, isDark: isDark);
     return AppPalette(
       id: 'admin',
-      label: 'Admin blue',
+      label: 'Admin teal',
       isDark: isDark,
       canvas: canvas,
       plate: plate,

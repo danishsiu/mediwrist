@@ -14,6 +14,8 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-21** (6) — **Admin console follows the caregiver Teal and fonts** (owner's request: only the green/cyan, no other colours). `AdminPalettes` is now Teal (accent #2B616D / #8FC7D2 by night, Teal body, neutral ink); lamps unchanged. Admin type is Rubik (titles, legends, figures) + Public Sans (written text), max weight 600/700; Atkinson fonts and their pubspec entries deleted. Tests and analyze pass; not seen on a device.
+
 - **2026-10-21** (5) — **Audit log kept for a week** (owner's request). New scheduled function `purgeOldAuditLogs` (daily 03:00 Kuala Lumpur, asia-southeast1) deletes `audit_log` entries older than 7 days; `AuditService.auditStream` also shows only the past week. **Not deployed yet** (needs `firebase deploy --only functions:purgeOldAuditLogs`, and Cloud Scheduler enabled on the project); syntax and analyze checked only.
 
 - **2026-10-21** (4) — **Band on battery didn't report every 15 s** (it did on USB). Suspected brownout under Wi-Fi current peaks. `WIFI_LOW_TX_POWER = true`, and `device_health` now also carries `uptimeSeconds` and `lastReset` ("brownout", "power-on", "crash"…) so a restart loop shows in the database without a serial cable. The Device tab's "Updated" shows seconds (`careEventTime(seconds: true)`, the one place the no-seconds rule is lifted). Firmware not compiled here (no arduino-cli); the IDE compiles on upload. Not committed.

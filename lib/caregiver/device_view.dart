@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../care_format.dart';
+import '../device_link.dart';
 import '../theme/mediwrist_theme.dart';
 import '../vitals_service.dart';
 
@@ -14,6 +15,10 @@ class DeviceView extends StatelessWidget {
   final bool loading;
   final bool syncing;
 
+  /// Whether the band is really there now. The stored flag and signal are
+  /// only the band's last words, so they're shown only while it is.
+  final DeviceLink link;
+
   /// Asks the wristband for a fresh report; completes once the request is
   /// written, which is when the pull-down indicator lets go.
   final Future<void> Function() onRequestSync;
@@ -24,6 +29,7 @@ class DeviceView extends StatelessWidget {
     required this.device,
     required this.loading,
     required this.syncing,
+    this.link = DeviceLink.connected,
     required this.onRequestSync,
   });
 
@@ -69,7 +75,7 @@ class DeviceView extends StatelessWidget {
           else ...[
             _BatteryWindow(palette: p, device: device, syncing: syncing, onRequestSync: onRequestSync),
             const SizedBox(height: Mw.stackGap),
-            _SignalWindow(palette: p, device: device),
+            _SignalWindow(palette: p, device: device, link: link),
           ],
         ],
       ),
@@ -312,18 +318,29 @@ class _RingPainter extends CustomPainter {
 class _SignalWindow extends StatelessWidget {
   final AppPalette palette;
   final DeviceHealth device;
+  final DeviceLink link;
 
-  const _SignalWindow({required this.palette, required this.device});
+  const _SignalWindow({required this.palette, required this.device, required this.link});
 
   @override
   Widget build(BuildContext context) {
     final p = palette;
     final text = Theme.of(context).textTheme;
-    final link = Row(
+    final live = link == DeviceLink.connected;
+    final linkRow = Row(
       children: [
-        MwLed(palette: p, state: device.connected ? LedState.safe : LedState.off, size: 9),
+        MwLed(palette: p, state: live ? LedState.safe : LedState.off, size: 9),
         const SizedBox(width: Mw.space2),
-        Flexible(child: Text(device.connected ? 'Connected' : 'Not connected', style: text.labelMedium)),
+        Flexible(
+          child: Text(
+            switch (link) {
+              DeviceLink.connected => 'Connected',
+              DeviceLink.disconnected => 'Not connected',
+              DeviceLink.silent => 'Not reporting',
+            },
+            style: text.labelMedium,
+          ),
+        ),
       ],
     );
     final legend = Row(
@@ -334,7 +351,7 @@ class _SignalWindow extends StatelessWidget {
         Text('Signal', style: text.titleSmall),
       ],
     );
-    final strength = device.signalStrength ?? 'Unknown';
+    final strength = live ? (device.signalStrength ?? 'Unknown') : 'No Signal';
 
     return MwWindow(
       palette: p,
@@ -349,7 +366,7 @@ class _SignalWindow extends StatelessWidget {
                   const SizedBox(height: Mw.space2),
                   Text(strength, style: MwType.figure(p, size: 22)),
                   const SizedBox(height: Mw.space2),
-                  link,
+                  linkRow,
                 ],
               );
             }
@@ -361,7 +378,7 @@ class _SignalWindow extends StatelessWidget {
                     children: [
                       legend,
                       const SizedBox(height: Mw.space2),
-                      link,
+                      linkRow,
                     ],
                   ),
                 ),

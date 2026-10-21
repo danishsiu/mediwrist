@@ -224,6 +224,24 @@ void main() {
     expect(find.byType(RefreshIndicator), findsOneWidget, reason: 'pulling the page down asks too');
   });
 
+  testWidgets('Device does not call a silent band connected or its signal excellent', (tester) async {
+    final old = DeviceHealth(
+      batteryPercent: 84,
+      signalStrength: 'Excellent',
+      connected: true,
+      lastSync: ago(const Duration(hours: 2)),
+    );
+    final link = deviceLink(device: old, lastReading: ago(const Duration(hours: 2)), now: DateTime.now());
+    expect(link, DeviceLink.silent);
+    await tester.pumpWidget(
+      app(DeviceView(palette: palette, device: old, loading: false, syncing: false, link: link, onRequestSync: () async {})),
+    );
+    expect(find.text('Connected'), findsNothing);
+    expect(find.text('Excellent'), findsNothing);
+    expect(find.text('Not reporting'), findsOneWidget);
+    expect(find.text('No Signal'), findsOneWidget);
+  });
+
   testWidgets("Profile heads with the patient, and files the caregiver's email under Account", (tester) async {
     TextEditingController c(String t) => TextEditingController(text: t);
     await tester.pumpWidget(
