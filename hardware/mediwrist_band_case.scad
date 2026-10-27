@@ -100,7 +100,20 @@ module max30102(){ box([mx_x-mx[0]/2, mx_y1-mx[1]], [mx_x+mx[0]/2, mx_y1], shelf
                    ctr_box(mx_c, [chip[0], chip[1]], face_z, shelf_z); }
 module battery() ctr_box([BL/2, BW/2], [batt[0], batt[1]], batt_z, batt_z+batt[2]);
 module board()   translate([0,0,board_z]) linear_extrude(BT) board_outline();
-module parts()   { board(); esp32(); tp4056(); gy521(); max30102(); battery(); }
+// Battery-level divider (hardware/README.md): two 1/4 W 100 kOhm resistors lying flat in row 2
+// by the cut edge, under the battery and clear of the lid rib; R2 in columns 9-13, R1 in 14-18.
+// The optional 100 nF capacitor lies under the board across R2's holes.
+res = [6.3, 2.4];             // resistor body length, diameter
+module divider() {
+    for (c = [[9, 13], [14, 18]]) {
+        a = hole(c[0], 2);  b = hole(c[1], 2);
+        translate([(a[0] + b[0]) / 2, a[1], board_top + res[1] / 2])
+            rotate([0, 90, 0]) cylinder(d=res[1], h=res[0], center=true);
+    }
+    cx = (hole(9, 2)[0] + hole(13, 2)[0]) / 2;
+    box([cx - 2.5, hole(1, 2)[1] - 1.5], [cx + 2.5, hole(1, 2)[1] + 1.5], board_z - 3.0, board_z);
+}
+module parts()   { board(); esp32(); tp4056(); gy521(); max30102(); battery(); divider(); }
 
 // ================= case =================
 module shell_outer(z0, z1, ch_bot=0, ch_top=0) {
@@ -199,6 +212,7 @@ module electronics_color() {
     color("#6A1B9A") gy521();
     color("#B71C1C") max30102();
     color("#9E9E9E") battery();
+    color("#E65100") divider();
 }
 
 if (PART == "base") base();
@@ -215,7 +229,7 @@ else if (PART == "section") difference() {
 else if (PART == "clash") intersection() {
     union() { base(); lid(); }
     union() {
-        esp32(); tp4056(); gy521(); battery();
+        esp32(); tp4056(); gy521(); battery(); divider();
         translate([0,0,0.05]) max30102();     // it rests on its rim: lift it off the contact face
         translate([0,0,board_z+0.05]) linear_extrude(BT-0.1) board_outline(-0.05);
     }

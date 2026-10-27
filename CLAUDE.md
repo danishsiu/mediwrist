@@ -14,6 +14,12 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-27** — **Battery level added to the wristband circuit**, at the owner's request ("make a new circuit to accommodate it while keeping it within the dimensions of the case").
+  - **Circuit:** TP4056 B+ → R1 100 kΩ → junction → R2 100 kΩ → OUT− (never B−, which sits behind the protection switch); junction → ESP32 GPIO0 (ADC1, not a strapping pin). There's an optional 100 nF across R2. `HAS_BATTERY_DIVIDER` is now `true` in `config.h`.
+  - **Case 1:** both resistors lie flat in row 2 by the cut edge (R2 cols 9–13, R1 cols 14–18, 13–14 bridged), under the battery and clear of the lid rib; the capacitor goes on the underside across R2. `wiring.png` is redrawn with the three new wires (B+ → col 18, col 9 → OUT−, col 13 → G0).
+  - **Case 2:** the resistors go end to end in heat-shrink in the 3.5 mm gap beside the battery; R2 grounds at the GY-521's GND pad.
+  - **Checked:** both models now include the divider as a part, and the overlap check is empty for both. The divider also overlaps no other part. The case STLs are geometrically unchanged (same facets, same size), so they weren't replaced. The firmware compiles at 1.16 MB. Nothing is built yet.
+
 - **2026-10-20** — **Demo switch off: `kSeededDemoData = false`** (`lib/device_link.dart`), because the owner's wristband now runs (wiring check passed on their board, flashed over COM6). Stale readings (over 10 min) and a band reporting itself disconnected now show on Vitals. An account with only seeded data and no band shows "No recent readings"; set it back to `true` to demo one. `test/care_ux_test.dart` now pins it `false`.
   - **Checked here** with Flutter 3.47.7 (Dart 3.13.5, newer than the owner's): `care_ux_test.dart` passes and analyze is clean. In the full suite, 6 tests fail identically with and without the change: the known `widget_test.dart`, the two `_render` harnesses, sign-in overflow, and two Google sign-in screen tests. They're probably from the newer Flutter; not checked on the owner's version.
 

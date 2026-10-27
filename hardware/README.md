@@ -49,7 +49,8 @@ a wrist case can't take, so the battery is soldered straight to the TP4056.
 - Thin double-sided foam tape and kapton tape.
 - 4 × M2 × 12 mm countersunk screws.
 - A 22 mm watch strap and spring bars (silicone or elastic holds the sensor on best).
-- Optional: 2 × 100 kΩ resistors, for reading the battery level on GPIO0.
+- **2 × 100 kΩ resistors** (¼ W through-hole), for the battery level on GPIO0. The firmware expects them.
+- Optional: 1 × 100 nF ceramic capacitor, which steadies the battery reading.
 
 ## Circuit
 
@@ -62,6 +63,10 @@ ESP32 GND ──── GY-521 GND ──── MAX30102 GND
 ESP32 GPIO4 ── GY-521 SDA ──── MAX30102 SDA        I²C: MPU6050 at 0x68, MAX30102 at 0x57
 ESP32 GPIO3 ── GY-521 SCL ──── MAX30102 SCL
 ESP32 GPIO1 ── GY-521 INT                          (optional: motion wake-up)
+
+TP4056 B+ ──[R1 100 kΩ]──┬──[R2 100 kΩ]── TP4056 OUT− (GND)      battery level
+                         ├── ESP32 GPIO0      (sees half the battery: 4.2 V full → 2.1 V)
+                         └──[100 nF]── GND    (optional, across R2)
 ```
 
 - **Two USB-C ports, two jobs.** You charge through the TP4056's port and flash through the ESP32's. The diode lets
@@ -73,7 +78,12 @@ ESP32 GPIO1 ── GY-521 INT                          (optional: motion wake-up
   1.8 V instead; if yours has a 1.8V/3.3V jumper on the back, set it to 3.3V.
 - **Charge current.** The TP4056 charges at 1 A, which is 1.25C for this battery. If the battery says 0.5C,
   swap the TP4056's 1.2 kΩ R_PROG resistor for 2 kΩ (about 580 mA).
-- **Firmware pins:** `SDA 4`, `SCL 3`, `IMU_INT 1` (wired but unused: the firmware polls), battery ADC `0` (only with the divider).
+- **Battery level.** The two resistors halve the battery voltage so GPIO0 can read it. It's an ADC1 pin, so Wi-Fi
+  doesn't disturb it, and it isn't a boot-strapping pin. The divider draws about 0.02 mA, which is nothing next
+  to the band. Its ground end goes to OUT−, never B−: the TP4056's protection switch sits between B− and the
+  circuit's ground.
+- **Firmware pins:** `SDA 4`, `SCL 3`, `IMU_INT 1` (wired but unused: the firmware polls), battery ADC `0`
+  (`HAS_BATTERY_DIVIDER = true` in `firmware/mediwrist_band/config.h`; set it false if you leave the divider out).
 
 ## Board layout
 
@@ -81,6 +91,10 @@ ESP32 GPIO1 ── GY-521 INT                          (optional: motion wake-up
 
 - **Top side:** the ESP32 is at one end, with its USB-C at the board edge and its pin rows in rows 3 and 9, columns 1–8.
   The TP4056 is taped at the other end with its USB-C overhanging the edge by about 2 mm. That's on purpose: the case wall meets it there.
+- **Battery divider:** the two resistors lie flat in row 2 along the cut edge, R2 in columns 9–13 and R1 in 14–18,
+  with columns 13 and 14 bridged with solder. That strip is the one free space on top: it's under the battery,
+  below the ESP32 and TP4056, and clear of the lid's rib. The optional capacitor lies on the underside across
+  R2's two holes. Both case models include these parts, and the overlap check still comes out empty.
 - **Underside:** the GY-521 hangs under the ESP32 on its header (row 11, columns 1–8). The MAX30102 hangs under
   the TP4056 (row 11, columns 11–17), sensor down. The wires run on top, in the strip by the factory edge.
 
@@ -110,6 +124,9 @@ ESP32 GPIO1 ── GY-521 INT                          (optional: motion wake-up
 8. **TP4056.** Tape it at the far end, USB-C over the edge, pads toward the ESP32.
 9. **Wires**, following the wire list. Solder onto the pin tops, using the kit's colours. Put the diode on the TP4056
    (kapton under it), with its anode on OUT+ and its band toward the ESP32.
+   **Battery divider:** lay R1 and R2 flat in row 2 (bend the leads right at the body so they lie flat), bridge
+   columns 13–14, then wire B+ → column 18, column 9 → OUT−, and column 13 → the ESP32's G0 pin top.
+   Tag the G0 wire "BAT".
 10. **Test** with `wiring_check.ino`, USB on the ESP32 and no battery yet. Both sensors should report OK.
     A finger on the MAX30102 should push IR above 50 000.
     Then flash `firmware/mediwrist_band` (see `firmware/README.md`).
@@ -175,6 +192,13 @@ case flat, with the lid lying beside the base:
 | ESP32 (lid) to GY-521 (base) | 3V3, GND, SDA, SCL, INT (optional) | about 8 cm |
 | TP4056 OUT+ → 1N5817 → ESP32 5V, OUT− → ESP32 GND (both in the lid) | 2 | about 3 cm |
 | Battery (base) to TP4056 B+ / B− (lid) | the battery leads | about 8 cm; extend them if they're shorter |
+| Battery divider (base) to TP4056 B+ and ESP32 GPIO0 (lid) | 2 | about 8 cm |
+| Battery divider (base) to GY-521 GND (base) | 1 | about 3 cm |
+
+**Battery divider:** solder R1 and R2 end to end, with the GPIO0 wire on the joint between them. Cover the
+whole thing in heat-shrink and lay it in the 3.5 mm gap between the battery and the long wall, beside the
+wire bundle (the model has it there, and the overlap check stays empty). R1's free end goes to TP4056 B+,
+R2's free end to the GY-521's GND pad: that's the circuit's ground, which B− isn't.
 
 Run the bundle up beside the battery: there is 3.5 mm free along each long side. Tin each pad and
 solder the wire flat along the PCB, so nothing stands up into the next layer. On the MAX30102,
