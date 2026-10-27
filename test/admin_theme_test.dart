@@ -7,8 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// The admin console's own color and its light/dark choice. Contrast for
 /// both palettes is checked in theme_contrast_test.dart.
 void main() {
-  test('the console is #004F94 by day and a lifted tint of it by night', () {
-    expect(AdminPalettes.light.zone, const Color(0xFF004F94));
+  test('the console is the caregiver Teal by day and a lifted tint of it by night', () {
+    expect(AdminPalettes.light.zone, const Color(0xFF2B616D));
     expect(AdminPalettes.light.isDark, isFalse);
     expect(AdminPalettes.dark.isDark, isTrue);
     expect(AdminPalettes.of(isDark: false), same(AdminPalettes.light));

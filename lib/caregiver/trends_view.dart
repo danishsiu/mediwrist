@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../care_format.dart';
 import '../theme/mediwrist_theme.dart';
 import '../vitals_service.dart';
 
@@ -194,6 +195,10 @@ class TrendsView extends StatelessWidget {
                       Text(_heart ? 'Heart Rate' : 'Blood Oxygen', style: text.titleSmall),
                       const SizedBox(height: 2),
                       Text(reach, style: text.bodySmall),
+                      // The chart is spaced by reading, not by clock, so a gap in
+                      // the band's reporting needs saying in words.
+                      if (points.last.timestamp > 0)
+                        Text('Last reading ${careEventTime(points.last.timestamp)}', style: text.bodySmall),
                     ],
                   ),
                 ),

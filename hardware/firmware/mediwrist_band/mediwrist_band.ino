@@ -12,6 +12,7 @@
 // Board: "ESP32C3 Dev Module", Tools > USB CDC On Boot: Enabled. Setup in hardware/README.md.
 
 #include <WiFi.h>
+#include <esp_system.h>
 #include <time.h>
 
 #include "config.h"
@@ -75,12 +76,28 @@ bool wifiUp() {
 // HTTPS needs the real date to check Google's certificates.
 bool clockSet() { return time(nullptr) > 1700000000; }
 
+// Why the chip last restarted. "brownout" on battery means the supply sagged under the Wi-Fi
+// current peaks; it shows in the database because there is no serial cable to read.
+const char *resetWord() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power-on";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_SW: return "software";
+    case ESP_RST_PANIC: return "crash";
+    case ESP_RST_WDT: case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: return "watchdog";
+    default: return "other";
+  }
+}
+
 void sendHealth() {
   String json = String("{\"connected\":true,\"signalStrength\":\"") + signalWord() + "\",\"lastSync\":" +
-                FirebaseRest::kServerTime;
+                FirebaseRest::kServerTime +
+                ",\"uptimeSeconds\":" + String(millis() / 1000) + ",\"lastReset\":\"" + resetWord() + "\"";
   if (HAS_BATTERY_DIVIDER) json += ",\"batteryPercent\":" + String(batteryPercent());
   json += "}";
-  if (cloud.patch("device_health", json) == 200) lastHealth = millis();
+  const int code = cloud.patch("device_health", json);
+  Serial.printf("Device health sent: HTTP %d\n", code);
+  if (code == 200) lastHealth = millis();
 }
 
 void sendFall() {
@@ -141,8 +158,8 @@ void onFirstConnect() {
 
 void logStatus() {
   const VitalsSnapshot v = sensors::latest();
-  Serial.printf("%s  HR %d  SpO2 %d%%  | Wi-Fi %s  | cloud %s%s\n", v.contact ? "on skin" : "no contact",
-                v.valid ? v.heartRate : 0, v.valid ? v.spo2 : 0,
+  Serial.printf("%s  HR %d  SpO2 %d%%  peak %.1f g  | Wi-Fi %s  | cloud %s%s\n", v.contact ? "on skin" : "no contact",
+                v.valid ? v.heartRate : 0, v.valid ? v.spo2 : 0, sensors::takePeakG(),
                 WiFi.status() == WL_CONNECTED ? signalWord() : "down", cloud.ready() ? "ok" : "not signed in",
                 fallOpen ? "  | FALL OPEN" : "");
 }

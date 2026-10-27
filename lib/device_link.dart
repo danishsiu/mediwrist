@@ -35,8 +35,9 @@ enum DeviceLink {
 }
 
 /// One rule for the Vitals footer, so it can't disagree with Device. The
-/// band's own flag wins when it has reported one; otherwise fresh readings
-/// are the only evidence of a link there is.
+/// band's own flag counts only while something fresh backs it: a band that
+/// is switched off leaves its last "connected" and signal in the database,
+/// so a flag or reading older than [readingFreshFor] proves nothing.
 DeviceLink deviceLink({
   required DeviceHealth device,
   required int? lastReading,
@@ -45,6 +46,7 @@ DeviceLink deviceLink({
 }) {
   if (seeded) return DeviceLink.connected;
   if (device.hasData && !device.connected) return DeviceLink.disconnected;
-  if (lastReading == null || readingIsStale(lastReading, now, seeded: false)) return DeviceLink.silent;
+  final latest = [lastReading, device.lastSync].whereType<int>().fold<int?>(null, (a, b) => a == null || b > a ? b : a);
+  if (latest == null || readingIsStale(latest, now, seeded: false)) return DeviceLink.silent;
   return DeviceLink.connected;
 }

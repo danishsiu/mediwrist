@@ -9,7 +9,7 @@ with the band without any app change.
 | `current_vitals` | `heartRate`, `spo2`, `lastUpdated` | every 10 s while the sensor is on skin |
 | `current_vitals` | `deviceStatus: "Danger"`, `motionStatus: "Fall Detected"` | the moment a fall is confirmed |
 | `vitals_history` | `heartRate`, `spo2`, `timestamp` | once a minute (the Trends tab) |
-| `device_health` | `connected`, `signalStrength`, `lastSync` (+ `batteryPercent`) | every 5 min, and when the app's Refresh is pressed |
+| `device_health` | `connected`, `signalStrength`, `lastSync` (+ `batteryPercent`) | every 15 s, and when the app's Refresh is pressed |
 
 How the band fits the app's alerting:
 - **A fall** is the `deviceStatus` change. The `notifyOnFallDetected` Cloud Function and the app's

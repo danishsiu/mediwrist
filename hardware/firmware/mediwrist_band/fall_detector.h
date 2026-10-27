@@ -29,6 +29,15 @@ class FallDetector {
   bool update(float ax, float ay, float az, uint32_t nowMs);
   State state() const { return state_; }
 
+  // What the last candidate fall looked like, so a missed one can be tuned from the serial log.
+  struct Report { float impactG, stdG, tiltDeg; };
+  bool takeReport(Report &out) {
+    if (!reported_) return false;
+    out = report_;
+    reported_ = false;
+    return true;
+  }
+
  private:
   struct Vec { float x, y, z; };
   static constexpr int kHistory = 16;          // gravity snapshots, one every 100 ms
@@ -38,6 +47,8 @@ class FallDetector {
   static float angleDeg(const Vec &a, const Vec &b);
 
   FallConfig cfg_;
+  Report report_ = {};
+  bool reported_ = false;
   State state_ = State::Watching;
   Vec gravity_ = {0, 0, 1};
   bool primed_ = false;

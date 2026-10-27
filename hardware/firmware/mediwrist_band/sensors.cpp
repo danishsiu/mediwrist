@@ -20,6 +20,7 @@ bool pulseOk = false;
 SemaphoreHandle_t lock;
 VitalsSnapshot shared;
 volatile bool fallPending = false;
+volatile float peakG = 0;
 
 // The Maxim algorithm expects 100 samples at 25 per second: 4 s of signal.
 // It is re-run every second over the latest 4 s.
@@ -88,7 +89,16 @@ void readImu(uint32_t now) {
   const int16_t x = (int16_t)((b[0] << 8) | b[1]);
   const int16_t y = (int16_t)((b[2] << 8) | b[3]);
   const int16_t z = (int16_t)((b[4] << 8) | b[5]);
-  if (fall.update(x / LSB_PER_G, y / LSB_PER_G, z / LSB_PER_G, now)) fallPending = true;
+  const float gx = x / LSB_PER_G, gy = y / LSB_PER_G, gz = z / LSB_PER_G;
+  const float mag = sqrtf(gx * gx + gy * gy + gz * gz);
+  if (mag > peakG) peakG = mag;
+  const bool fell = fall.update(gx, gy, gz, now);
+  FallDetector::Report r;
+  if (fall.takeReport(r))
+    Serial.printf("Fall check: impact %.1f g, movement %.2f g (needs <= %.2f), turned %.0f deg (needs >= %.0f) -> %s\n",
+                  r.impactG, r.stdG, FallConfig().stillStdG, r.tiltDeg, FallConfig().minTiltDeg,
+                  fell ? "FALL" : "not a fall");
+  if (fell) fallPending = true;
 }
 
 void computeVitals(uint32_t now) {
@@ -180,6 +190,12 @@ bool takeFall() {
   if (!fallPending) return false;
   fallPending = false;
   return true;
+}
+
+float takePeakG() {
+  const float peak = peakG;
+  peakG = 0;
+  return peak;
 }
 
 bool imuReady() { return imuOk; }
