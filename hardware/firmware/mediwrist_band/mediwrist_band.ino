@@ -1,0 +1,206 @@
+// MediWrist wristband firmware: ESP32-C3 Super Mini Plus + MAX30102 + MPU6050 (GY-521).
+//
+// Writes to Firebase in the shape the app reads (lib/vitals_service.dart):
+//   patients/<uid>/current_vitals   heartRate, spo2, lastUpdated     every 10 s while on skin
+//                                   deviceStatus "Danger", motionStatus "Fall Detected" on a fall
+//   patients/<uid>/vitals_history   heartRate, spo2, timestamp       every minute (Trends)
+//   patients/<uid>/device_health    connected, signalStrength, lastSync (+ batteryPercent)
+// The fall write is what the notifyOnFallDetected Cloud Function and the app's monitoring
+// service react to (siren, 15 s countdown, call). The band never writes "Safe" over an
+// open fall: only the caregiver's "Mark as safe" in the app clears it.
+//
+// Board: "ESP32C3 Dev Module", Tools > USB CDC On Boot: Enabled. Setup in hardware/README.md.
+
+#include <WiFi.h>
+#include <esp_system.h>
+#include <time.h>
+
+#include "config.h"
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#error "Copy secrets.example.h to secrets.h and fill in your Wi-Fi and MediWrist account."
+#endif
+#include "firebase_rest.h"
+#include "sensors.h"
+
+FirebaseRest cloud;
+
+bool connectedOnce = false;
+bool fallOpen = false;        // a fall is in the database and not yet marked safe
+bool fallUnsent = false;      // a fall was detected and hasn't reached the database yet
+uint32_t fallClearedAt = 0;
+long long lastSyncRequest = -1;
+uint32_t lastVitals = 0, lastHistory = 0, lastHealth = 0, lastSyncPoll = 0, lastFallPoll = 0, lastLog = 0;
+uint32_t lastWifiTry = 0;
+
+bool due(uint32_t &last, uint32_t period) {
+  if (last != 0 && millis() - last < period) return false;
+  last = millis();
+  if (last == 0) last = 1;
+  return true;
+}
+
+const char *signalWord() {
+  const long rssi = WiFi.RSSI();
+  if (rssi >= -60) return "Excellent";
+  if (rssi >= -70) return "Good";
+  return "Poor";
+}
+
+int batteryPercent() {
+  uint32_t mv = 0;
+  for (int i = 0; i < 16; i++) mv += analogReadMilliVolts(PIN_BATTERY);
+  mv = mv / 16 * 2;   // the divider halves the battery voltage
+  // A LiPo's resting voltage against charge left, roughly.
+  static const uint16_t curve[][2] = {{4200, 100}, {4100, 90}, {4000, 78}, {3900, 64}, {3800, 50},
+                                      {3700, 34}, {3600, 18}, {3500, 8}, {3300, 0}};
+  if (mv >= curve[0][0]) return 100;
+  for (size_t i = 1; i < sizeof(curve) / sizeof(curve[0]); i++)
+    if (mv >= curve[i][0])
+      return curve[i][1] + (int)(mv - curve[i][0]) * (curve[i - 1][1] - curve[i][1]) / (curve[i - 1][0] - curve[i][0]);
+  return 0;
+}
+
+bool wifiUp() {
+  if (WiFi.status() == WL_CONNECTED) return true;
+  if (millis() - lastWifiTry > 15000 || lastWifiTry == 0) {
+    lastWifiTry = millis();
+    Serial.printf("Connecting to Wi-Fi \"%s\"...\n", WIFI_SSID);
+    WiFi.disconnect();
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  }
+  return false;
+}
+
+// HTTPS needs the real date to check Google's certificates.
+bool clockSet() { return time(nullptr) > 1700000000; }
+
+// Why the chip last restarted. "brownout" on battery means the supply sagged under the Wi-Fi
+// current peaks; it shows in the database because there is no serial cable to read.
+const char *resetWord() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power-on";
+    case ESP_RST_BROWNOUT: return "brownout";
+    case ESP_RST_SW: return "software";
+    case ESP_RST_PANIC: return "crash";
+    case ESP_RST_WDT: case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: return "watchdog";
+    default: return "other";
+  }
+}
+
+void sendHealth() {
+  String json = String("{\"connected\":true,\"signalStrength\":\"") + signalWord() + "\",\"lastSync\":" +
+                FirebaseRest::kServerTime +
+                ",\"uptimeSeconds\":" + String(millis() / 1000) + ",\"lastReset\":\"" + resetWord() + "\"";
+  if (HAS_BATTERY_DIVIDER) json += ",\"batteryPercent\":" + String(batteryPercent());
+  json += "}";
+  const int code = cloud.patch("device_health", json);
+  Serial.printf("Device health sent: HTTP %d\n", code);
+  if (code == 200) lastHealth = millis();
+}
+
+void sendFall() {
+  const String json = String("{\"deviceStatus\":\"Danger\",\"motionStatus\":\"Fall Detected\",\"lastUpdated\":") +
+                      FirebaseRest::kServerTime + "}";
+  if (cloud.patch("current_vitals", json) == 200) {
+    fallUnsent = false;
+    lastFallPoll = millis();
+    Serial.println("Fall sent: the app now counts down and calls");
+  }
+}
+
+void checkFallCleared() {
+  String status;
+  if (cloud.get("current_vitals/deviceStatus", status) != 200) return;
+  if (status.indexOf("Danger") < 0) {
+    fallOpen = false;
+    fallClearedAt = millis();
+    Serial.println("Fall marked safe in the app");
+  }
+}
+
+void sendVitals(bool toHistory) {
+  const VitalsSnapshot v = sensors::latest();
+  if (!v.contact || !v.valid || millis() - v.takenMs > READING_MAX_AGE_MS) return;   // nothing true to send
+  const String reading = String("\"heartRate\":") + v.heartRate + ",\"spo2\":" + v.spo2;
+  if (toHistory)
+    cloud.post("vitals_history", "{" + reading + ",\"timestamp\":" + FirebaseRest::kServerTime + "}");
+  else
+    cloud.patch("current_vitals", "{" + reading + ",\"lastUpdated\":" + FirebaseRest::kServerTime + "}");
+}
+
+void checkSyncRequest() {
+  // The Device tab's Refresh writes syncRequestedAt; answer with fresh battery and signal.
+  String body;
+  if (cloud.get("device_health/syncRequestedAt", body) != 200) return;
+  const long long requested = body == "null" ? 0 : atoll(body.c_str());
+  if (lastSyncRequest >= 0 && requested > lastSyncRequest) {
+    Serial.println("Refresh requested from the app");
+    sendHealth();
+  }
+  lastSyncRequest = requested;
+}
+
+void onFirstConnect() {
+  String status;
+  if (cloud.get("current_vitals/deviceStatus", status) != 200) return;
+  if (status.indexOf("Danger") >= 0) {
+    fallOpen = true;   // an earlier fall that nobody has marked safe yet
+    Serial.println("An earlier fall is still open in the app");
+  } else if (status == "null") {
+    // notifyOnFallDetected fires on a change to deviceStatus, so it must exist first.
+    cloud.patch("current_vitals", "{\"deviceStatus\":\"Safe\",\"motionStatus\":\"Normal\"}");
+  }
+  sendHealth();
+  connectedOnce = true;
+}
+
+void logStatus() {
+  const VitalsSnapshot v = sensors::latest();
+  Serial.printf("%s  HR %d  SpO2 %d%%  peak %.1f g  | Wi-Fi %s  | cloud %s%s\n", v.contact ? "on skin" : "no contact",
+                v.valid ? v.heartRate : 0, v.valid ? v.spo2 : 0, sensors::takePeakG(),
+                WiFi.status() == WL_CONNECTED ? signalWord() : "down", cloud.ready() ? "ok" : "not signed in",
+                fallOpen ? "  | FALL OPEN" : "");
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(1500);
+  Serial.println("\nMediWrist band starting");
+  if (HAS_BATTERY_DIVIDER) analogSetPinAttenuation(PIN_BATTERY, ADC_11db);
+  sensors::begin();
+  sensors::startTask();
+
+  WiFi.mode(WIFI_STA);
+  if (WIFI_LOW_TX_POWER) WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  WiFi.setSleep(true);   // modem sleep between packets: most of the battery saving
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+}
+
+void loop() {
+  if (sensors::takeFall() && !fallOpen && (fallClearedAt == 0 || millis() - fallClearedAt > FALL_COOLDOWN_MS)) {
+    Serial.println("FALL DETECTED");
+    fallOpen = true;
+    fallUnsent = true;
+  }
+  if (due(lastLog, 2000)) logStatus();
+
+  if (!wifiUp() || !clockSet()) {
+    delay(50);
+    return;
+  }
+  if (!cloud.ready() && !cloud.signIn()) {
+    delay(5000);
+    return;
+  }
+  if (!connectedOnce) onFirstConnect();
+
+  if (fallUnsent) sendFall();   // first, before anything else
+  if (fallOpen && !fallUnsent && due(lastFallPoll, FALL_POLL_EVERY_MS)) checkFallCleared();
+  if (due(lastVitals, VITALS_EVERY_MS)) sendVitals(false);
+  if (due(lastHistory, HISTORY_EVERY_MS)) sendVitals(true);
+  if (due(lastSyncPoll, SYNC_POLL_EVERY_MS)) checkSyncRequest();
+  if (due(lastHealth, HEALTH_EVERY_MS)) sendHealth();
+  delay(20);
+}

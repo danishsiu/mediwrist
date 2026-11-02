@@ -73,7 +73,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     final palette = AdminPalettes.of(isDark: _dark);
-    // The console paints in its own blue whatever ward color the app-wide
+    // The console paints in its own Teal whatever ward color the app-wide
     // theme carries, down to Material's dialogs, menus and fields.
     return AdminAppearanceReveal(
       key: _reveal,
@@ -82,7 +82,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         child: Theme(
           data: buildCareTheme(palette),
           // A context below the Theme, so the log-out dialog is in the
-          // console's blue too.
+          // console's Teal too.
           child: Builder(
             builder: (context) => AdminShell(
               palette: palette,

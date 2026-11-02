@@ -1,0 +1,102 @@
+# MediWrist wristband firmware
+
+Runs on the ESP32-C3 Super Mini Plus. It reads the MAX30102 (heart rate, blood oxygen) and the
+MPU6050 (falls), and writes to the same Firebase paths the app already reads, so the app works
+with the band without any app change.
+
+| Path under `patients/<uid>/` | What the band writes | When |
+|---|---|---|
+| `current_vitals` | `heartRate`, `spo2`, `lastUpdated` | every 10 s while the sensor is on skin |
+| `current_vitals` | `deviceStatus: "Danger"`, `motionStatus: "Fall Detected"` | the moment a fall is confirmed |
+| `vitals_history` | `heartRate`, `spo2`, `timestamp` | once a minute (the Trends tab) |
+| `device_health` | `connected`, `signalStrength`, `lastSync` (+ `batteryPercent`) | every 15 s, and when the app's Refresh is pressed |
+
+How the band fits the app's alerting:
+- **A fall** is the `deviceStatus` change. The `notifyOnFallDetected` Cloud Function and the app's
+  monitoring service react to it with the siren, the 15 s countdown and the call.
+- **Clearing a fall:** the band never clears one itself. It waits until the caregiver presses
+  "Mark as safe", and only then arms for the next fall.
+- **Abnormal readings** are left to the server: `notifyOnAbnormalVitals` alerts on them.
+
+## Files
+
+| File | |
+|---|---|
+| `mediwrist_band/mediwrist_band.ino` | Main sketch: Wi-Fi, schedule, what gets sent |
+| `mediwrist_band/sensors.cpp` | 100 Hz sensor task: MAX30102 + SpO2 algorithm, MPU6050, fall detector |
+| `mediwrist_band/fall_detector.cpp` | Fall detection (impact, settle, still at a new angle) |
+| `mediwrist_band/firebase_rest.cpp` | Firebase Auth sign-in and Realtime Database over HTTPS |
+| `mediwrist_band/config.h` | Pins, send intervals, sensor limits, Firebase project |
+| `mediwrist_band/secrets.example.h` | Template for your Wi-Fi and account (copy to `secrets.h`) |
+| `mediwrist_band/root_ca.h` | Google's root certificates, so the HTTPS connection is checked |
+| `test/test_fall_detector.cpp` | The fall detector on simulated motion; runs on a PC |
+
+## Set up (Windows, Arduino IDE 2)
+
+1. Install **Arduino IDE 2** from arduino.cc.
+2. **Add the ESP32 board package:**
+   - In File → Preferences → *Additional boards manager URLs*, paste
+     `https://espressif.github.io/arduino-esp32/package_esp32_index.json`.
+   - In Boards Manager, install **esp32 by Espressif Systems**, version 3.x.
+3. **Libraries:** in Library Manager, install
+   **SparkFun MAX3010x Pulse and Proximity Sensor Library** and **ArduinoJson** (7.x).
+4. **Your secrets:** in `hardware/firmware/mediwrist_band/`, copy `secrets.example.h` to
+   `secrets.h` and fill in:
+   - your Wi-Fi name and password (2.4 GHz only: the ESP32-C3 can't join 5 GHz);
+   - the email and password of the MediWrist account the band belongs to, the one you sign in to the app with.
+
+   `secrets.h` is git-ignored.
+5. **Open the sketch:** `mediwrist_band/mediwrist_band.ino`.
+6. **Board settings, under Tools:**
+   - Board: **ESP32C3 Dev Module**
+   - USB CDC On Boot: **Enabled** (otherwise Serial Monitor stays blank)
+   - Port: the band's COM port
+7. **Upload.** If it won't connect, hold the BOOT button, tap RESET, let go of BOOT, then upload again.
+8. **Watch it run:** open Serial Monitor at **115200**. You should see:
+   ```
+   MPU6050 ok (id 0x68)
+   MAX30102 ok
+   Connecting to Wi-Fi "…"
+   Signed in, writing to patients/<uid>
+   on skin  HR 74  SpO2 98%  | Wi-Fi Good  | cloud ok
+   ```
+
+Run `hardware/wiring_check/wiring_check.ino` first if a sensor isn't found.
+
+## Before you rely on it
+
+- **Turn the demo switch off in the app.** Set `kSeededDemoData = false` in `lib/device_link.dart`,
+  and flip its pin in `test/care_ux_test.dart`. While the switch is on, the app shows "All Clear"
+  and "Connected to Device" even if the band stops sending.
+- **Test a fall with a phone number you control.** A confirmed fall makes the app call the patient's
+  phone after 15 s. To trigger one, drop the band about 1 m onto a cushion and leave it lying at a
+  different angle for 3 seconds. Press "Mark as safe" in the app to clear it.
+- **It writes over the demo data.** The band replaces the seeded readings of the account it signs in to.
+
+## Tuning
+
+- **Falls:** the thresholds are in `FallConfig` (`fall_detector.h`). The serial log prints
+  "FALL DETECTED" when one triggers. Too many false alarms: raise `impactG` / `hardImpactG`.
+  Real falls missed: lower them, or lower `minTiltDeg`. After a change, run the PC test:
+  ```
+  cd hardware/firmware/test
+  g++ -std=c++17 -I../mediwrist_band test_fall_detector.cpp ../mediwrist_band/fall_detector.cpp -o t && ./t
+  ```
+- **Readings:** `CONTACT_IR` sets when the sensor counts as on skin. The send intervals are in `config.h`.
+  Every `current_vitals` write runs one Cloud Function, so don't drop below about 5 s.
+- **Battery:** wire the optional 2 × 100 kΩ divider to GPIO0, then set `HAS_BATTERY_DIVIDER = true`.
+- **Wi-Fi:** if it never connects next to the router, set `WIFI_LOW_TX_POWER = true` in `config.h`.
+  Some Super Mini boards only join at reduced power.
+
+## What has and hasn't been checked
+
+- **Compiles:** for the ESP32-C3 (Espressif core 3.3.0, SparkFun MAX3010x, ArduinoJson 7.4.2):
+  1.16 MB of flash (88%), 40 KB of RAM.
+- **Fall detector tests:** pass on simulated motion. It catches a fall with free fall, and a hard
+  impact without one. It ignores walking, a clap, a slapped table, sitting down hard and a mild bump.
+- **Not run on the band yet.** No real heart rate, oxygen, fall, Wi-Fi or Firebase traffic has been seen.
+- **The readings aren't medical-grade.** The SpO2 and heart rate use Maxim's reference algorithm.
+  Wrist readings are noisy, and readings taken while the arm moves are rejected rather than sent.
+- **Battery life isn't measured.** With Wi-Fi always on, expect most of a day from 800 mAh, not several.
+- **Database rules:** the band signs in as the account it writes to. If your rules allow that
+  account to write under its own `patients/<uid>`, as the app does, the band's writes are allowed too.

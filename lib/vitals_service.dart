@@ -126,7 +126,8 @@ class DeviceHealth {
 
   DeviceHealth({this.batteryPercent, this.signalStrength, this.connected = false, this.lastSync});
 
-  bool get hasData => batteryPercent != null;
+  // A band without a battery divider never sends a charge, but its signal and sync time are real.
+  bool get hasData => batteryPercent != null || signalStrength != null || lastSync != null;
 
   factory DeviceHealth.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return DeviceHealth();

@@ -46,9 +46,14 @@ class AuditService {
     }
   }
 
-  /// Last 30 audit entries, newest first. Admin-only per RTDB rules.
-  Stream<List<AuditEntry>> auditStream() {
-    return _auditRef.orderByChild('timestamp').limitToLast(30).onValue.map((event) {
+  /// How long the audit log is kept. The `purgeOldAuditLogs` Cloud Function
+  /// deletes older entries daily; the stream hides them in the meantime.
+  static const retention = Duration(days: 7);
+
+  /// Last 30 audit entries from the past week, newest first. Admin-only per RTDB rules.
+  Stream<List<AuditEntry>> auditStream({DateTime? now}) {
+    final since = (now ?? DateTime.now()).subtract(retention).millisecondsSinceEpoch;
+    return _auditRef.orderByChild('timestamp').startAt(since).limitToLast(30).onValue.map((event) {
       final data = event.snapshot.value as Map<dynamic, dynamic>?;
       if (data == null) return <AuditEntry>[];
       final entries = data.values

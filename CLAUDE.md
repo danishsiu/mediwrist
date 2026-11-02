@@ -14,7 +14,52 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-10-21** (6) — **Admin console follows the caregiver Teal and fonts** (owner's request: only the green/cyan, no other colours). `AdminPalettes` is now Teal (accent #2B616D / #8FC7D2 by night, Teal body, neutral ink); lamps unchanged. Admin type is Rubik (titles, legends, figures) + Public Sans (written text), max weight 600/700; Atkinson fonts and their pubspec entries deleted. Tests and analyze pass; not seen on a device.
+
+- **2026-10-21** (5) — **Audit log kept for a week** (owner's request). New scheduled function `purgeOldAuditLogs` (daily 03:00 Kuala Lumpur, asia-southeast1) deletes `audit_log` entries older than 7 days; `AuditService.auditStream` also shows only the past week. **Not deployed yet** (needs `firebase deploy --only functions:purgeOldAuditLogs`, and Cloud Scheduler enabled on the project); syntax and analyze checked only.
+
+- **2026-10-21** (4) — **Band on battery didn't report every 15 s** (it did on USB). Suspected brownout under Wi-Fi current peaks. `WIFI_LOW_TX_POWER = true`, and `device_health` now also carries `uptimeSeconds` and `lastReset` ("brownout", "power-on", "crash"…) so a restart loop shows in the database without a serial cable. The Device tab's "Updated" shows seconds (`careEventTime(seconds: true)`, the one place the no-seconds rule is lifted). Firmware not compiled here (no arduino-cli); the IDE compiles on upload. Not committed.
+
+- **2026-10-21** (3) — **Device and Trends show real update times; fall diagnostics.**
+  - **Device:** `DeviceHealth.hasData` is true for any of battery, signal or sync time. Before, a band without the battery divider (`HAS_BATTERY_DIVIDER = false`) left the tab on "No Battery Report Yet" and hid "Updated". Without a battery value the window says "This wristband does not report its charge." and drops the ring.
+  - **Trends:** the chart header adds "Last reading …" (the chart is spaced by reading, not by clock; making x-spacing time-true is not done).
+  - **Firmware (needs reflashing):** the serial log shows `peak x.x g` every 2 s and a `Fall check: impact … movement … turned … -> FALL / not a fall` line per candidate, to tune the detector from real motion. Thresholds unchanged. Host simulation passes; analyze clean; `care_ux` and layout tests pass.
+
+- **2026-10-21** (2) — **Device tab stays live for presentations** (owner's pick, option 1): `HEALTH_EVERY_MS` 5 min to 15 s in `hardware/firmware/mediwrist_band/config.h`, so battery, signal and "Updated" refresh without pressing Refresh. Refresh and its 20 s poll are kept as they were. Not compiled or flashed yet; the band needs reflashing. Costs one extra small write per 15 s; set it back to 300000 for ordinary wear.
+
+- **2026-10-21** — **Open items closed at the owner's word** (docs only; nothing re-run here). Done on real hardware: the alerts on a real Android phone (siren, 15 s auto-call, notification buttons), the profile photo, Google sign-in (console setup and device test), the stale-reading panel and link line with the band off, and printing/assembling the cases. What remains open: the `fcm_token` not cleared on logout, test coverage, the promo video's old mark, and the stray root files.
+
 - **2026-10-20** — **Account button in the top bar** (owner's request, from a reference icon): a grey person-in-a-disc (`MwAccountButton`, painted in `bodyInkFaint` with the figure cut out in `body`) at the right of `MwTopBar` on every caregiver tab. It opens a menu with "User Profile" (to the Profile tab) and "Log Out" (through `confirmCareLogout()`, then stop monitoring and sign out, as Profile does). The menu is themed like a dialog (`popupMenuTheme`: face, hairline, no shadow). The top-bar test now checks the menu instead of "no Log out", and the layout matrix renders the bar with the button. Analyze clean; 301 tests pass (only `widget_test.dart` fails).
+
+- **2026-10-20** — **Demo switch off: `kSeededDemoData = false`** (`lib/device_link.dart`), because the owner's wristband now runs (wiring check passed on their board, flashed over COM6). Stale readings (over 10 min) and a band reporting itself disconnected now show on Vitals. An account with only seeded data and no band shows "No recent readings"; set it back to `true` to demo one. `test/care_ux_test.dart` now pins it `false`.
+  - **Checked here** with Flutter 3.47.7 (Dart 3.13.5, newer than the owner's): `care_ux_test.dart` passes and analyze is clean. In the full suite, 6 tests fail identically with and without the change: the known `widget_test.dart`, the two `_render` harnesses, sign-in overflow, and two Google sign-in screen tests. They're probably from the newer Flutter; not checked on the owner's version.
+
+- **2026-10-14** — **Second case design, without the donut board** (`hardware/mediwrist_band_case_direct.scad`, `direct_base.stl`/`direct_lid.stl`), at the owner's request ("2 case design, with and without the donut board"). Design 1 (the board case) is unchanged.
+  - **Layout:** modules are wired point to point, in three layers. The MAX30102 sits in the sensor boss with the GY-521 beside it in a floor frame; the battery rests on both on foam. The ESP32 and TP4056 are taped to the lid ceiling, parts down, with ribs aligning their USB-C to the end-wall holes.
+  - **Effects:** the foam stack gives the sensor a sprung push, and the ESP32's antenna now sits above the battery, not under it.
+  - **Size:** the body is 48×41×20 mm (vs 57×40×23), but the four M2×16 screw lobes at the corners make the outline 55×48.
+  - **Checked:** `PART="clash"` and the part-vs-part check render empty; the wire lengths are in `hardware/README.md`. Nothing has been printed.
+
+- **2026-10-13** — **Wristband firmware** (`hardware/firmware/mediwrist_band`, Arduino, ESP32-C3), at the owner's request ("give me the code for the wristband"). No app code changed.
+  - **Database shape:** the same as `vitals_service.dart` and `appium_tests/firebase_sim.py`.
+    - `current_vitals` gets `heartRate`/`spo2`/`lastUpdated` every 10 s. Each write runs `notifyOnAbnormalVitals` once, so don't go much faster.
+    - A fall is one PATCH: `deviceStatus: "Danger"`, `motionStatus: "Fall Detected"`. The band never writes "Safe": it polls until the caregiver's "Mark as safe", then re-arms after 30 s.
+    - `vitals_history` gets one point a minute.
+    - `device_health` (connected, signal, lastSync, battery only with the optional divider) goes every 5 min and when `syncRequestedAt` changes.
+    - On first connect, an account with no `deviceStatus` gets "Safe", because `notifyOnFallDetected` is an `onValueUpdated` trigger and doesn't fire on create.
+  - **Auth:** Firebase REST with the app's own email/password account (in a git-ignored `secrets.h`) and the web API key. HTTPS is checked against GTS Root R1/R3/R4 in `root_ca.h`.
+  - **Sensors:** a 100 Hz FreeRTOS task, above `loop()`. MAX30102 runs SparkFun's library with the Maxim SpO2 algorithm over 4 s windows, reporting the median of five. MPU6050 is read raw at ±8 g into `FallDetector`, which looks for an impact (after free fall, or a hard one), a 1 s settle, then 2 s still at ≥35° from the earlier angle.
+  - **Checked:**
+    - Compiles for the ESP32-C3 (core 3.3.0, installed from GitHub since downloads.arduino.cc is blocked here): 1.16 MB, 88% of flash. `wiring_check.ino` now compiles for real too.
+    - In this sandbox the `.ino` was built as a `.cpp`, because Ubuntu's ctags breaks Arduino's prototype step. The code doesn't rely on the generated prototypes.
+    - `test/test_fall_detector.cpp`: 8 simulated scenarios pass.
+  - **Not done:** nothing has run on hardware. `kSeededDemoData` must go to `false` before relying on it.
+
+- **2026-10-12** — **Wristband hardware plan and case** (`hardware/`), from the owner's Myduino parts order. No app code changed.
+  - **Circuit:** an ESP32-C3 Super Mini Plus with the GY-521 and MAX30102 sharing I²C on GPIO4/3 (GY INT optional on GPIO1). The TP4056 OUT+ feeds the ESP32 5V through a 1N5817 diode, which isn't in the kit but is needed so the ESP32's USB can't backfeed the battery. There's no power switch. The T-plugs, KF301s and tall headers are left out.
+  - **Board:** everything is on half the 5×7 donut board (50×35 mm, 18×12 holes): ESP32 and TP4056 on top, GY-521 and MAX30102 hanging underneath. The soldering plan is `wiring.png`, drawn by `wiring_diagram.py`.
+  - **Case:** `mediwrist_band_case.scad` is OpenSCAD, installed in the session. The sensor sits on a rim in a 1.5 mm boss, and the base doubles as the jig that sets its height. The board is clamped between a ledge and the lid ribs, the lugs are low, and four M2 screws close it from the back. It's about 57×40×23 mm, mostly because of the 6 mm battery. `PART="clash"` renders empty, so no part overlaps the case.
+  - **Not done yet:** module sizes and pin orders are typical listings, not measured. Nothing has been printed or soldered. `wiring_check.ino` compiles against stub headers only. Real firmware (writing to `current_vitals`/`device_health`) is not written.
 
 - **2026-10-08** (3) — **The v2 light ad, again, on the latest app** (owner's request: "make the same exactly like this but based on latest code", main theme Teal dark, slogan "Peace of mind, wherever you are."). Composition `MediWristAdLight` in `video/src/adlight/`, rendered to `video/out/MediWrist-Ad-v2-latest.mp4` (60 s). Details in `video/README.md`.
   - **How:** v2's source had been overwritten by v3. It was rebuilt by replaying the 2026-10-05 session's edits from its transcript and matched against the uploaded MP4.
@@ -301,16 +346,10 @@ Keep this section current — newest entry on top. One entry per meaningful sess
 
 ## Open items to track
 
-- **Test the alerts on a real Android phone** (the fall siren, including that it lasts all 15 s when the server push lands mid-countdown; the 15 s auto-call; the notification buttons). Known limits: Android 15+ caps `dataSync` foreground services at about 6 hours a day (after that, the next push wakes the service again); a force-stopped app gets nothing; iOS can't auto-call.
-
-- **Test the profile photo on a real phone** (gallery and camera, Android and iOS). If the admin console ever reads the whole `patients` node, each photo (~50–70KB) comes with it.
-
-- Google sign-in needs Firebase console setup, then a device test, before it works.
-  - **Console:** enable Google under Authentication → Sign-in method. Add the SHA-1 (and SHA-256) of every signing key (debug, release, Play) to the Android app (`cd android && ./gradlew signingReport`). Then download `android/app/google-services.json` again: its `oauth_client` list is currently empty.
-  - **Plugin path is undocumented:** `signInWithProvider` for Google isn't FlutterFire's documented Android path, so test it on a real device. If it fails, switch to the `google_sign_in` plugin plus `signInWithCredential`; the gate is unaffected.
-  - **Optional hardening:** a `beforeUserCreated` blocking function rejecting `google.com` sign-ups (needs the Identity Platform upgrade). It would stop Firebase ever creating the account; today the client gate removes it right after.
+- **Deploy `purgeOldAuditLogs` (reminder for the owner).** Until it's deployed, the audit log is only hidden past a week in the admin console, not deleted. The 2026-10-21 deploy failed: the CLI was logged in as `mediwristfyp@gmail.com`, which lacks `iam.serviceAccounts.ActAs` on `mediwrist-f35e9@appspot.gserviceaccount.com`. Fix: log in with the account that deployed before (`npx firebase-tools logout`, then `login`), or have a project Owner give this account **Service Account User** at https://console.cloud.google.com/iam-admin/iam?project=mediwrist-f35e9. Then run `npx firebase-tools deploy --only functions:purgeOldAuditLogs` (Cloud Scheduler may need enabling). Remind the owner at the start of a session until done.
+- Known limits of the alerts (tested on a real phone): Android 15+ caps `dataSync` foreground services at about 6 hours a day (after that, the next push wakes the service again); a force-stopped app gets nothing; iOS can't auto-call. If the admin console ever reads the whole `patients` node, each profile photo (~50–70KB) comes with it.
+- Optional hardening for Google sign-in: a `beforeUserCreated` blocking function rejecting `google.com` sign-ups (needs the Identity Platform upgrade). It would stop Firebase ever creating the account; today the client gate removes it right after.
 - Pre-existing, found by the Google-gate probe: `patients/{uid}/fcm_token` is never cleared on logout, and the `onTokenRefresh` listener is never cancelled. The server-side fall push therefore keeps going to this phone after the caregiver logs out. Clearing the token (or `FirebaseMessaging.instance.deleteToken()`) before sign-out would fix it.
 - Test coverage is UI-only: contrast, caregiver layout, admin layout, the log-out confirmation and the pure error mapper. Services and Firebase-bound state have none, which is worth flagging if a session adds meaningful logic without tests.
-- **Before the real wristband goes live:** set `kSeededDemoData` to `false` in `lib/device_link.dart` (and flip the pin in `test/care_ux_test.dart`). That turns on the stale-reading panel and the real Vitals link line (built 2026-09-25). Check `readingFreshFor` (10 min) against the firmware's real send interval.
 - The promo video (`video/src/components/App.tsx`) still draws the old mark and Graphite palette; re-render it with the new logo and Teal if the video is used again.
 - `crash_log.txt` / `flutter_01.png` at repo root appear to be stray artifacts, not confirmed as intentional — don't delete without checking with the user first.

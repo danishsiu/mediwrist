@@ -564,6 +564,7 @@ class _HomeScreenState extends State<HomeScreen> {
           device: _device,
           loading: !_deviceLoaded,
           syncing: _isSyncing,
+          link: deviceLink(device: _device, lastReading: _vitals.lastUpdated, now: DateTime.now()),
           onRequestSync: _requestDeviceSync,
         );
       default:

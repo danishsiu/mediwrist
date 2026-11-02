@@ -34,19 +34,8 @@ Future<void> _loadFonts() async {
   }
 
   // Real metrics: the default test font would hide (or invent) overflows.
-  await family('AtkinsonHyperlegibleNext', [
-    'AtkinsonHyperlegibleNext-Regular',
-    'AtkinsonHyperlegibleNext-Medium',
-    'AtkinsonHyperlegibleNext-SemiBold',
-    'AtkinsonHyperlegibleNext-Bold',
-    'AtkinsonHyperlegibleNext-ExtraBold',
-  ]);
-  await family('AtkinsonHyperlegibleMono', [
-    'AtkinsonHyperlegibleMono-Regular',
-    'AtkinsonHyperlegibleMono-Medium',
-    'AtkinsonHyperlegibleMono-SemiBold',
-    'AtkinsonHyperlegibleMono-Bold',
-  ]);
+  await family('Rubik', ['Rubik-Regular', 'Rubik-Medium', 'Rubik-SemiBold', 'Rubik-Bold']);
+  await family('PublicSans', ['PublicSans-Regular', 'PublicSans-Medium', 'PublicSans-SemiBold', 'PublicSans-Bold']);
 }
 
 final _now = DateTime(2026, 9, 24, 9, 15).millisecondsSinceEpoch;

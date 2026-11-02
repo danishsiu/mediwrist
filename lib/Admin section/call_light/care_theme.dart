@@ -11,14 +11,14 @@ import 'theme_palette.dart';
 /// switch, dialog or navigation bar already speaks the call-light system
 /// instead of needing a custom look per screen.
 abstract final class Care {
-  /// Atkinson Hyperlegible Next, designed with the Braille Institute for
-  /// low-vision readers: distinct letterforms (Il1, O0, rn/m) matter when a
-  /// caregiver of any age reads a phone number or an alert at a glance.
-  static const String textFamily = 'AtkinsonHyperlegibleNext';
+  /// The caregiver side's faces (2026-10-21, the owner's request): Public
+  /// Sans for everything written, Rubik for titles, legends and figures.
+  static const String textFamily = 'PublicSans';
+  static const String displayFamily = 'Rubik';
 
-  /// Its monospaced cut, for measurements only — live readings, the
-  /// countdown, timestamps — so digits hold their width as values update.
-  static const String figureFamily = 'AtkinsonHyperlegibleMono';
+  /// For measurements only (ids, counts, timestamps); tabular figures keep
+  /// digits at one width as values update.
+  static const String figureFamily = displayFamily;
 
   // One 4dp spacing rhythm for every screen.
   static const double gutter = 16;
@@ -55,19 +55,18 @@ abstract final class Care {
       height: 1.0,
       // Just under the -0.04em floor at hero size; tightens the Mono's
       // generous sidebearings without letting digits touch.
-      letterSpacing: size >= 28 ? -size * 0.035 : 0,
+      letterSpacing: size >= 32 ? -size * 0.015 : 0,
       color: color ?? p.ink,
       fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 }
 
-/// The Material type scale, set in Atkinson. Screens pick a role; they
-/// never hand-pick a size.
+/// The Material type scale. Screens pick a role; they never hand-pick a size.
 TextTheme careTextTheme(AppPalette p) {
-  TextStyle s(double size, double height, FontWeight weight, Color color, [double tracking = 0]) {
+  TextStyle s(double size, double height, FontWeight weight, Color color, [double tracking = 0, bool moulded = true]) {
     return TextStyle(
-      fontFamily: Care.textFamily,
+      fontFamily: moulded ? Care.displayFamily : Care.textFamily,
       fontSize: size,
       height: height / size,
       fontWeight: weight,
@@ -77,18 +76,18 @@ TextTheme careTextTheme(AppPalette p) {
   }
 
   return TextTheme(
-    displaySmall: s(36, 42, FontWeight.w800, p.ink, -0.6),
-    headlineMedium: s(28, 34, FontWeight.w800, p.ink, -0.4),
-    headlineSmall: s(24, 30, FontWeight.w800, p.ink, -0.3),
-    titleLarge: s(20, 26, FontWeight.w700, p.ink, -0.2),
-    titleMedium: s(17, 23, FontWeight.w700, p.ink),
-    titleSmall: s(15, 20, FontWeight.w700, p.ink),
-    bodyLarge: s(16, 24, FontWeight.w400, p.ink),
-    bodyMedium: s(15, 22, FontWeight.w400, p.inkSoft),
-    bodySmall: s(13.5, 19, FontWeight.w400, p.inkFaint),
-    labelLarge: s(16, 20, FontWeight.w700, p.ink),
-    labelMedium: s(13, 16, FontWeight.w700, p.inkSoft),
-    labelSmall: s(12, 16, FontWeight.w700, p.inkFaint, 0.2),
+    displaySmall: s(36, 42, FontWeight.w600, p.ink),
+    headlineMedium: s(28, 34, FontWeight.w600, p.ink),
+    headlineSmall: s(24, 30, FontWeight.w600, p.ink),
+    titleLarge: s(20, 26, FontWeight.w600, p.ink),
+    titleMedium: s(17, 23, FontWeight.w600, p.ink),
+    titleSmall: s(15, 20, FontWeight.w600, p.ink),
+    bodyLarge: s(16, 24, FontWeight.w400, p.ink, 0, false),
+    bodyMedium: s(15, 22, FontWeight.w400, p.inkSoft, 0, false),
+    bodySmall: s(13.5, 19, FontWeight.w400, p.inkFaint, 0, false),
+    labelLarge: s(16, 20, FontWeight.w500, p.ink),
+    labelMedium: s(13, 16, FontWeight.w500, p.inkSoft),
+    labelSmall: s(12, 16, FontWeight.w500, p.inkFaint, 0.2, false),
   );
 }
 
@@ -204,7 +203,7 @@ ThemeData buildCareTheme(AppPalette p) {
         final selected = states.contains(WidgetState.selected);
         return text.labelMedium!.copyWith(
           color: selected ? p.ink : p.inkSoft,
-          fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         );
       }),
     ),
