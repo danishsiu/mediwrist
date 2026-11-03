@@ -4,6 +4,8 @@ import {VitalsScreen} from '../app/VitalsScreen';
 import {breathe, lerp, tween} from '../components/anim';
 import {Captions} from '../components/Caption';
 import {Ground} from '../components/Ground';
+import {LogoWrite} from '../components/LogoWrite';
+import {LOGO} from '../constants';
 import {phoneEdge, RoomPane, roomPoint} from '../components/Stage';
 import '../fonts';
 import {bandAt, LivingRoom, ROOM_H, ROOM_W} from '../illustration/LivingRoom';
@@ -12,15 +14,19 @@ import {Signal} from '../illustration/Signal';
 import {WORK_PHONE, Workplace} from '../illustration/Workplace';
 import {type PaneBox, type Place, useStage, type XY} from '../layout';
 import {PLANNED, type SceneTiming} from '../timeline';
-import {BRAND, EASE, TEAL} from '../theme';
+import {BRAND, EASE, FILM, FONT, TEAL} from '../theme';
 import {S01_OUT} from './S01Worry';
 import {meetRoute} from './S02Meet/route';
 import {MeetTags, type TagRun} from './S02Meet/Tags';
 
-// Scene 2, "Meet MediWrist": the band on the parent's wrist lights, the room
-// closes in on it, the caregiver's phone rises off the desk with the app on
-// it, and the band's readings run along the cyan line into the phone, where
-// scene 3 takes over. (The logo's own moment opens the film, in S00Intro.)
+// Scene 2, "Meet MediWrist": now that the problem is set, the rooms dim and
+// the logo writes itself in over them, as the app's launch does, with
+// "MediWrist" rising under it; both lift away and the rooms come back. Then
+// the band on the parent's wrist lights, the room closes in on it, the
+// caregiver's phone rises off the desk with the app on it, and the band's
+// readings run along the cyan line into the phone, where scene 3 takes over.
+
+const LOGO_ASPECT = 841 / 490;
 
 /** Scene 1 ends with both panes pushed in this far, and the caregiver
  * looking at the desk phone. */
@@ -137,10 +143,24 @@ export const S02Meet: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scen
 
   const tagRun = stage.vertical ? TAG_RUN.vertical : TAG_RUN.landscape;
 
+  // The logo moment: the rooms dim, the logo writes in over them and the
+  // name rises under it; both lift away (growing a little as they fade, as
+  // CareLaunchSequence does) and the rooms come back up.
+  const logoH = stage.logo.height;
+  const logoW = logoH * LOGO_ASPECT;
+  const gap = 22;
+  const nameSize = stage.vertical ? 100 : 110;
+  const top = Math.round((height - (logoH + gap + nameSize * 1.1)) / 2);
+  const written = tween(frame, b.logo, s(LOGO.write), EASE.glide);
+  const named = tween(frame, b.name, s(0.7));
+  const lifted = tween(frame, b.lift, s(LOGO.lift), EASE.glide);
+  const nameLeave = 1 - tween(frame, b.lift, s(0.35), EASE.glide);
+  const dim = tween(frame, 0, s(0.45), EASE.glide) * (1 - tween(frame, b.lift + s(0.1), s(0.6), EASE.glide));
+
   return (
     <AbsoluteFill>
       <Ground />
-      <AbsoluteFill>
+      <AbsoluteFill style={{opacity: 1 - 0.78 * dim}}>
         {fold < 1 ? (
           <RoomPane box={work} zoom={S01_ZOOM} style={{opacity: workOpacity, scale: String(workScale), translate: '0px 0px'}}>
             {/* The rooms read the film's own clock (FilmTime), so their
@@ -171,6 +191,35 @@ export const S02Meet: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scen
           </Phone>
         ) : null}
       </AbsoluteFill>
+
+      {lifted < 1 ? (
+        <AbsoluteFill>
+          <div style={{position: 'absolute', left: (width - logoW) / 2, top}}>
+            <LogoWrite height={logoH} written={written} lift={lifted} />
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: top + logoH + gap,
+              textAlign: 'center',
+              fontFamily: FONT.display,
+              fontWeight: 600,
+              fontSize: nameSize,
+              lineHeight: 1.1,
+              color: FILM.caption,
+              opacity: named * nameLeave,
+              translate: `0px ${(1 - named) * 26}px`,
+              scale: String(1 + 0.14 * lifted),
+              // Grows about the logo's centre, so it moves out with the logo.
+              transformOrigin: `50% ${-(logoH / 2 + gap)}px`,
+            }}
+          >
+            MediWrist
+          </div>
+        </AbsoluteFill>
+      ) : null}
 
       <Captions chunks={timing.chunks} />
     </AbsoluteFill>

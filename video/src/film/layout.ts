@@ -23,6 +23,12 @@ export type Place = {x: number; y: number; s: number};
  * centres on when the room is larger than the pane. */
 export type PaneBox = {x: number; y: number; w: number; h: number; s: number; focus: XY};
 
+/** A close-up on the phone: the point of its screen (dp) that matters, the
+ * scale the screen is shown at (stage px per dp), and where on the stage
+ * that point comes to rest. Each one leaves the words' column clear. */
+export type Shot = {focus: XY; scale: number; target: XY};
+export type ShotId = 'allClear' | 'ring' | 'alertCard' | 'fallPanel';
+
 export type Stage = {
   vertical: boolean;
   width: number;
@@ -47,6 +53,18 @@ export type Stage = {
    * same beat, so the line never jumps at a cut. */
   beat: {w: number; h: number; at?: XY};
   caption: {bottom: number; size: number; maxWidth: number};
+  /** Words placed by the shot (components/Caption.tsx): 'side' is the
+   * column beside a phone close-up, 'under' the band under the two rooms. */
+  text: {
+    side: {left: number; width: number; top: number; height: number; caption: number; headline: number};
+    under: {top: number; height: number; size: number};
+  };
+  /** Scene 4: the pane that closes in on the wrist. */
+  wrist: PaneBox;
+  /** Scene 4's cutaway: the caregiver's workplace, larger. */
+  workBig: PaneBox;
+  /** Close-ups on the phone's screen (components/Camera.ts). */
+  shots: Record<ShotId, Shot>;
   /** Small labels under a phone ("App open", "Teal · Dark"). */
   label: {size: number; gap: number};
   /** The logo written in on the ground (scenes 2 and 7). */
@@ -79,6 +97,19 @@ export const stageFor = (width: number, height: number): Stage => {
       pairClosed: {x: 1338, y: 26, s: 1},
       beat: {w: 196, h: 78, at: [186 + ROOM_W + 46, 112 + 340]},
       caption: {bottom: 46, size: 54, maxWidth: 1500},
+      text: {
+        side: {left: 120, width: 780, top: 0, height: 1080, caption: 60, headline: 90},
+        under: {top: 792, height: 250, size: 108},
+      },
+      wrist: {x: 186, y: 112, w: ROOM_W, h: ROOM_H, s: 1, focus: full},
+      workBig: {x: Math.round((width - ROOM_W * 1.35) / 2), y: 95, w: Math.round(ROOM_W * 1.35), h: Math.round(ROOM_H * 1.35), s: 1.35, focus: full},
+      // The phone's right-hand half of the frame; the words take x 120 to 880.
+      shots: {
+        allClear: {focus: [180, 305], scale: 1.75, target: [1405, 540]},
+        ring: {focus: [180, 352], scale: 2.2, target: [1390, 520]},
+        alertCard: {focus: [180, 205], scale: 2.2, target: [1400, 480]},
+        fallPanel: {focus: [180, 232], scale: 2.0, target: [1400, 500]},
+      },
       label: {size: 30, gap: 12},
       logo: {height: 230, centerY: 400},
     };
@@ -101,6 +132,19 @@ export const stageFor = (width: number, height: number): Stage => {
     pairClosed: {x: 603, y: 672, s: 0.92},
     beat: {w: 190, h: 60},
     caption: {bottom: 250, size: 52, maxWidth: 960},
+    text: {
+      side: {left: 90, width: 900, top: 240, height: 460, caption: 56, headline: 92},
+      under: {top: 1470, height: 240, size: 96},
+    },
+    wrist: {x: 60, y: 300, w: 960, h: 1000, s: 960 / ROOM_W, focus: full},
+    workBig: {x: 60, y: 420, w: 960, h: Math.round(ROOM_H * (960 / ROOM_W)), s: 960 / ROOM_W, focus: full},
+    // Below the words (y 240 to 700): the screen's top edge stays under y 730.
+    shots: {
+      allClear: {focus: [180, 305], scale: 1.5, target: [540, 1190]},
+      ring: {focus: [180, 352], scale: 1.75, target: [540, 1350]},
+      alertCard: {focus: [180, 205], scale: 1.9, target: [540, 1120]},
+      fallPanel: {focus: [180, 232], scale: 1.75, target: [540, 1140]},
+    },
     label: {size: 28, gap: 14},
     logo: {height: 210, centerY: 780},
   };

@@ -1,10 +1,10 @@
-import {FALL, FPS, LINES, type LineId, LOGO, LOOK_TIMING, LOOKS_SEQUENCE, MAX_FRAMES, PAUSE, SCENE_MIN} from './constants';
+import {END_CARD, FALL, FPS, LINES, type LineId, LOGO, LOOK_TIMING, LOOKS_SEQUENCE, MAX_FRAMES, MUSIC, PAUSE, SCENE_MIN} from './constants';
 
 // Turns the voiceover's durations into the film's timing: how long each scene
-// is, where each line starts, when each caption chunk shows, and each scene's
-// named beats. Every value here is in frames, relative to the scene's start
-// unless it says otherwise. Scenes read `timing.beats.<name>`; none of them
-// hard-codes a moment that the voice decides.
+// is, where each line starts, when each caption or headline shows, and each
+// scene's named beats. Every value here is in frames, relative to the scene's
+// start unless it says otherwise. Scenes read `timing.beats.<name>`; none of
+// them hard-codes a moment that the voice decides.
 
 export type Durations = Record<LineId, number>;
 
@@ -12,16 +12,18 @@ export const plannedDurations = (): Durations =>
   Object.fromEntries(Object.entries(LINES).map(([id, line]) => [id, line.planned])) as Durations;
 
 export type Cue = {from: number; duration: number};
-export type Chunk = {text: string; from: number; to: number};
 
-export type SceneId = 'intro' | 'worry' | 'meet' | 'allClear' | 'fall' | 'support' | 'personalise' | 'end';
+/** A line on screen, whole: a caption or a headline. */
+export type Chunk = {id: LineId; text: string; show: 'caption' | 'headline'; from: number; to: number};
+
+export type SceneId = 'worry' | 'meet' | 'allClear' | 'fall' | 'support' | 'personalise' | 'end';
 
 export type SceneTiming = {
   from: number;
   duration: number;
   /** Lines, relative to the scene's start. */
   lines: Partial<Record<LineId, Cue>>;
-  /** Caption chunks, relative to the scene's start. */
+  /** What shows on screen, relative to the scene's start. */
   chunks: Chunk[];
   /** Named moments, relative to the scene's start. */
   beats: Record<string, number>;
@@ -37,196 +39,188 @@ export type Timeline = {
   voice: {id: LineId; from: number; duration: number}[];
 };
 
-export const SCENE_ORDER: SceneId[] = ['intro', 'worry', 'meet', 'allClear', 'fall', 'support', 'personalise', 'end'];
+export const SCENE_ORDER: SceneId[] = ['worry', 'meet', 'allClear', 'fall', 'support', 'personalise', 'end'];
 
 const f = (seconds: number) => Math.round(seconds * FPS);
-
-/** A sentence end earns a longer share than its words alone: the breath. */
-const weight = (text: string) => text.split(' ').length + (/[.?!]$/.test(text) ? 1.2 : /[,:]$/.test(text) ? 0.5 : 0);
-
-/** Spreads a line's caption chunks over its spoken length, by weight. Each
- * chunk holds until the next; the last one stays a moment past the voice. */
-export const chunksFor = (id: LineId, cue: Cue): Chunk[] => {
-  const captions = LINES[id].captions;
-  const total = captions.reduce((sum, text) => sum + weight(text), 0);
-  let at = cue.from;
-  return captions.map((text, i) => {
-    const length = (cue.duration * weight(text)) / total;
-    const chunk = {
-      text,
-      from: Math.round(at),
-      to: i === captions.length - 1 ? cue.from + cue.duration + f(0.35) : Math.round(at + length),
-    };
-    at += length;
-    return chunk;
-  });
-};
-
 const end = (cue: Cue) => cue.from + cue.duration;
+
+/** The film's length: the music starts at MUSIC.startAt and the film ends
+ * where its phrase comes to rest (MUSIC.restAt). */
+export const FILM_FRAMES = f(MUSIC.restAt - MUSIC.startAt);
 
 type Part = {duration: number; lines: Partial<Record<LineId, Cue>>; chunks: Chunk[]; beats: Record<string, number>};
 
-/** The film opens on the logo: it writes itself in, the name rises under
- * it, and both lift away into scene 1. No voice; the music is fading in. */
-const introScene = (): Part => {
-  const logo = f(LOGO.lead);
-  const lift = logo + f(LOGO.write + LOGO.hold);
-  return {
-    duration: lift + f(LOGO.lift),
-    lines: {},
-    chunks: [],
-    beats: {logo, name: logo + f(0.45), lift},
-  };
+const cue = (s: Durations, id: LineId, from: number): Cue => ({from, duration: f(s[id])});
+
+/** A line shown whole from its first word. A caption stays a moment past its
+ * last word, and never past `until` (the next thing in its place); a
+ * headline holds until `until`. */
+const show = (id: LineId, c: Cue, until?: number): Chunk[] => {
+  const line = LINES[id];
+  if (line.show === 'none') return [];
+  const to = end(c) + f(PAUSE.hold);
+  if (until === undefined) return [{id, text: line.text, show: line.show, from: c.from, to}];
+  return [{id, text: line.text, show: line.show, from: c.from, to: line.show === 'headline' ? Math.max(until, c.from + 1) : Math.min(Math.max(to, c.from + 1), until)}];
 };
 
+/** The question, then the problem, over the two rooms. The rooms are there
+ * on the first frame; the question is readable within half a second. */
 const worryScene = (s: Durations): Part => {
-  const line = {from: f(0.8), duration: f(s['01'])};
-  const chunks = chunksFor('01', line);
+  const a = cue(s, '01a', f(0.15));
+  const b = cue(s, '01b', Math.max(end(a) + f(1.6), f(3.3)));
   return {
-    duration: Math.max(f(SCENE_MIN.worry), end(line) + f(PAUSE.after) + f(0.6)),
-    lines: {'01': line},
-    chunks,
+    duration: Math.max(f(SCENE_MIN.worry), end(b) + f(PAUSE.hold) + f(0.4)),
+    lines: {'01a': a, '01b': b},
+    chunks: [...show('01a', a, b.from), ...show('01b', b)],
     beats: {
-      /** The parent's room rises in, then the caregiver's. */
-      home: 0,
-      work: f(0.35),
-      /** "are they okay?": the caregiver turns toward their phone. */
-      turn: chunks[1].from,
+      /** The caregiver stops typing and looks toward the phone on her desk. */
+      turn: f(0.8),
     },
   };
 };
 
+/** The logo over the dimmed rooms, then the band, the phone and the
+ * readings. */
 const meetScene = (s: Durations): Part => {
-  const line = {from: f(0.4), duration: f(s['02'])};
-  const chunks = chunksFor('02', line);
+  const logo = f(LOGO.lead);
+  const a = cue(s, '02a', logo + f(0.5));
+  const lift = Math.max(logo + f(LOGO.write + LOGO.hold), end(a) + f(0.3));
+  const back = lift + f(LOGO.lift);
+  const b = cue(s, '02b', back + f(0.1));
+  const c = cue(s, '02c', end(b) + f(PAUSE.between));
+  const d = cue(s, '02d', end(c) + f(PAUSE.between));
   return {
-    duration: Math.max(f(SCENE_MIN.meet), end(line) + f(0.8)),
-    lines: {'02': line},
-    chunks,
+    duration: Math.max(f(SCENE_MIN.meet), end(d) + f(0.8)),
+    lines: {'02a': a, '02b': b, '02c': c, '02d': d},
+    chunks: [...show('02b', b, c.from), ...show('02c', c, d.from), ...show('02d', d)],
     beats: {
-      /** "Meet MediWrist.": the band on the parent's wrist lights. */
-      band: chunks[0].from,
-      /** "They wear the wristband,": the room closes in on the wrist. */
-      wrist: chunks[1].from,
-      /** "you keep the app,": the caregiver's phone rises. */
-      phone: chunks[2].from,
-      /** "and their readings come straight to your phone.": the line draws
-       * from the band to the phone and the readings ride along it. */
-      readings: chunks[3].from,
+      /** The rooms dim, the logo writes in, the name rises. */
+      logo,
+      name: logo + f(0.45),
+      /** The logo lifts away and the rooms come back up. */
+      lift,
+      back,
+      /** "They wear the wristband.": the band lights and the room closes in. */
+      band: back,
+      wrist: b.from,
+      /** "You keep the app.": the caregiver's phone rises. */
+      phone: c.from,
+      /** "Their readings come straight to your phone.": the line draws. */
+      readings: d.from,
     },
   };
 };
 
+/** The ground brightens; a slow push-in on the status panel and readings. */
 const allClearScene = (s: Durations): Part => {
-  const line = {from: f(PAUSE.before), duration: f(s['03'])};
-  const chunks = chunksFor('03', line);
+  const a = cue(s, '03a', f(0.8));
+  const b = cue(s, '03b', end(a) + f(PAUSE.between));
+  const c = cue(s, '03c', end(b) + f(PAUSE.between));
   return {
-    duration: Math.max(f(SCENE_MIN.allClear), end(line) + f(PAUSE.after) + f(1.4)),
-    lines: {'03': line},
-    chunks,
+    duration: Math.max(f(SCENE_MIN.allClear), end(c) + f(PAUSE.hold) + f(0.5)),
+    lines: {'03a': a, '03b': b, '03c': c},
+    chunks: [...show('03a', a, b.from), ...show('03b', b, c.from), ...show('03c', c)],
     beats: {
       /** The status ring redraws, clockwise from the top. */
       ring: f(0.15),
-      /** "Heart rate and blood oxygen,": the readings update in range. */
-      heart: chunks[1].from + f(0.3),
-      oxygen: chunks[1].from + f(1.1),
-      /** "both in their safe range.": the beads slide, staying in the green. */
-      range: chunks[2].from,
-      /** "All clear.": a slow look back at the status panel. */
-      calm: chunks[3].from,
+      /** The push-in starts; the room steps away. */
+      push: f(0.2),
+      /** "Heart rate and blood oxygen": the readings update, in range. */
+      heart: b.from + f(0.3),
+      oxygen: b.from + f(1.1),
+      /** Back to 72 and 98 after "All clear.". */
+      settle: c.from + f(0.6),
     },
   };
 };
 
+/** Hard cuts: the wrist, the phone alarming, the countdown; a cutaway to the
+ * caregiver covers the jump to its last seconds; the call; the two phones;
+ * the parent answering; "Mark as safe". Each beat follows the one before
+ * it, so the scene stretches or shrinks with the voice. */
 const fallScene = (s: Durations): Part => {
-  // The first line, then the siren with no narration, the countdown and the
-  // call, the parent answering, then "Mark as safe". Each beat follows the
-  // one before it, so the scene stretches or shrinks with the voice.
-  const a = {from: f(FALL.lead), duration: f(s['04a'])};
-  const wake = end(a) + f(FALL.wake);
-  const siren = {from: wake, duration: f(FALL.siren)};
-  const b = {from: end(siren) + f(FALL.gap), duration: f(s['04b'])};
-  const bChunks = chunksFor('04b', b);
-  // The countdown runs in real seconds from 15 until "If you can't", then
-  // dissolves to its last seconds, which run in real time to zero.
-  const skip = bChunks[1].from;
-  // Long enough to read as a deliberate time-skip, not a jump cut.
-  const last = skip + f(0.6);
-  const zero = last + f(FALL.lastSeconds);
-  const ring = zero + f(FALL.ringAfter);
+  const a = cue(s, '04a', f(0.15));
+  // The phone alarms: the countdown and the siren start here.
+  const alarm = f(FALL.wrist);
+  // The push-in waits for the first caption to leave, and the headline
+  // waits until the phone has moved clear of its column.
+  const push = Math.max(alarm + f(1.2), end(a) + f(PAUSE.hold));
+  const b = cue(s, '04b', push + f(0.9));
+  const away = b.from + Math.max(f(2.6), b.duration + f(0.5));
+  const back = away + f(FALL.cutaway);
+  const zero = back + f(FALL.lastSeconds);
+  const c = cue(s, '04c', back + f(0.3));
+  const pairIn = Math.max(zero + f(0.6), end(c) + f(PAUSE.hold) + f(0.05));
+  const d = cue(s, '04d', pairIn + f(0.5));
+  const room = Math.max(d.from + f(2.4), end(d) + f(0.9));
+  const ring = room + f(FALL.ringAfter);
   const answer = ring + f(FALL.pickUpAfter);
   const answered = answer + f(0.6);
-  const c = {from: Math.max(end(b) + f(0.4), answered + f(0.3)), duration: f(s['04c'])};
-  // The call stays connected while "Once you know they're fine," is said,
-  // so the caregiver is seen to find out before marking them safe.
-  const app = Math.max(c.from + f(1.2), answered + f(1.6));
-  const press = Math.max(end(c) - f(0.3), app + f(1.0));
+  const app = answered + f(0.8);
+  const e = cue(s, '04e', app + f(0.35));
+  const press = Math.max(end(e) - f(0.3), app + f(1.8));
+  const cleared = press + f(0.15);
   return {
-    duration: Math.max(f(SCENE_MIN.fall), Math.max(end(c), press + f(0.3)) + f(FALL.settle)),
-    lines: {'04a': a, '04b': b, '04c': c},
-    chunks: [...chunksFor('04a', a), {text: '__siren__', from: siren.from, to: end(siren)}, ...bChunks, ...chunksFor('04c', c)],
+    duration: Math.max(f(SCENE_MIN.fall), cleared + f(FALL.settle)),
+    lines: {'04a': a, '04b': b, '04c': c, '04d': d, '04e': e},
+    chunks: [...show('04a', a, b.from), ...show('04b', b, away), ...show('04c', c, pairIn), ...show('04d', d, room), ...show('04e', e)],
     beats: {
-      /** The room has closed in on the wrist. */
-      closeIn: 0,
-      /** The band's lit edge turns red, and a red pulse runs along the line. */
-      red: a.from,
-      /** The pulse reaches the phone: the app turns to its fall state, the
-       * countdown dialog rises, the phone buzzes and the siren starts. */
-      wake,
-      siren: siren.from,
-      sirenEnd: end(siren),
-      /** The dialog's first second: it reads 15 here, one less each second. */
-      countdown: wake,
-      /** "If you can't": the countdown dissolves to its last seconds. */
-      skip,
-      last,
-      /** A second phone, locked (the app closed), slides in beside the first,
-       * its notification's timer on the same second. */
-      pairIn: skip + f(0.4),
-      /** Both reach zero: the dialog lights "Calling", then the phone's own
-       * call screen takes over on both. */
+      /** Hard cut in: the wrist, the band already red, rings pulsing. */
+      wrist: 0,
+      /** Hard cut to the phone: the countdown dialog at 15, the siren, the
+       * shake, red rings pulsing out from it. */
+      alarm,
+      /** The slow push-in on the countdown ring, under the headline. */
+      push,
+      /** The cutaway to the caregiver: her phone buzzes on the desk and she
+       * picks it up. */
+      away,
+      /** Back on her screen, the countdown at its last seconds. */
+      back,
+      /** The countdown runs out: "Calling…", then the phone's call screen. */
       zero,
       callScreen: zero + f(0.5),
-      /** The room pulls back from the wrist. */
-      roomOut: zero + f(0.1),
-      /** The parent's own phone rings; they lift it to their ear. */
+      /** The two phones, app open and app closed, both calling. */
+      pairIn,
+      /** Hard cut to the parent's room: their phone rings; they answer. */
+      room,
       ring,
       answer,
       answered,
-      /** The locked phone leaves; the call is over and the caregiver is back
-       * in the app, on Vitals in its fall state; the parent lowers the phone. */
-      pairOut: answered,
+      /** The caregiver back in the app, pushed in on the fall status panel. */
       app,
-      lower: app + f(0.2),
-      /** "Mark as safe" sinks, and the screen clears: the ring redraws green,
-       * the band and the line turn cyan again. */
+      /** "Mark as safe" sinks; the ring redraws green and the ground
+       * brightens. */
       press,
-      cleared: press + f(0.15),
+      cleared,
     },
   };
 };
 
+/** Trends, then Alerts with a push-in on the alert card, then Device. */
 const supportScene = (s: Durations): Part => {
-  const line = {from: f(0.4), duration: f(s['05'])};
-  const chunks = chunksFor('05', line);
+  const a = cue(s, '05a', f(0.4));
+  const alerts = end(a) + f(PAUSE.between);
+  const b = cue(s, '05b', alerts + f(0.4));
+  const device = end(b) + f(PAUSE.hold) + f(0.1);
   return {
-    duration: Math.max(f(SCENE_MIN.support), end(line) + f(1.8)),
-    lines: {'05': line},
-    chunks,
+    duration: Math.max(f(SCENE_MIN.support), device + f(1.3)),
+    lines: {'05a': a, '05b': b},
+    chunks: [...show('05a', a, alerts), ...show('05b', b)],
     beats: {
-      /** Trends: the chart draws itself from the left. */
       trends: 0,
-      /** "Get an alert": the tab slides to Alerts and an amber alert arrives. */
-      alerts: chunks[1].from,
-      alertArrives: chunks[1].from + f(0.35),
-      /** After the line: the tab slides to Device and the battery ring fills. */
-      device: end(line) - f(0.4),
+      /** "Get an alert…": the tab slides to Alerts, the phone pushes in on
+       * the alert card, and the alert arrives. */
+      alerts,
+      alertArrives: alerts + f(0.35),
+      /** After the line: the phone eases back and the tab slides to Device. */
+      device,
     },
   };
 };
 
 const personaliseScene = (s: Durations): Part => {
-  const line = {from: f(0.3), duration: f(s['06'])};
+  const line = cue(s, '06', f(0.3));
   // The first look holds a moment; then a new one every LOOK_TIMING.each;
   // the last (Rose, dark) holds to the end.
   const beats: Record<string, number> = {};
@@ -235,30 +229,36 @@ const personaliseScene = (s: Durations): Part => {
   });
   const lastLook = beats[`look${LOOKS_SEQUENCE.length - 1}`];
   const duration = Math.max(f(SCENE_MIN.personalise), lastLook + f(1.0), end(line) + f(0.8));
-  return {duration, lines: {'06': line}, chunks: chunksFor('06', line), beats};
+  return {duration, lines: {'06': line}, chunks: show('06', line), beats};
 };
 
+/** The two rooms again, calm, with the tagline where the question was; then
+ * the end card, held while the music comes to rest. Its length is set in
+ * buildTimeline, so the film ends on the music's phrase. */
 const endScene = (s: Durations): Part => {
-  const line = {from: f(1.0), duration: f(s['07'])};
+  const a = cue(s, '07', f(0.45));
+  const card = Math.max(f(2.6), end(a) + f(0.3));
+  const built = card + f(1.7);
   return {
-    duration: Math.max(f(SCENE_MIN.end), end(line) + f(2.6)),
-    lines: {'07': line},
+    duration: Math.max(f(SCENE_MIN.end), built + f(END_CARD.hold)),
+    lines: {'07': a},
+    // The scene draws the tagline itself, since it glides up into the card.
     chunks: [],
     beats: {
-      /** The cyan line runs in from the left and leads into the logo. */
-      trace: 0,
-      logo: f(0.3),
-      name: f(0.9),
-      /** "Peace of mind, wherever you are.", as it's said. */
-      tagline: line.from + Math.round(line.duration * 0.28),
-      cta: end(line) - f(0.3),
+      rooms: 0,
+      tagline: a.from,
+      card,
+      logo: card + f(0.1),
+      name: card + f(0.45),
+      cta: card + f(0.9),
+      small: card + f(1.2),
+      built,
     },
   };
 };
 
 export const buildTimeline = (seconds: Durations): Timeline => {
   const parts: Record<SceneId, Part> = {
-    intro: introScene(),
     worry: worryScene(seconds),
     meet: meetScene(seconds),
     allClear: allClearScene(seconds),
@@ -272,17 +272,20 @@ export const buildTimeline = (seconds: Durations): Timeline => {
   const scenes = {} as Record<SceneId, SceneTiming>;
   for (const id of SCENE_ORDER) {
     const part = parts[id];
-    scenes[id] = {from: at, ...part};
-    at += part.duration;
+    // The end card holds until the music's phrase comes to rest.
+    const duration = id === 'end' ? Math.max(part.duration, FILM_FRAMES - at) : part.duration;
+    scenes[id] = {from: at, ...part, duration};
+    at += duration;
   }
 
   const voice = SCENE_ORDER.flatMap((id) =>
-    Object.entries(scenes[id].lines).map(([line, cue]) => ({id: line as LineId, from: scenes[id].from + cue!.from, duration: cue!.duration})),
+    Object.entries(scenes[id].lines).map(([line, c]) => ({id: line as LineId, from: scenes[id].from + c!.from, duration: c!.duration})),
   );
 
+  if (at > FILM_FRAMES) {
+    console.warn(`MediWrist film is ${(at / FPS).toFixed(1)} s, past the music's phrase rest at ${(FILM_FRAMES / FPS).toFixed(1)} s: shorten the script.`);
+  }
   if (at > MAX_FRAMES) {
-    // The voice decides the length; if it runs past 70 s the script needs
-    // shortening, not the pauses.
     console.warn(`MediWrist film is ${(at / FPS).toFixed(1)} s, over the 70 s limit: shorten the script.`);
   }
 
@@ -290,7 +293,7 @@ export const buildTimeline = (seconds: Durations): Timeline => {
   return {
     scenes,
     total: at,
-    siren: {from: fall.from + fall.beats.siren, duration: fall.beats.sirenEnd - fall.beats.siren},
+    siren: {from: fall.from + fall.beats.alarm, duration: fall.beats.zero - fall.beats.alarm},
     keyPress: fall.from + fall.beats.press,
     voice,
   };

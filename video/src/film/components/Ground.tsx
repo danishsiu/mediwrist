@@ -1,14 +1,16 @@
 import React from 'react';
 import {AbsoluteFill, useVideoConfig} from 'remotion';
-import {FILM} from '../theme';
+import {FILM, groundAt} from '../theme';
 
 /** The film's moulded face: the logo's ground, flat, with a faint matte
  * grain like the polymer of the unit. No gradients, no glow, no vignette
- * (DESIGN.md). The grain is static: it's a surface, not weather. */
-export const Ground: React.FC = () => {
+ * (DESIGN.md). The grain is static: it's a surface, not weather. `light`
+ * 0..1 moves it along the film's colour arc, from the logo's dark ground to
+ * the light Teal of "All clear" and the ending. */
+export const Ground: React.FC<{light?: number}> = ({light = 0}) => {
   const {width, height} = useVideoConfig();
   return (
-    <AbsoluteFill style={{background: FILM.ground}}>
+    <AbsoluteFill style={{background: groundAt(light)}}>
       <svg width={width} height={height} style={{position: 'absolute', inset: 0, opacity: 0.06, mixBlendMode: 'soft-light'}}>
         <filter id="ground-grain">
           <feTurbulence type="fractalNoise" baseFrequency={0.9} numOctaves={2} seed={7} stitchTiles="stitch" />

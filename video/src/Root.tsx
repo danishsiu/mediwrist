@@ -22,7 +22,6 @@ import {EndCard} from './promo/scenes/EndCard';
 import {SEQ, TOTAL} from './promo/timing';
 import {calculateFilmMetadata, Film} from './film/Film';
 import {PLANNED} from './film/timeline';
-import {S00Intro} from './film/scenes/S00Intro';
 import {S01Worry} from './film/scenes/S01Worry';
 import {S02Meet} from './film/scenes/S02Meet';
 import {S03AllClear} from './film/scenes/S03AllClear';
@@ -35,8 +34,9 @@ import {ScreenCheck} from './film/dev/ScreenCheck';
 export const RemotionRoot: React.FC = () => {
   return (
     <>
-      {/* The MediWrist film (2026-10-07, second cut): illustrated, narrated,
-          app screens rebuilt in code. Its length follows the voiceover. */}
+      {/* The MediWrist film (2026-10-07, second cut; revised 2026-11-03):
+          illustrated, narrated, app screens rebuilt in code. Its length
+          follows the voiceover and ends on the music's phrase. */}
       <Folder name="Film">
         <Composition
           id="MediWristPromo"
@@ -59,7 +59,6 @@ export const RemotionRoot: React.FC = () => {
           calculateMetadata={calculateFilmMetadata}
         />
         <Folder name="Film-scenes">
-          <Composition id="Film-0-Intro" component={S00Intro} durationInFrames={PLANNED.scenes.intro.duration} fps={30} width={1920} height={1080} />
           <Composition id="Film-1-Worry" component={S01Worry} durationInFrames={PLANNED.scenes.worry.duration} fps={30} width={1920} height={1080} />
           <Composition id="Film-2-Meet" component={S02Meet} durationInFrames={PLANNED.scenes.meet.duration} fps={30} width={1920} height={1080} />
           <Composition id="Film-3-AllClear" component={S03AllClear} durationInFrames={PLANNED.scenes.allClear.duration} fps={30} width={1920} height={1080} />
@@ -69,7 +68,6 @@ export const RemotionRoot: React.FC = () => {
           <Composition id="Film-7-End" component={S07End} durationInFrames={PLANNED.scenes.end.duration} fps={30} width={1920} height={1080} />
         </Folder>
         <Folder name="Film-scenes-vertical">
-          <Composition id="Film-0-Intro-V" component={S00Intro} durationInFrames={PLANNED.scenes.intro.duration} fps={30} width={1080} height={1920} />
           <Composition id="Film-1-Worry-V" component={S01Worry} durationInFrames={PLANNED.scenes.worry.duration} fps={30} width={1080} height={1920} />
           <Composition id="Film-2-Meet-V" component={S02Meet} durationInFrames={PLANNED.scenes.meet.duration} fps={30} width={1080} height={1920} />
           <Composition id="Film-3-AllClear-V" component={S03AllClear} durationInFrames={PLANNED.scenes.allClear.duration} fps={30} width={1080} height={1920} />

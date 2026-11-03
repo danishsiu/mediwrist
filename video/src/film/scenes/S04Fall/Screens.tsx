@@ -13,42 +13,15 @@ const Layer: React.FC<{opacity?: number; children: React.ReactNode}> = ({opacity
 );
 
 export type Countdown = {
-  /** 0..1: the dialog rising over Vitals as the fall comes in. */
-  shown: number;
-  /** The countdown in real seconds, as the app runs it. */
-  real: {seconds: number; fraction: number};
-  /** Its last seconds, dissolving in over the real ones (`dissolve` 0..1),
-   * so the film never pretends the whole countdown has run. */
-  last: {seconds: number; fraction: number};
-  dissolve: number;
+  /** The whole seconds shown in the ring. Never seen to skip: the film cuts
+   * away to the caregiver while it runs down to its last seconds. */
+  seconds: number;
+  /** 0..1: how much of the ring is still lit (it drains continuously). */
+  fraction: number;
   /** The countdown has run out: "Calling" lights. */
   calling: boolean;
   /** Degrees the busy key's spinner has turned. */
   spin: number;
-};
-
-/** The dialog in real seconds, then its last seconds dissolving in over it.
- * The second dialog brings no barrier of its own until the first is gone,
- * so the screen behind is never darkened twice. */
-const Dialogs: React.FC<{c: Countdown}> = ({c}) => {
-  const first = c.dissolve < 1;
-  return (
-    <>
-      {first ? <CountdownDialog p={TEAL} seconds={c.real.seconds} fraction={c.real.fraction} shown={c.shown} /> : null}
-      {c.dissolve > 0 ? (
-        <Layer opacity={c.dissolve}>
-          <CountdownDialog
-            p={TEAL}
-            seconds={c.calling ? 0 : c.last.seconds}
-            fraction={c.calling ? 0 : c.last.fraction}
-            calling={c.calling}
-            spin={c.spin}
-            scrim={!first}
-          />
-        </Layer>
-      ) : null}
-    </>
-  );
 };
 
 /** The phone with the app open: Vitals (clear, then its fall state), the
@@ -74,7 +47,15 @@ export const OpenPhone: React.FC<{
         <VitalsScreen p={TEAL} state="fall" safeDown={safeDown} />
       </Layer>
     ) : null}
-    {call < 1 && countdown ? <Dialogs c={countdown} /> : null}
+    {call < 1 && countdown ? (
+      <CountdownDialog
+        p={TEAL}
+        seconds={countdown.calling ? 0 : countdown.seconds}
+        fraction={countdown.calling ? 0 : countdown.fraction}
+        calling={countdown.calling}
+        spin={countdown.spin}
+      />
+    ) : null}
     {call > 0 ? (
       <Layer opacity={call}>
         <CallScreen patient={PATIENT} answered={answered} seconds={callSeconds} />
@@ -83,22 +64,16 @@ export const OpenPhone: React.FC<{
   </div>
 );
 
-/** The phone with the app closed: its lock screen with the fall
- * notification below the clock (where Android posts it), counting down on
- * the same second as the open app; then the same call going out. */
-export const ClosedPhone: React.FC<{seconds: number; calling: boolean; call: number; answered: number; callSeconds: number}> = ({
-  seconds,
-  calling,
-  call,
-  answered,
-  callSeconds,
-}) => (
+/** The phone with the app closed: its lock screen with the "Calling" note
+ * below the clock (where Android posts it), as the same call goes out; then
+ * the phone's own call screen. */
+export const ClosedPhone: React.FC<{call: number}> = ({call}) => (
   <div style={{position: 'relative', width: 360, height: 800}}>
     <LockScreen lit={1} />
-    <Notification notice={{mode: calling ? 'calling' : 'countdown', seconds, patient: PATIENT}} style={{top: 236}} />
+    <Notification notice={{mode: 'calling', seconds: 0, patient: PATIENT}} style={{top: 236}} />
     {call > 0 ? (
       <Layer opacity={call}>
-        <CallScreen patient={PATIENT} answered={answered} seconds={callSeconds} />
+        <CallScreen patient={PATIENT} answered={0} seconds={0} />
       </Layer>
     ) : null}
   </div>
