@@ -1,0 +1,8 @@
+Introducing MediWrist: if the wristband senses a possible fall, your phone sounds an alarm and gives you 15 seconds to respond, then MediWrist calls their phone for you. Ask us for a demo: mediwristfyp@gmail.com
+
+---
+Credits and notes for posting (not part of the caption):
+- Music: "Happy Beats / Business Moves Vol. 12" by Sascha Ende, ende.app (CC BY 4.0). Credit: "Music: Sascha Ende, ende.app (CC BY 4.0)". Cut and looped for this video.
+- Sound effects: Kenney.nl (CC0); the siren is MediWrist's own fall alarm.
+- The wristband is in development; the app is shown with demo data.
+- Android only. The automatic call goes to the patient's own phone. A phone where MediWrist has been force-stopped gets no alerts.

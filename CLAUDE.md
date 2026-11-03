@@ -14,6 +14,13 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-11-03** (6) — **The same loop with the full /brag workflow** (`brag-output-2026-11-03-112304/`, owner's "--full"). It has the same story and visuals as (5), plus `composition-brief.md` and the full plan format. Only the sound differs:
+  - **Music:** /brag's bundled "Happy Beats / Business Moves Vol. 12" (Sascha Ende, CC BY 4.0; the credit is in `share-copy.txt`). It's cut to the 14 bars that loop best, stretched 1.8 % to exactly 30 s with the following bar crossfaded into the head (`work/music/make-music-loop.py`), and rotated so strong beats land on the hard cut (9.00 s) and the name (23.99 s). It's ducked 6 dB under the fall.
+  - **Effects and level:** three of /brag's Kenney effects (CC0) plus the siren, which sits 2.0 LU over the music under it.
+  - **Audio-reactive:** a faint light follows the music's bass.
+  - **Mastering:** the render's sound is replaced by the same tracks mastered as a loop (`work/mix/master-loop.py`): −14.0 LUFS, −2.1 dBTP.
+  - **Checked:** last frame → first frame measures PSNR 51.3 dB (an ordinary frame step is 53.7 dB). The 10-minute file has music at every join (195 MB, git-ignored).
+
 - **2026-11-03** (5) — **A 30-second seamless loop for a display screen** (`brag-output/`), at the owner's request (`/brag --format landscape --duration 30 --tone polished`), made with the brag skill's slim workflow and rendered with HyperFrames 0.9.8. `video/` is untouched. Rebuild steps are in `brag-output/README.md`; the storyboard is in `brag-plan.md`.
   - **Story:** "Are they okay?" over the two rooms (frame 0) → the wristband → All Clear → a hard cut to the fall: the countdown dialog running, red rings, the siren once → a cutaway hides the countdown's jump → "Calling…" → the parent answers → Mark as safe → calm → the end card ("Ask us for a demo: mediwristfyp@gmail.com", "Wristband in development. App shown with demo data.") → back into frame 0.
   - **Sources:** the app's real screens come from `howto_render_test.dart`. The rooms are the earlier film's React illustrations, bundled for the browser with esbuild and a stand-in for `remotion` (`work/rooms/`). The score is original (`work/score/make-loop.mjs`, 60 bpm in 3/4, 10 bars, rendered three times over with the middle kept), so no credit is needed.
