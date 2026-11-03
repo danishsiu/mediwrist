@@ -6,8 +6,10 @@
     <title>MediWrist</title>
     <!--
       For a browser on a display screen: plays brag.mp4 (kept next to this
-      file) full screen, muted, on a loop, with no controls. Click or press
-      F to go full screen; the cursor hides after a moment.
+      file) full screen, on a loop, for as long as the page is open, with no
+      controls. It starts muted (browsers only autoplay muted video): press M
+      to turn the sound on or off. Click or press F to go full screen.
+      start-loop.bat opens it full screen in Edge on Windows.
     -->
     <style>
       html,
@@ -45,6 +47,10 @@
       document.addEventListener("click", fullScreen);
       document.addEventListener("keydown", (e) => {
         if (e.key === "f" || e.key === "F") fullScreen();
+        if (e.key === "m" || e.key === "M") {
+          video.muted = !video.muted;
+          resume();
+        }
       });
     </script>
   </body>

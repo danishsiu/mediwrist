@@ -11,6 +11,7 @@ rendered with HyperFrames 0.9.8. The plan is `brag-plan.md`, the handoff brief
 | `brag.jpg` | Poster (the settled end card, 26.5 s), not baked into frame 0, so the loop stays seamless (owner's brief). |
 | `brag-loop-10min.mp4` | Twenty loops, 600.000 s (git-ignored, 195 MB; remake below). |
 | `brag-loop.html` | Plays `brag.mp4` full screen, muted, looping. Keep it next to `brag.mp4`. |
+| `start-loop.bat` | Windows: opens `brag-loop.html` full screen in Edge, looping until Alt+F4 (for a whole-day exhibition). Press M for sound. |
 | `share-copy.txt` | The caption, plus the music credit (CC BY 4.0) and notes. |
 | `composition/` | The HyperFrames project: music, siren and effects as separate tracks. |
 

@@ -10,6 +10,7 @@ are in `brag-plan.md`.
 | `brag.jpg` | The poster (the settled end card, 26.5 s). Not baked into the video, so the loop stays seamless. |
 | `brag-loop-10min.mp4` | Twenty loops, 600.000 s, for players that can't loop (not in git: it's 143 MB; remake it below). |
 | `brag-loop.html` | Plays `brag.mp4` full screen, muted, looping, for a browser on a display. Keep it next to `brag.mp4`. |
+| `start-loop.bat` | Windows: opens `brag-loop.html` full screen in Edge, looping until Alt+F4 (for a whole-day exhibition). Press M for sound. |
 | `share-copy.txt` | The caption, plus notes for posting. |
 | `composition/` | The HyperFrames project (`index.html`). Preview: `cd composition && npx hyperframes@0.9.8 preview --background`. |
 | `work/` | How the parts were made (below). |

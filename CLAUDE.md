@@ -14,6 +14,8 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-11-03** (8) — **Looping all day for the 9-hour FYP exhibition.** Each loop folder now has `start-loop.bat`, which opens `brag-loop.html` full screen in Edge (kiosk mode, Alt+F4 to leave). The page loops `brag.mp4` for as long as it's open, starts muted, and now takes M to turn the sound on or off. Advice given: a browser or VLC loop rather than a 9-hour file (one would be about 7–10 GB).
+
 - **2026-11-03** (7) — **Both loops: the end card's small print removed** (owner's request): "Wristband in development. App shown with demo data." is gone from `brag-output/` and `brag-output-2026-11-03-112304/`.
   - **End card:** the logo, name, tagline and "Ask us for a demo: mediwristfyp@gmail.com" now sit 70 px lower, centred in the frame.
   - **Re-rendered:** `brag.mp4`, `brag.jpg` and the 10-minute files. Loudness is unchanged (−14.0 LUFS). Last frame → first frame is still under an ordinary frame step: PSNR 52.3 and 51.6 dB.
