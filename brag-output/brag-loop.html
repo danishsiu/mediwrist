@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MediWrist</title>
+    <!--
+      For a browser on a display screen: plays brag.mp4 (kept next to this
+      file) full screen, muted, on a loop, with no controls. Click or press
+      F to go full screen; the cursor hides after a moment.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #014052;
+        cursor: none;
+      }
+      video {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        object-fit: contain;
+        background: #014052;
+      }
+    </style>
+  </head>
+  <body>
+    <video id="loop" src="brag.mp4" autoplay muted loop playsinline disablepictureinpicture></video>
+    <script>
+      const video = document.getElementById("loop");
+      // Some browsers pause a muted autoplay when the tab is hidden or after
+      // a stall: start it again.
+      const resume = () => {
+        if (video.paused) video.play().catch(() => {});
+      };
+      video.addEventListener("pause", resume);
+      video.addEventListener("stalled", resume);
+      document.addEventListener("visibilitychange", resume);
+      const fullScreen = () => document.documentElement.requestFullscreen?.().catch(() => {});
+      document.addEventListener("click", fullScreen);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "f" || e.key === "F") fullScreen();
+      });
+    </script>
+  </body>
+</html>
