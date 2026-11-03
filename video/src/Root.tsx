@@ -1,5 +1,5 @@
 import React from 'react';
-import {Composition, Folder} from 'remotion';
+import {Composition, Folder, Still} from 'remotion';
 import {MediWristAd} from './MediWristAd';
 import {MediWristAd as MediWristAdLight} from './adlight/AdLight';
 import {S1Problem} from './scenes/S1Problem';
@@ -30,10 +30,29 @@ import {S05Support} from './film/scenes/S05Support';
 import {S06Personalise} from './film/scenes/S06Personalise';
 import {S07End} from './film/scenes/S07End';
 import {ScreenCheck} from './film/dev/ScreenCheck';
+import {calculateHowToMetadata, HowTo} from './howto/HowTo';
+import {HowToThumbnail} from './howto/Thumbnail';
+import {PLANNED as HOWTO_PLANNED} from './howto/timeline';
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/* "How to use MediWrist" (2026-11-03): an eleven-chapter walkthrough
+          for YouTube, the app's real screens (or the owner's recordings),
+          its length following the narration. See src/howto/. */}
+      <Folder name="HowTo">
+        <Composition
+          id="MediWristHowTo"
+          component={HowTo}
+          durationInFrames={HOWTO_PLANNED.total}
+          fps={30}
+          width={1920}
+          height={1080}
+          defaultProps={{timeline: null, clips: {}}}
+          calculateMetadata={calculateHowToMetadata}
+        />
+        <Still id="MediWristHowToThumbnail" component={HowToThumbnail} width={1280} height={720} />
+      </Folder>
       {/* The MediWrist film (2026-10-07, second cut; revised 2026-11-03):
           illustrated, narrated, app screens rebuilt in code. Its length
           follows the voiceover and ends on the music's phrase. */}
