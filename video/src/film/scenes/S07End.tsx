@@ -25,8 +25,8 @@ import {ARC, EASE, FONT, lineAt, palette} from '../theme';
 // band's line runs in from the left, through one heartbeat, into the logo as
 // it writes itself in. Under it the name, then the call to action, set large
 // (plain words, not a key: keys mean press), any contact details and QR code
-// given in END_CARD, and the small print. The card holds while the music's
-// last phrase comes to rest.
+// given in END_CARD, and any small print. The card holds while the score's
+// last chord rings out.
 
 const LOGO_ASPECT = 841 / 490;
 /** The look scene 6 ends on, which the receding phone still shows. */
@@ -205,23 +205,25 @@ export const S07End: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scene
           MediWrist
         </div>
         {ctaBlock}
-        <div
-          style={{
-            ...centred,
-            bottom: card.small.bottom,
-            margin: '0 auto',
-            width: card.small.width,
-            fontFamily: FONT.text,
-            fontWeight: 500,
-            fontSize: card.small.size,
-            lineHeight: 1.3,
-            color: soft,
-            textWrap: 'balance',
-            opacity: small,
-          }}
-        >
-          {END_CARD.smallPrint}
-        </div>
+        {END_CARD.smallPrint ? (
+          <div
+            style={{
+              ...centred,
+              bottom: card.small.bottom,
+              margin: '0 auto',
+              width: card.small.width,
+              fontFamily: FONT.text,
+              fontWeight: 500,
+              fontSize: card.small.size,
+              lineHeight: 1.3,
+              color: soft,
+              textWrap: 'balance',
+              opacity: small,
+            }}
+          >
+            {END_CARD.smallPrint}
+          </div>
+        ) : null}
       </AbsoluteFill>
 
       {/* The tagline, the film's last headline, shown whole. */}

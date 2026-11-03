@@ -146,7 +146,9 @@ export const END_CARD = {
   email: '',
   website: '',
   qr: '',
-  smallPrint: 'Wristband in development. App shown with demo data.',
+  /** Off at the owner's request (2026-11-03); a line here shows small,
+   * under the call to action. */
+  smallPrint: '',
   /** Seconds the finished card holds, at least. */
   hold: 4.0,
 } as const;
@@ -155,47 +157,46 @@ export const END_CARD = {
 export const PATIENT = 'Mika';
 
 /**
- * The mix. Volumes are 0..1; times are seconds. If the music feels too loud,
- * lower musicBed and musicUnderVoice together (and musicNoVoice while there's
- * no recorded voice); if it's too quiet, raise them. The finished film is
- * mastered afterwards to -14 LUFS (scripts/master-film.mjs), so these set the
- * balance, not the final loudness.
+ * The mix. Volumes are 0..1. The finished film is mastered afterwards to
+ * -14 LUFS (scripts/master-film.mjs), so these set the balance, not the
+ * final loudness.
  */
 export const MIX = {
   voice: 1.0,
-  /** Music between lines. */
-  musicBed: 0.55,
-  /** Music while the narrator speaks: about 13 LU under a -16 LUFS voice
-   * (measured from music.mp3; the track is quiet, so this is above the
-   * usual 15 to 20 percent). */
-  musicUnderVoice: 0.35,
-  /** Music throughout while there is no recorded voice yet (VOICEOVER_RECORDED is false). */
-  musicNoVoice: 0.5,
-  /** Music while the siren sounds: only a slight dip, so the siren sits just
-   * above it rather than alone. */
-  musicUnderSiren: 0.44,
-  /** How quickly the music dips and recovers around a line. */
+  /** The score while nobody speaks (VOICEOVER_RECORDED is false). */
+  scoreNoVoice: 1.0,
+  /** The score between lines and under the narrator, once the voice is in. */
+  scoreBed: 1.0,
+  scoreUnderVoice: 0.6,
+  /** How quickly the score dips and recovers around a line. */
   duck: 0.35,
-  musicFadeIn: 0.2,
-  musicFadeOut: 1.0,
-  /** The app's fall siren, from the alarm until the call goes out. Measured
-   * before mastering (the file is mono and plays in both channels): -24.7
-   * LUFS over -27.1 LUFS of music under it (and -27.2 / -27.1 just before
-   * and after), so about 2.4 LU above it. */
-  siren: 0.09,
-  sirenFadeOut: 0.4,
+  /** The phone's alert (the app's own siren), once, as the phone alarms;
+   * the score's heartbeat carries the countdown after it. Measured before
+   * mastering (mono, played in both channels): about -23.8 LUFS, level
+   * with the strings' swell just before it and about 4 LU above the score
+   * under it. */
+  siren: 0.1,
+  /** Seconds the alert sounds (about three of its hi-lo cycles), and its fade. */
+  sirenLength: 2.4,
+  sirenFadeOut: 0.3,
+  /** The phone buzzing on the desk in the cutaway, in time with its shake:
+   * about -26 LUFS while it buzzes, level with the heartbeat, under the
+   * strings. */
+  buzz: 0.17,
   keyPress: 0.9,
 } as const;
 
-/** The background track. CC BY 4.0 asks for this credit wherever the video is posted (e.g. the description). */
-export const MUSIC = {
-  src: 'music.mp3',
-  /** Seconds into the track where the film's music starts: the piano's
-   * first note (6.45 s) then lands 0.25 s in, on "Are they okay?". */
-  startAt: 6.2,
-  /** Seconds into the track where a phrase comes to rest, just before the
-   * next one begins (76.15 s). The film ends here, so the music finishes on
-   * the end card instead of being faded out mid-phrase. */
-  restAt: 76.03,
-  credit: "'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au",
+/**
+ * The film's own score (2026-11-03), written to this edit and rendered with
+ * real instrument samples by scripts/make-score.mjs: three stems, each
+ * placed on a cue, so the fall's hard cut cuts the music and "Mark as safe"
+ * brings in the resolution. Written for the film and rendered with the
+ * FluidR3 GM soundfont (MIT licence), so it needs no credit.
+ */
+export const SCORE = {
+  /** 0 to the fall's hard cut; the fall to "Mark as safe"; then to the end. */
+  stems: ['score/score-1.mp3', 'score/score-2.mp3', 'score/score-3.mp3'],
+  /** Seconds. The film's length; the score's last chord rings out to here,
+   * and the end card holds until it. */
+  length: 69.833,
 } as const;

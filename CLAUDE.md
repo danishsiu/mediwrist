@@ -14,6 +14,12 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-11-03** (2) — **Promo film: a new soundtrack**, after the owner's review: they asked for a new soundtrack, heard the alert as repetitive and echoing ("bergema"), and asked for the small print off the end card again.
+  - **Score:** the film's own music, written to this edit by `video/scripts/make-score.mjs`, rendered with FluidSynth and the FluidR3 GM soundfont (MIT), so no credit is needed. Three stems on the edit's cues (`SCORE` in `constants.ts`): the opening is cut by the fall's hard cut; a heartbeat carries the countdown; D major blooms on "Mark as safe"; the last chord lands on the finished end card. "A Kind Of Hope" is no longer used (still at `public/music.mp3`).
+  - **The alert:** analysed first. It was never doubled or echoed in the file or the mix; it ran for the whole 11 s alarm under a reverberant score. Now it sounds once for 2.4 s. The cutaway's desk phone has its own buzz (`sfx/phone_buzz.wav`), on the shake's bursts, now every 1.0 s on the countdown's seconds.
+  - **End card:** `END_CARD.smallPrint` is empty, and the line is hidden when empty.
+  - **Checked:** the mix's sections measured with `ebur128` (loudness range 7.4 LU, was 10.8). Both cuts mastered to -14 LUFS (numbers in the README). Not heard by ear here; the owner should listen.
+
 - **2026-11-03** — **Promo film revised** (`video/src/film/`, `MediWristPromo` and `-Vertical`), to the owner's nine-point brief, after a storyboard they approved ("just do it"). Same illustrations, colours and app screens. Now 69.8 s. Details in `video/README.md`.
   - **Order:** it opens on the two rooms with "Are they okay?" (readable by 0.5 s); the logo writes in over the dimmed rooms at about 0:07 to 0:10 (`S00Intro` is gone; the logo moment is the start of scene 2); it ends on the rooms again, calm, with the tagline, then the end card.
   - **Fall:** hard cuts. The wrist (band red, red rings pulsing), then the phone alarming (rings and a shake in place of "[Siren sounds]"), then a push-in on the countdown ring. A cutaway to the caregiver picking up her buzzing phone hides the jump to the last 3 seconds. Then the two phones, the parent answering, and a push-in on Mark as safe.

@@ -2,34 +2,34 @@
 
 ## The film (current; revised 2026-11-03): `MediWristPromo` and `MediWristPromoVertical`
 
-A narrated, illustrated film that introduces MediWrist to caregivers: 1920x1080 and 1080x1920, 30 fps, 69.8 seconds (2095 frames; never more than 70). Remotion 4.0.532. One thread runs through it: the wristband's signal line carries the readings to the phone, turns red for the fall, and leads into the logo at the end. The ground follows a colour arc: the logo's dark `#014052` for the worry and the fall, a lighter Teal (`#BFDDE4`) for "All clear" and the ending.
+A narrated, illustrated film that introduces MediWrist to caregivers: 1920x1080 and 1080x1920, 30 fps, 69.8 seconds (2095 frames; never more than 70). Remotion 4.0.532. One thread runs through it: the wristband's signal line carries the readings to the phone, turns red for the fall, and leads into the logo at the end. Its music is its own score, written to this edit (`scripts/make-score.mjs`). The ground follows a colour arc: the logo's dark `#014052` for the worry and the fall, a lighter Teal (`#BFDDE4`) for "All clear" and the ending.
 
 1. **The hook (0:00):** the parent at home and the caregiver at work, on screen from the first frame, with "Are they okay?" as a headline under them within half a second. The caregiver looks toward the phone on her desk. Then "You can't be with them every minute."
 2. **The logo, then Meet MediWrist (0:07):** the rooms dim and the logo writes itself in over them (as the app's launch does), "MediWrist" under it, around 0:07 to 0:10; both lift away. Then the band lights, the caregiver's phone rises, and the readings travel along the line.
 3. **One look (0:16):** the ground brightens to light Teal; the room steps away and the camera pushes in slowly on the status panel and both readings.
 4. **When it matters (0:24), in hard cuts:**
    - the parent's wrist on the dark ground, the band already red, red rings pulsing out of it;
-   - the phone alone with the countdown dialog at 15. The siren is shown, not captioned: red rings leave the phone and it shakes in bursts. The camera pushes in on the countdown ring under the headline "You have fifteen seconds to respond.";
-   - a cutaway to the caregiver at her desk: her phone buzzes beside her hand and she picks it up. The countdown runs on unseen, so no number is ever seen to jump;
+   - the phone alone with the countdown dialog at 15. The phone's alert sounds once; after it the alarm is shown, not captioned or repeated: red rings leave the phone, it shakes on every second, and the score's heartbeat keeps the countdown's time. The camera pushes in on the countdown ring under the headline "You have fifteen seconds to respond.";
+   - a cutaway to the caregiver at her desk: her phone buzzes beside her hand (heard, on the same seconds) and she picks it up. The countdown runs on unseen, so no number is ever seen to jump;
    - back on her screen at 3, 2, 1, "Calling…"; the camera pulls back to two phones, app open and app closed (its lock screen showing "Calling Mika"), under "Even with the app closed.";
    - the parent's phone rings and they answer, calm;
    - close in on the fall status panel: "Mark as safe", the ring redraws green, and the ground brightens back to light Teal.
 5. **More reassurance (0:47):** Trends, then Alerts with a slow push-in on the alert card, then Device.
 6. **Make it yours (0:55):** the same screen in every colourway, light then dark: Teal, Graphite, Indigo and lastly Rose (`LOOKS_SEQUENCE` and `LOOK_TIMING` in `constants.ts`).
-7. **The ending (1:00):** the two rooms again on the light ground, calm, the caregiver back at work, with "Peace of mind, wherever you are." where the question was. It glides up into the end card: the logo, "MediWrist", a large "Ask us for a demo.", any contact details and QR code, and "Wristband in development. App shown with demo data." The finished card holds at least 4 s (about 4.4 s today) while the music's last phrase comes to rest.
+7. **The ending (1:00):** the two rooms again on the light ground, calm, the caregiver back at work, with "Peace of mind, wherever you are." where the question was. It glides up into the end card: the logo, "MediWrist", a large "Ask us for a demo." and any contact details and QR code. The finished card holds at least 4 s (about 4.4 s today) while the score's last chord rings out.
 
 Words on screen: every line is shown whole, never built up word by word, so no part of a sentence is ever on screen alone. Key lines are headlines (Rubik 600, 90 to 108 px at 1080p); the rest are captions (Public Sans 500, 54 px, 60 px beside close-ups). In wide shots captions run along the bottom; in close-ups they sit in the column beside the phone (above it in the vertical cut), so words never sit over the app.
 
 - Preview: `npx remotion studio`, then the **Film** folder. Each scene also has its own composition, landscape under Film-scenes and vertical under Film-scenes-vertical.
-- Render, then master the sound (needs ffmpeg on the PATH, or `FFMPEG` set to it):
+- Render, then master the sound (needs ffmpeg on the PATH, or `FFMPEG` set to it). The score is already in `public/score/`; rebuild it with `node scripts/make-score.mjs` only if it changes (see **Score** below):
   1. `npx remotion render src/index.ts MediWristPromo out/film-picture.mp4 --codec h264 --crf 18 --muted`
   2. `npx remotion render src/index.ts MediWristPromo out/film-mix.wav --codec wav`
   3. `node scripts/master-film.mjs out/film-picture.mp4 out/film-mix.wav out/MediWrist-Film.mp4`
   The same with `MediWristPromoVertical` for the vertical cut. Step 3 limits the mix's peaks, brings it to -14 LUFS with one constant gain, encodes AAC and measures the result with ffmpeg's `ebur128` filter (target: -14 LUFS integrated, true peak at most -1 dBTP).
 
 **Code** (`src/film/`):
-- `constants.ts`: the script (one line per sentence, and whether it shows as a caption, a headline or not at all), pauses, scene minimums, the logo and fall beats, the colourways scene 6 passes through, the end card's words (`END_CARD`: tagline, call to action, `email`, `website`, `qr`, small print; empty contact fields are left out, and `qr` draws a QR code for that link), the music's start and end points (`MUSIC`), and **every volume** (`MIX`).
-- `timeline.ts`: turns the voiceover's measured durations into scene lengths, line cues, what shows on screen when, and each scene's named beats. The end scene stretches so the film ends where the music's phrase comes to rest (`MUSIC.restAt`).
+- `constants.ts`: the script (one line per sentence, and whether it shows as a caption, a headline or not at all), pauses, scene minimums, the logo and fall beats, the colourways scene 6 passes through, the end card's words (`END_CARD`: tagline, call to action, `email`, `website`, `qr`, small print; empty fields are left out, and `qr` draws a QR code for that link), the score's stems and the film's length (`SCORE`), and **every volume** (`MIX`).
+- `timeline.ts`: turns the voiceover's measured durations into scene lengths, line cues, what shows on screen when, and each scene's named beats. The end scene stretches so the film ends where the score does (`SCORE.length`).
 - `theme.ts`: every colour (a port of `../lib/theme/palette.dart`, plus the logo's own colours, the illustration kit's tones and the colour arc, `ARC`), the fonts and the easings.
 - `layout.ts`: where everything stands, in landscape and vertical, including the words' placements and the phone close-ups (`shots`: the point of the screen that matters, its scale and where it comes to rest).
 - `scenes/`: one file per scene. `Film.tsx` puts them in a `<Series>` with the soundtrack (`Soundtrack.tsx`).
@@ -40,8 +40,8 @@ Words on screen: every line is shown whole, never built up word by word, so no p
 **Voiceover:** one file per sentence in `public/voiceover/`. **The files there now are silent placeholders** of the planned lengths: nobody has recorded the script yet. To add the real voice:
 1. Record each line below and save it under the same name.
 2. `calculateMetadata` measures each file (with mediabunny), and the scenes, beats and captions follow the voice.
-3. Set `VOICEOVER_RECORDED = true` in `constants.ts`, so the music dips under the voice. Until then it holds a steady level, since nobody is speaking.
-4. If the film then runs past the music's phrase rest (69.8 s), a warning is printed. Shorten the script in `constants.ts`, not the pauses.
+3. Set `VOICEOVER_RECORDED = true` in `constants.ts`, so the score dips under the voice. Until then it holds a steady level, since nobody is speaking.
+4. If the film then runs past the score's 69.8 s, a warning is printed. Shorten the script in `constants.ts`, not the pauses. If the scenes move, the score's cues move with them only at its three stems; update `CUE` in `scripts/make-score.mjs` from `timeline.ts` and run it again.
 
 Read each line calmly and warmly, as to a worried friend. Recording list:
 
@@ -66,28 +66,31 @@ Read each line calmly and warmly, as to a worried friend. Recording list:
 | `scene-06.mp3` | Light or dark, in the colour you like. |
 | `scene-07.mp3` | Peace of mind, wherever you are. |
 
-**Music:** "A Kind Of Hope" by Scott Buckley, CC BY 4.0, at `public/music.mp3` (re-encoded at 192 kbps from the artist's download).
-- **Credit:** the licence needs it wherever the video is posted, for example in the description: `'A Kind Of Hope' by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au` (`MUSIC.credit` in `constants.ts`).
-- **Start and end:** the film starts 6.2 seconds into the track (`MUSIC.startAt`), so the piano's first note lands on "Are they okay?", and ends at 76.03 s into it (`MUSIC.restAt`), where a phrase comes to rest just before the next begins. The film's length is set from these two, so the music finishes on the end card instead of being faded out mid-phrase.
-- **Fades:** in over the first 0.2 s and out over the last second, as the phrase dies away.
+**Score** (2026-11-03): the film's own music, written to this edit and rendered with real instrument samples (FluidSynth and the FluidR3 General MIDI soundfont, MIT licence), so it needs no licence or credit. `node scripts/make-score.mjs` writes it as three stems in `public/score/`, and `Soundtrack.tsx` places each on its cue:
+1. **0:00 to the fall's hard cut** (`score-1.mp3`, 72.7 bpm, a bar every 3.3 s): solo piano asks the question in B minor ("Are they okay?"); a celesta shimmer sweeps up as the logo writes in; strings open into D major as the band, the phone and the readings arrive; the theme, warm, as All Clear brightens. The hard cut cuts it mid-chord.
+2. **The fall, to "Mark as safe"** (`score-2.mp3`): a low hit and tremolo strings for the wrist; they step back for the phone's alert; a heartbeat on every second of the countdown (the shake and the desk buzz fall on the same seconds), with a tick on the last three; at zero the pulse stops and holds its breath (A sus 4) while the call goes out; it opens to A major as the parent answers, and the piano rises toward the press.
+3. **"Mark as safe" to the end** (`score-3.mp3`, 90 bpm): D major blooms on the press; broken chords and a light shaker under Trends, Alerts and Device; each colourway lands on a beat with a celesta note; the opening question comes back answered in major over the calm rooms; the logo's celesta shimmer returns as it writes in on the card, and the last chord falls on the finished card and rings out to the final frame.
+
+The cue times are at the top of `make-score.mjs`, from `timeline.ts` at today's voice lengths. Needs `fluidsynth` and a General MIDI soundfont (`SOUNDFONT`, default `/usr/share/sounds/sf2/FluidR3_GM.sf2`; on Ubuntu `apt-get install fluidsynth fluid-soundfont-gm`). The previous track, "A Kind Of Hope" by Scott Buckley (CC BY 4.0), is still at `public/music.mp3` but the film no longer uses it, so it needs no credit.
 
 **The mix** (`MIX` in `constants.ts`, all 0..1), set from measurements of the rendered soundtrack before mastering:
-- `musicNoVoice` (0.5): the steady level until real recordings exist.
-- `musicUnderVoice` (0.35) and `musicBed` (0.55): music under the narrator and between lines, once the voice is in.
-- `musicUnderSiren` (0.44): only a slight dip while the siren sounds.
-- `siren` (0.09): about -24.7 LUFS against -27.1 LUFS of music under it, so about 2.4 LU above the music. (The siren file is mono and plays in both channels, which counts 3 dB louder than the file alone measures.)
+- `scoreNoVoice` (1.0): the score's steady level until real recordings exist; `scoreBed` and `scoreUnderVoice` for once the voice is in.
+- The score's shape (pre-master, LUFS): the hook -29, the logo and meet -29, All Clear -27, the wrist -24, the countdown -27 to -23, the held breath -32, the resolution and ending -27 to -29. The fall stem is rendered 2.5 dB under the others so its tension sits 3 to 4 LU above the calm sections. Loudness range 7.4 LU.
+- `siren` (0.1): the phone's alert, once, for 2.4 s (`sirenLength`): about -23.8 LUFS, level with the strings' swell just before it and about 4 LU above the score under it. (Its file is mono and plays in both channels, which counts 3 dB louder than the file alone measures.)
+- `buzz` (0.17): the desk phone in the cutaway, about -26 LUFS while it buzzes, level with the heartbeat.
 - `keyPress` (0.9): the click stays audible under the word "safe".
 
 Mastering (`scripts/master-film.mjs`) then lifts the whole mix to -14 LUFS, so these set the balance, not the final loudness.
 
 **Sound effects:**
-- **Siren:** the app's own fall siren (`public/sfx/fall_alarm.wav`, from `../android/app/src/main/res/raw/fall_alarm.ogg`) sounds from the moment the phone alarms until the call goes out (about 11 s), as the app's does through its countdown.
+- **The phone's alert:** the app's own fall siren (`public/sfx/fall_alarm.wav`, from `../android/app/src/main/res/raw/fall_alarm.ogg`), once, for 2.4 s from the moment the phone alarms, dry, ending with a short fade. It used to run the whole 11 s of the alarm, which sounded repetitive and echoing against the score; the score's heartbeat now carries the countdown.
+- **Phone buzz:** a vibration motor's half-second rattle (`public/sfx/phone_buzz.wav`, made by `make-score.mjs`), on the shake's bursts that fall in the cutaway, where the caregiver's phone is seen buzzing on her desk.
 - **Key press:** a soft click (`public/sfx/key_press.wav`, the synthesised `tap.wav`) plays when Mark as safe is pressed.
 
 **The film's day:** Thursday 24 September, the demo data's own day. The lock screen, Alerts ("Today, 9:31 AM") and Device ("Updated Today, 9:36 AM") therefore agree with Vitals ("Updated 9:36 AM"), following the app's own date rules (`care_format.dart`).
 
 **Honesty:**
-- The end card says "Wristband in development. App shown with demo data." again (2026-11-03, at the owner's request).
+- The wristband is in development and every reading is demo data. The end card's line saying so was put back and then removed again at the owner's request (2026-11-03), so say it wherever the video is posted.
 - The call goes to the patient's own phone; the Emergency Contact is never called or shown.
 - Nobody is shown falling.
 - The countdown is never seen to skip: we see it from 15 in real seconds, cut away to the caregiver picking up her phone while it runs on, and come back at its last seconds.

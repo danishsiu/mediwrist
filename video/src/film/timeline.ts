@@ -1,4 +1,4 @@
-import {END_CARD, FALL, FPS, LINES, type LineId, LOGO, LOOK_TIMING, LOOKS_SEQUENCE, MAX_FRAMES, MUSIC, PAUSE, SCENE_MIN} from './constants';
+import {END_CARD, FALL, FPS, LINES, type LineId, LOGO, LOOK_TIMING, LOOKS_SEQUENCE, MAX_FRAMES, PAUSE, SCENE_MIN, SCORE} from './constants';
 
 // Turns the voiceover's durations into the film's timing: how long each scene
 // is, where each line starts, when each caption or headline shows, and each
@@ -32,9 +32,13 @@ export type SceneTiming = {
 export type Timeline = {
   scenes: Record<SceneId, SceneTiming>;
   total: number;
-  /** Absolute frames. */
+  /** Absolute frames: the phone alarming (from the alarm to the call), the
+   * cutaway to the caregiver, "Mark as safe", and the fall's hard cut. */
   siren: Cue;
+  cutaway: Cue;
   keyPress: number;
+  fallCut: number;
+  cleared: number;
   /** Every line, in absolute frames, for the soundtrack and the music's ducking. */
   voice: {id: LineId; from: number; duration: number}[];
 };
@@ -44,9 +48,8 @@ export const SCENE_ORDER: SceneId[] = ['worry', 'meet', 'allClear', 'fall', 'sup
 const f = (seconds: number) => Math.round(seconds * FPS);
 const end = (cue: Cue) => cue.from + cue.duration;
 
-/** The film's length: the music starts at MUSIC.startAt and the film ends
- * where its phrase comes to rest (MUSIC.restAt). */
-export const FILM_FRAMES = f(MUSIC.restAt - MUSIC.startAt);
+/** The film's length, which the score is written to (SCORE.length). */
+export const FILM_FRAMES = f(SCORE.length);
 
 type Part = {duration: number; lines: Partial<Record<LineId, Cue>>; chunks: Chunk[]; beats: Record<string, number>};
 
@@ -233,8 +236,8 @@ const personaliseScene = (s: Durations): Part => {
 };
 
 /** The two rooms again, calm, with the tagline where the question was; then
- * the end card, held while the music comes to rest. Its length is set in
- * buildTimeline, so the film ends on the music's phrase. */
+ * the end card, held while the score's last chord rings out. Its length is
+ * set in buildTimeline, so the film ends where the score does. */
 const endScene = (s: Durations): Part => {
   const a = cue(s, '07', f(0.45));
   const card = Math.max(f(2.6), end(a) + f(0.3));
@@ -272,7 +275,7 @@ export const buildTimeline = (seconds: Durations): Timeline => {
   const scenes = {} as Record<SceneId, SceneTiming>;
   for (const id of SCENE_ORDER) {
     const part = parts[id];
-    // The end card holds until the music's phrase comes to rest.
+    // The end card holds until the score's last chord has rung out.
     const duration = id === 'end' ? Math.max(part.duration, FILM_FRAMES - at) : part.duration;
     scenes[id] = {from: at, ...part, duration};
     at += duration;
@@ -283,7 +286,7 @@ export const buildTimeline = (seconds: Durations): Timeline => {
   );
 
   if (at > FILM_FRAMES) {
-    console.warn(`MediWrist film is ${(at / FPS).toFixed(1)} s, past the music's phrase rest at ${(FILM_FRAMES / FPS).toFixed(1)} s: shorten the script.`);
+    console.warn(`MediWrist film is ${(at / FPS).toFixed(1)} s, past the score's ${(FILM_FRAMES / FPS).toFixed(1)} s: shorten the script or rewrite the score (scripts/make-score.mjs).`);
   }
   if (at > MAX_FRAMES) {
     console.warn(`MediWrist film is ${(at / FPS).toFixed(1)} s, over the 70 s limit: shorten the script.`);
@@ -294,7 +297,10 @@ export const buildTimeline = (seconds: Durations): Timeline => {
     scenes,
     total: at,
     siren: {from: fall.from + fall.beats.alarm, duration: fall.beats.zero - fall.beats.alarm},
+    cutaway: {from: fall.from + fall.beats.away, duration: fall.beats.back - fall.beats.away},
     keyPress: fall.from + fall.beats.press,
+    fallCut: fall.from,
+    cleared: fall.from + fall.beats.cleared,
     voice,
   };
 };

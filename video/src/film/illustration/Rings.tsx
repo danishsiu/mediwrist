@@ -45,14 +45,19 @@ export const PulseRings: React.FC<{
   return <>{rings}</>;
 };
 
+/** The phone's buzz: a burst every second from the alarm, half a second
+ * long, on the countdown's own seconds and the score's heartbeat.
+ * Soundtrack.tsx plays the buzz's sound on the same bursts. */
+export const BUZZ = {period: 1.0, on: 0.5} as const;
+
 /** A phone's buzz while its alarm sounds: short sideways shakes in bursts,
  * the way the app's vibration pattern runs, so the phone never jitters
  * without a rest. 0 outside [from, to). */
 export const alarmShake = (frame: number, fps: number, from: number, to: number, amplitude: number) => {
   if (frame < from || frame >= to) return 0;
   const t = (frame - from) / fps;
-  const burst = 1.1;
-  const on = 0.55;
+  const burst = BUZZ.period;
+  const on = BUZZ.on;
   const inBurst = t % burst;
   if (inBurst > on) return 0;
   return Math.sin(inBurst * Math.PI * 2 * 11) * amplitude * Math.sin((inBurst / on) * Math.PI);
