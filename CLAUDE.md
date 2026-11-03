@@ -22,7 +22,7 @@ Keep this section current — newest entry on top. One entry per meaningful sess
   - **End card:** larger call to action, the small print back ("Wristband in development. App shown with demo data."), and `END_CARD.email` / `website` / `qr` slots (empty for now, so hidden; `qr` draws a QR code). Holds about 4.4 s while the music's phrase comes to rest (`MUSIC.startAt` 6.2, `restAt` 76.03).
   - **Countdown wording** checked against `fall_countdown_dialog.dart`: already "Call now" / "Calling…" / "Mark as safe"; unchanged.
   - **Sound:** the siren runs from the alarm to the call at about 2.4 LU above the music (was 11 LU, with the music dropped to 5%). `scripts/master-film.mjs` masters to -14 LUFS; both cuts measure **-14.0 LUFS integrated, -1.8 dBTP true peak, LRA 10.8 LU** (ffmpeg `ebur128`). New dependency: `qrcode` 1.5.4.
-  - **Checked:** stills of every changed scene in both orientations; type check and lint clean. Not committed or pushed: the session had read-only access to the repo.
+  - **Checked:** stills of every changed scene in both orientations; type check and lint clean. On branch `claude/promo-film-revision`, not merged. The renders are in `video/out/` (git-ignored), not in the repo.
 
 - **2026-10-21** (6) — **Admin console follows the caregiver Teal and fonts** (owner's request: only the green/cyan, no other colours). `AdminPalettes` is now Teal (accent #2B616D / #8FC7D2 by night, Teal body, neutral ink); lamps unchanged. Admin type is Rubik (titles, legends, figures) + Public Sans (written text), max weight 600/700; Atkinson fonts and their pubspec entries deleted. Tests and analyze pass; not seen on a device.
 
