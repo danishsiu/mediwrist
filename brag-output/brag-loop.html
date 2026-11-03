@@ -10,6 +10,9 @@
       controls. It starts muted (browsers only autoplay muted video): press M
       to turn the sound on or off. Click or press F to go full screen.
       start-loop.bat opens it full screen in Edge on Windows.
+
+      If brag.mp4 isn't next to this page, it says so on screen and lets you
+      choose the video (or drop it onto the page) instead.
     -->
     <style>
       html,
@@ -20,6 +23,10 @@
         overflow: hidden;
         background: #014052;
         cursor: none;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      body.asking {
+        cursor: default;
       }
       video {
         position: fixed;
@@ -29,22 +36,108 @@
         object-fit: contain;
         background: #014052;
       }
+      #missing {
+        position: fixed;
+        inset: 0;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        padding: 40px;
+        color: #e3edef;
+        text-align: center;
+      }
+      body.asking #missing {
+        display: flex;
+      }
+      #missing h1 {
+        margin: 0;
+        font-size: 44px;
+        font-weight: 600;
+      }
+      #missing p {
+        margin: 0;
+        max-width: 900px;
+        font-size: 24px;
+        line-height: 1.45;
+        color: #bfdde4;
+      }
+      #missing code {
+        color: #ffffff;
+        font-weight: 600;
+      }
+      #choose {
+        font: inherit;
+        font-size: 26px;
+        font-weight: 600;
+        padding: 18px 40px;
+        border: 0;
+        border-radius: 999px;
+        background: #e3edef;
+        color: #014052;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
     <video id="loop" src="brag.mp4" autoplay muted loop playsinline disablepictureinpicture></video>
+    <div id="missing">
+      <h1>The video isn't next to this page</h1>
+      <p>
+        Put the video in the same folder as <code>brag-loop.html</code> and name it exactly <code>brag.mp4</code>
+        (a second download is often renamed <code>brag (1).mp4</code>), then open this page again.
+      </p>
+      <p>Or choose the video now, or drop it onto this page:</p>
+      <button id="choose" type="button">Choose the video</button>
+      <input id="file" type="file" accept="video/mp4,video/*" hidden />
+    </div>
     <script>
       const video = document.getElementById("loop");
+      const picker = document.getElementById("file");
+      let chosen = false;
+      const asking = () => document.body.classList.contains("asking");
+
       // Some browsers pause a muted autoplay when the tab is hidden or after
       // a stall: start it again.
       const resume = () => {
-        if (video.paused) video.play().catch(() => {});
+        if (video.paused && !asking()) video.play().catch(() => {});
       };
       video.addEventListener("pause", resume);
       video.addEventListener("stalled", resume);
       document.addEventListener("visibilitychange", resume);
+
+      // brag.mp4 not found (or unreadable): say so, and offer to choose it.
+      const ask = () => {
+        if (!chosen) document.body.classList.add("asking");
+      };
+      video.addEventListener("error", ask);
+      setTimeout(() => {
+        if (video.readyState === 0) ask();
+      }, 4000);
+
+      const play = (file) => {
+        if (!file) return;
+        chosen = true;
+        video.src = URL.createObjectURL(file);
+        document.body.classList.remove("asking");
+        video.play().catch(() => {});
+      };
+      document.getElementById("choose").addEventListener("click", (e) => {
+        e.stopPropagation();
+        picker.click();
+      });
+      picker.addEventListener("change", () => play(picker.files[0]));
+      document.addEventListener("dragover", (e) => e.preventDefault());
+      document.addEventListener("drop", (e) => {
+        e.preventDefault();
+        play(e.dataTransfer.files[0]);
+      });
+
       const fullScreen = () => document.documentElement.requestFullscreen?.().catch(() => {});
-      document.addEventListener("click", fullScreen);
+      document.addEventListener("click", () => {
+        if (!asking()) fullScreen();
+      });
       document.addEventListener("keydown", (e) => {
         if (e.key === "f" || e.key === "F") fullScreen();
         if (e.key === "m" || e.key === "M") {
