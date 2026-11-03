@@ -30,10 +30,17 @@ uint32_t irBuf[kWindow], redBuf[kWindow];
 int filled = 0;
 int sinceRun = 0;
 
-constexpr int kMedian = 5;
+// One window a second, so nine is about the last nine seconds of good signal.
+constexpr int kMedian = 9;
 int hrHistory[kMedian], spo2History[kMedian];
 int historyCount = 0, historyNext = 0;
 
+// A window this far from the running median is motion or a slipped strap, not the
+// pulse changing. Five in a row means the pulse really did change, so start over.
+constexpr int kMaxHrJump = 15;       // bpm
+constexpr int kMaxSpo2Jump = 3;      // percentage points
+constexpr int kOutliersToReset = 5;
+int outlierRun = 0;
 bool mpuWrite(uint8_t reg, uint8_t value) {
   Wire.beginTransmission(MPU_ADDR);
   Wire.write(reg);
@@ -66,6 +73,7 @@ bool startPulse() {
   if (!pulse.begin(Wire, I2C_SPEED_FAST)) return false;
   // LED 60 (about 12 mA), average 4, red + IR, 100 samples/s, 411 us, 4096 nA:
   // 25 averaged samples a second, the rate the SpO2 algorithm is written for.
+  // 100 (about 20 mA) gave no valid reading at all on the owner's wrist (2026-11-02).
   pulse.setup(60, 4, 2, 100, 411, 4096);
   Serial.println("MAX30102 ok");
   return true;
@@ -114,10 +122,28 @@ void computeVitals(uint32_t now) {
 
   xSemaphoreTake(lock, portMAX_DELAY);
   shared.contact = contact;
-  if (!contact) historyCount = 0;   // a new placement starts a new median
-  if (good) {
+  if (!contact) {
+    historyCount = 0;   // a new placement starts a new median
+    outlierRun = 0;
+  }
+  bool accept = good;
+  if (good && historyCount >= 3) {
+    const int hrMid = median(hrHistory, historyCount), spo2Mid = median(spo2History, historyCount);
+    if (abs((int)hr - hrMid) > kMaxHrJump || abs((int)spo2 - spo2Mid) > kMaxSpo2Jump) {
+      accept = false;
+      if (++outlierRun >= kOutliersToReset) {
+        historyCount = 0;
+        historyNext = 0;
+        outlierRun = 0;
+        accept = true;
+      }
+    } else {
+      outlierRun = 0;
+    }
+  }
+  if (accept) {
     // The algorithm jumps around from window to window; the median of the last
-    // five good windows is what gets reported.
+    // nine good windows is what gets reported.
     hrHistory[historyNext] = hr;
     spo2History[historyNext] = spo2;
     historyNext = (historyNext + 1) % kMedian;

@@ -8,7 +8,7 @@ constexpr int PIN_BATTERY = 0;          // only read when HAS_BATTERY_DIVIDER is
 
 // Two 100 kOhm resistors from BAT+ to GPIO0 to GND (not in the kit). Without them the
 // band reports no battery level and the app's Device tab says so.
-constexpr bool HAS_BATTERY_DIVIDER = false;
+constexpr bool HAS_BATTERY_DIVIDER = true;
 
 // Some ESP32-C3 Super Mini boards won't join Wi-Fi at full transmit power. If yours
 // keeps failing to connect next to the router, set this to true.

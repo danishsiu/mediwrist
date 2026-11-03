@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../theme/mediwrist_theme.dart';
 import '../theme_controller.dart';
+import '../vitals_service.dart';
 
 /// The Profile tab, laid out as a profile summary:
 /// - an identity window: the patient's photo (with a camera key to change
@@ -51,6 +52,15 @@ class ProfileBody extends StatelessWidget {
   /// Copies the patient's phone number. Without it the chip is read-only.
   final ValueChanged<String>? onCopyPhone;
 
+  /// The ranges that raise a reading alert for this patient. Without
+  /// [onThresholdsChanged] there is no Alert Ranges window.
+  final VitalThresholds? thresholds;
+
+  /// The caregiver set these ranges themselves, so they can go back to the standard ones.
+  final bool thresholdsCustom;
+  final ValueChanged<VitalThresholds>? onThresholdsChanged;
+  final VoidCallback? onThresholdsReset;
+
   const ProfileBody({
     super.key,
     required this.palette,
@@ -79,6 +89,10 @@ class ProfileBody extends StatelessWidget {
     this.photoBusy = false,
     this.onChangePhoto,
     this.onCopyPhone,
+    this.thresholds,
+    this.thresholdsCustom = false,
+    this.onThresholdsChanged,
+    this.onThresholdsReset,
   });
 
   @override
@@ -117,6 +131,10 @@ class ProfileBody extends StatelessWidget {
           else
             AnimatedSize(duration: Mw.reveal, curve: Mw.settle, alignment: Alignment.topCenter, child: details),
           const SizedBox(height: Mw.space4),
+          if (thresholds != null && onThresholdsChanged != null) ...[
+            _alertRanges(context),
+            const SizedBox(height: Mw.space4),
+          ],
           _TitledWindow(
             palette: p,
             title: 'Appearance',
@@ -236,6 +254,67 @@ class ProfileBody extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  /// The safe ranges for this patient, stepped up and down so a value can
+  /// never be mistyped or leave the low above the high.
+  Widget _alertRanges(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    final t = thresholds!;
+    final change = onThresholdsChanged!;
+    const gap = VitalThresholds.minHeartGap;
+    return _TitledWindow(
+      key: const ValueKey('alertRanges'),
+      palette: p,
+      title: 'Alert Ranges',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('You are notified when a reading goes outside these.', style: text.bodySmall),
+          const SizedBox(height: Mw.space3),
+          _RangeStepper(
+            palette: p,
+            label: 'Heart Rate Low',
+            unit: 'bpm',
+            value: t.minHeartRate,
+            step: 5,
+            min: VitalThresholds.heartRateFloor,
+            max: t.maxHeartRate - gap,
+            onChanged: (v) => change(t.copyWith(minHeartRate: v)),
+          ),
+          Divider(color: p.hairline),
+          _RangeStepper(
+            palette: p,
+            label: 'Heart Rate High',
+            unit: 'bpm',
+            value: t.maxHeartRate,
+            step: 5,
+            min: t.minHeartRate + gap,
+            max: VitalThresholds.heartRateCeiling,
+            onChanged: (v) => change(t.copyWith(maxHeartRate: v)),
+          ),
+          Divider(color: p.hairline),
+          _RangeStepper(
+            palette: p,
+            label: 'Blood Oxygen Low',
+            unit: '%',
+            value: t.minSpo2,
+            step: 1,
+            min: VitalThresholds.spo2Floor,
+            max: VitalThresholds.spo2Ceiling,
+            onChanged: (v) => change(t.copyWith(minSpo2: v)),
+          ),
+          if (thresholdsCustom && onThresholdsReset != null) ...[
+            const SizedBox(height: Mw.space2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: onThresholdsReset, child: const Text('Reset to Standard Ranges')),
+            ),
+          ],
         ],
       ),
     );
@@ -387,6 +466,78 @@ class _TitledWindow extends StatelessWidget {
           Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
           const SizedBox(height: Mw.space4),
           child,
+        ],
+      ),
+    );
+  }
+}
+
+/// One range limit: its name, then the value between a minus and a plus
+/// key. A key that would leave the allowed span is disabled.
+class _RangeStepper extends StatelessWidget {
+  final AppPalette palette;
+  final String label;
+  final String unit;
+  final int value;
+  final int step;
+  final int min;
+  final int max;
+  final ValueChanged<int> onChanged;
+
+  const _RangeStepper({
+    required this.palette,
+    required this.label,
+    required this.unit,
+    required this.value,
+    required this.step,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    Widget key(IconData icon, String tip, int? next) {
+      return Tooltip(
+        message: tip,
+        child: FilledButton(
+          onPressed: next == null ? null : () => onChanged(next),
+          style: MwKeys.face(p).copyWith(minimumSize: const WidgetStatePropertyAll(Size.square(48))),
+          child: Icon(icon, size: 20),
+        ),
+      );
+    }
+
+    final lower = value - step >= min ? value - step : null;
+    final higher = value + step <= max ? value + step : null;
+    return Semantics(
+      container: true,
+      label: '$label, $value $unit',
+      child: Row(
+        children: [
+          Expanded(child: ExcludeSemantics(child: Text(label, style: text.titleMedium))),
+          key(Icons.remove_rounded, 'Lower $label', lower),
+          SizedBox(
+            width: 76,
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    MwFigure(text: '$value', style: MwType.figure(p, size: 22, color: p.ink)),
+                    const SizedBox(width: 2),
+                    Text(unit, style: MwType.unit(p)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          key(Icons.add_rounded, 'Raise $label', higher),
         ],
       ),
     );

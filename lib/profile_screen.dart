@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +10,7 @@ import 'care_errors.dart';
 import 'caregiver/profile_body.dart';
 import 'theme_controller.dart';
 import 'theme/mediwrist_theme.dart';
+import 'vitals_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -27,6 +29,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _emergencyContactController = TextEditingController();
 
   SettingsData _settings = SettingsData();
+
+  final VitalsService _vitals = VitalsService();
+
+  /// The ranges that raise a reading alert, and whether the caregiver set
+  /// them. Steps are shown at once and written once the taps pause.
+  VitalThresholds? _thresholds;
+  bool _thresholdsCustom = false;
+  Timer? _thresholdsSave;
 
   /// The patient's photo, loaded apart from the profile so a slow or
   /// missing picture never holds the page up.
@@ -129,6 +139,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   void dispose() {
+    // Taps that haven't been written yet still count.
+    if (_thresholdsSave?.isActive ?? false) {
+      _thresholdsSave!.cancel();
+      final pending = _thresholds;
+      if (pending != null) unawaited(_vitals.savePersonalThresholds(pending).catchError((_) {}));
+    }
     _nameController.dispose();
     _ageController.dispose();
     _contactController.dispose();
@@ -149,11 +165,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final profile = await _service.fetchProfile();
       final settings = await _service.fetchSettings();
+      // The ranges are a bonus on this page: if they don't arrive, the
+      // window is left out rather than holding the profile up.
+      VitalThresholds? thresholds;
+      var custom = false;
+      try {
+        thresholds = await _vitals.thresholdsStream().first.timeout(const Duration(seconds: 5));
+        custom = await _vitals.hasPersonalThresholds();
+      } catch (e) {
+        debugPrint('MediWrist: failed to load alert ranges: $e');
+      }
       if (!mounted) return;
       setState(() {
         _saved = profile;
         _fillControllers(profile);
         _settings = settings;
+        _thresholds = thresholds;
+        _thresholdsCustom = custom;
         _loading = false;
         _loadError = null;
       });
@@ -253,6 +281,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       _showSnack(
         careErrorMessage(e, fallback: "Couldn’t save that setting. Check your connection and try again."),
+        isError: true,
+      );
+    }
+  }
+
+  void _changeThresholds(VitalThresholds next) {
+    setState(() {
+      _thresholds = next;
+      _thresholdsCustom = true;
+    });
+    _thresholdsSave?.cancel();
+    _thresholdsSave = Timer(const Duration(milliseconds: 700), () async {
+      try {
+        await _vitals.savePersonalThresholds(next);
+      } catch (e) {
+        _showSnack(
+          careErrorMessage(e, fallback: 'Couldn’t save the alert ranges. Check your connection and try again.'),
+          isError: true,
+        );
+      }
+    });
+  }
+
+  Future<void> _resetThresholds() async {
+    _thresholdsSave?.cancel();
+    try {
+      await _vitals.clearPersonalThresholds();
+      // Read back what applies now: the admin's ranges, or the standard ones.
+      final standard = await _vitals.thresholdsStream().first.timeout(const Duration(seconds: 5));
+      if (!mounted) return;
+      setState(() {
+        _thresholds = standard;
+        _thresholdsCustom = false;
+      });
+      _showSnack('Alert ranges reset');
+    } catch (e) {
+      _showSnack(
+        careErrorMessage(e, fallback: 'Couldn’t reset the alert ranges. Check your connection and try again.'),
         isError: true,
       );
     }
@@ -457,6 +523,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       photoBusy: _photoBusy,
       onChangePhoto: _changePhoto,
       onCopyPhone: _copyPhone,
+      thresholds: _thresholds,
+      thresholdsCustom: _thresholdsCustom,
+      onThresholdsChanged: _changeThresholds,
+      onThresholdsReset: _resetThresholds,
     );
   }
 }

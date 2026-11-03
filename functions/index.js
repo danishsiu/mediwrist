@@ -114,10 +114,17 @@ exports.notifyOnAbnormalVitals = onValueWritten(
 
     const db = admin.database();
     try {
-      const t = (await db.ref("system_config/alert_thresholds").get()).val() || {};
-      const minHr = t.minHeartRate ?? 50;
-      const maxHr = t.maxHeartRate ?? 120;
-      const minSpo2 = t.minSpo2 ?? 92;
+      // The caregiver's own ranges for this patient win over the admin's, field by field
+      // (VitalThresholds.fromMaps in lib/vitals_service.dart).
+      const [globalSnap, personalSnap] = await Promise.all([
+        db.ref("system_config/alert_thresholds").get(),
+        db.ref(`patients/${uid}/settings/alert_thresholds`).get(),
+      ]);
+      const g = globalSnap.val() || {};
+      const own = personalSnap.val() || {};
+      const minHr = own.minHeartRate ?? g.minHeartRate ?? 50;
+      const maxHr = own.maxHeartRate ?? g.maxHeartRate ?? 120;
+      const minSpo2 = own.minSpo2 ?? g.minSpo2 ?? 92;
       const hrOut = (v) => typeof v === "number" && v > 0 && (v < minHr || v > maxHr);
       const spo2Out = (v) => typeof v === "number" && v > 0 && v < minSpo2;
 
