@@ -14,6 +14,8 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-11-03** (3) — **Promo end card:** "Ask us for a demo." moved down toward the bottom of the frame (owner's request): y 850 of 1080 (was 670), and 1320 of 1920 in the vertical cut. The logo, name and tagline sit a little higher above it (`cardFor` in `S07End.tsx`). Both cuts re-rendered; the sound is unchanged.
+
 - **2026-11-03** (2) — **Promo film: a new soundtrack**, after the owner's review: they asked for a new soundtrack, heard the alert as repetitive and echoing ("bergema"), and asked for the small print off the end card again.
   - **Score:** the film's own music, written to this edit by `video/scripts/make-score.mjs`, rendered with FluidSynth and the FluidR3 GM soundfont (MIT), so no credit is needed. Three stems on the edit's cues (`SCORE` in `constants.ts`): the opening is cut by the fall's hard cut; a heartbeat carries the countdown; D major blooms on "Mark as safe"; the last chord lands on the finished end card. "A Kind Of Hope" is no longer used (still at `public/music.mp3`).
   - **The alert:** analysed first. It was never doubled or echoed in the file or the mix; it ran for the whole 11 s alarm under a reverberant score. Now it sounds once for 2.4 s. The cutaway's desk phone has its own buzz (`sfx/phone_buzz.wav`), on the shake's bursts, now every 1.0 s on the countdown's seconds.

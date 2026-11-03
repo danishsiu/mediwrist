@@ -16,7 +16,7 @@ A narrated, illustrated film that introduces MediWrist to caregivers: 1920x1080 
    - close in on the fall status panel: "Mark as safe", the ring redraws green, and the ground brightens back to light Teal.
 5. **More reassurance (0:47):** Trends, then Alerts with a slow push-in on the alert card, then Device.
 6. **Make it yours (0:55):** the same screen in every colourway, light then dark: Teal, Graphite, Indigo and lastly Rose (`LOOKS_SEQUENCE` and `LOOK_TIMING` in `constants.ts`).
-7. **The ending (1:00):** the two rooms again on the light ground, calm, the caregiver back at work, with "Peace of mind, wherever you are." where the question was. It glides up into the end card: the logo, "MediWrist", a large "Ask us for a demo." and any contact details and QR code. The finished card holds at least 4 s (about 4.4 s today) while the score's last chord rings out.
+7. **The ending (1:00):** the two rooms again on the light ground, calm, the caregiver back at work, with "Peace of mind, wherever you are." where the question was. It glides up into the end card: the logo, "MediWrist", and, lower down toward the bottom of the frame, a large "Ask us for a demo." with any contact details and QR code. The finished card holds at least 4 s (about 4.4 s today) while the score's last chord rings out.
 
 Words on screen: every line is shown whole, never built up word by word, so no part of a sentence is ever on screen alone. Key lines are headlines (Rubik 600, 90 to 108 px at 1080p); the rest are captions (Public Sans 500, 54 px, 60 px beside close-ups). In wide shots captions run along the bottom; in close-ups they sit in the column beside the phone (above it in the vertical cut), so words never sit over the app.
 

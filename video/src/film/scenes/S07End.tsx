@@ -50,20 +50,22 @@ type Card = {
   beatX: number;
 };
 
-/** The card's layout. With no contact details or QR code the stack is
- * shorter, so it moves down to sit in the middle of the frame. */
+/** The card's layout: the logo, name and tagline above, and the call to
+ * action lower down, toward the bottom of the frame (the owner's request,
+ * 2026-11-03). With contact details or a QR code its block is taller, so it
+ * starts higher. */
 const cardFor = (stage: Stage, hasContact: boolean): Card => {
   const under = stage.text.under;
   if (!stage.vertical) {
     const h = 170;
     const w = h * LOGO_ASPECT;
     const x = (stage.width - w) / 2;
-    const y = hasContact ? 0 : 150;
+    const y = hasContact ? 0 : 100;
     return {
       logo: {x, y: 70 + y, h, w},
       name: {top: 252 + y, size: 96},
       tagline: {underY: under.top + under.height / 2, underSize: 96, top: 380 + y, size: 70, width: 1700},
-      cta: {top: 520 + y, size: 88, contact: 46, qr: 270},
+      cta: {top: hasContact ? 700 : 850, size: 88, contact: 46, qr: 270},
       small: {bottom: 56, size: 32, width: 1700},
       beatX: x - stage.beat.w - 190,
     };
@@ -71,12 +73,13 @@ const cardFor = (stage: Stage, hasContact: boolean): Card => {
   const h = 190;
   const w = h * LOGO_ASPECT;
   const x = (stage.width - w) / 2;
-  const y = hasContact ? 0 : 120;
+  const y = hasContact ? 0 : 60;
   return {
     logo: {x, y: 300 + y, h, w},
     name: {top: 512 + y, size: 96},
     tagline: {underY: under.top + under.height / 2, underSize: 80, top: 640 + y, size: 72, width: 960},
-    cta: {top: 860 + y, size: 80, contact: 44, qr: 300},
+    // The vertical cut keeps it above y 1680, clear of the platforms' own UI.
+    cta: {top: hasContact ? 960 : 1320, size: 80, contact: 44, qr: 300},
     small: {bottom: 270, size: 30, width: 900},
     beatX: Math.max(70, x - stage.beat.w - 80),
   };
