@@ -365,6 +365,11 @@ Map<String, Widget Function(AppPalette p)> _screens() {
           // With the camera key: the identity window's widest layout.
           onChangePhoto: noop,
           onCopyPhone: (_) {},
+          // Alert ranges with their reset key: the window's widest layout.
+          thresholds: VitalThresholds(),
+          thresholdsCustom: true,
+          onThresholdsChanged: (_) {},
+          onThresholdsReset: noop,
         ),
         tab: 4,
       ),

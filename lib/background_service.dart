@@ -124,6 +124,7 @@ class _CareWatch {
 
   StreamSubscription<DatabaseEvent>? _vitalsSub;
   StreamSubscription<DatabaseEvent>? _thresholdsSub;
+  StreamSubscription<DatabaseEvent>? _personalThresholdsSub;
   VitalThresholds _thresholds = VitalThresholds();
   String? _uid;
 
@@ -159,8 +160,16 @@ class _CareWatch {
     await CareAlerts.ensureReady();
 
     final db = FirebaseDatabase.instanceFor(app: Firebase.app(), databaseURL: _databaseUrl).ref();
+    // The caregiver's own ranges for this patient win over the admin's, as in VitalsService.
+    Map<dynamic, dynamic>? globalMap;
+    Map<dynamic, dynamic>? personalMap;
     _thresholdsSub = db.child('system_config/alert_thresholds').onValue.listen((event) {
-      _thresholds = VitalThresholds.fromMap(event.snapshot.value as Map<dynamic, dynamic>?);
+      globalMap = event.snapshot.value as Map<dynamic, dynamic>?;
+      _thresholds = VitalThresholds.fromMaps(globalMap, personalMap);
+    });
+    _personalThresholdsSub = db.child('patients/${user.uid}/settings/alert_thresholds').onValue.listen((event) {
+      personalMap = event.snapshot.value as Map<dynamic, dynamic>?;
+      _thresholds = VitalThresholds.fromMaps(globalMap, personalMap);
     });
     var first = true;
     _vitalsSub = db.child('patients/${user.uid}/current_vitals').onValue.listen((event) {
@@ -175,6 +184,7 @@ class _CareWatch {
     _countdown?.cancel();
     await _vitalsSub?.cancel();
     await _thresholdsSub?.cancel();
+    await _personalThresholdsSub?.cancel();
   }
 
   void _onVitals(CurrentVitals vitals, {required bool first}) {

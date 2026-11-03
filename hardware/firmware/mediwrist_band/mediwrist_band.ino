@@ -63,7 +63,16 @@ int batteryPercent() {
 }
 
 bool wifiUp() {
-  if (WiFi.status() == WL_CONNECTED) return true;
+  if (WiFi.status() == WL_CONNECTED) {
+    // Started here, not in setup(): SNTP before the network is up trips lwIP's
+    // "Required to lock TCPIP core" assert and reboots the band (seen 2026-11-02).
+    static bool ntpStarted = false;
+    if (!ntpStarted) {
+      ntpStarted = true;
+      configTime(0, 0, "pool.ntp.org", "time.google.com");
+    }
+    return true;
+  }
   if (millis() - lastWifiTry > 15000 || lastWifiTry == 0) {
     lastWifiTry = millis();
     Serial.printf("Connecting to Wi-Fi \"%s\"...\n", WIFI_SSID);
@@ -175,7 +184,6 @@ void setup() {
   WiFi.mode(WIFI_STA);
   if (WIFI_LOW_TX_POWER) WiFi.setTxPower(WIFI_POWER_8_5dBm);
   WiFi.setSleep(true);   // modem sleep between packets: most of the battery saving
-  configTime(0, 0, "pool.ntp.org", "time.google.com");
 }
 
 void loop() {

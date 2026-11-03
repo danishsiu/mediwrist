@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -159,6 +160,44 @@ class VitalThresholds {
       minSpo2: (map['minSpo2'] as num?)?.toInt() ?? 92,
     );
   }
+
+  /// The ranges that apply to one patient: whatever the caregiver set for
+  /// them, field by field, and the admin's global value for anything they
+  /// didn't. Keep functions/index.js (notifyOnAbnormalVitals) in step.
+  factory VitalThresholds.fromMaps(Map<dynamic, dynamic>? global, Map<dynamic, dynamic>? personal) {
+    final base = VitalThresholds.fromMap(global);
+    return VitalThresholds(
+      minHeartRate: (personal?['minHeartRate'] as num?)?.toInt() ?? base.minHeartRate,
+      maxHeartRate: (personal?['maxHeartRate'] as num?)?.toInt() ?? base.maxHeartRate,
+      minSpo2: (personal?['minSpo2'] as num?)?.toInt() ?? base.minSpo2,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {'minHeartRate': minHeartRate, 'maxHeartRate': maxHeartRate, 'minSpo2': minSpo2};
+
+  /// What a caregiver may set. The heart-rate low must stay below the high
+  /// by [minHeartGap], so the range can never close up or invert.
+  static const heartRateFloor = 30;
+  static const heartRateCeiling = 200;
+  static const minHeartGap = 10;
+  static const spo2Floor = 80;
+  static const spo2Ceiling = 99;
+
+  VitalThresholds copyWith({int? minHeartRate, int? maxHeartRate, int? minSpo2}) => VitalThresholds(
+    minHeartRate: minHeartRate ?? this.minHeartRate,
+    maxHeartRate: maxHeartRate ?? this.maxHeartRate,
+    minSpo2: minSpo2 ?? this.minSpo2,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is VitalThresholds &&
+      other.minHeartRate == minHeartRate &&
+      other.maxHeartRate == maxHeartRate &&
+      other.minSpo2 == minSpo2;
+
+  @override
+  int get hashCode => Object.hash(minHeartRate, maxHeartRate, minSpo2);
 }
 
 class VitalsService {
@@ -280,12 +319,60 @@ class VitalsService {
     return n;
   }
 
-  /// Live global thresholds set by an admin. Any authenticated user can
-  /// read this (per RTDB rules) — only admins can change it.
+  /// The caregiver's own ranges for this patient. They sit with the other
+  /// settings, which the caregiver already writes, and win over the admin's
+  /// global ones field by field.
+  DatabaseReference get _personalThresholdsRef => _db.child('patients/$uid/settings/alert_thresholds');
+
+  /// Live thresholds for this patient: the admin's global ones (any
+  /// authenticated user can read them, per RTDB rules; only admins change
+  /// them) with the caregiver's own on top. Nothing is emitted until both
+  /// have arrived, so a reading is never judged against half the answer.
   Stream<VitalThresholds> thresholdsStream() {
-    return _thresholdsRef.onValue.map((event) {
-      return VitalThresholds.fromMap(event.snapshot.value as Map<dynamic, dynamic>?);
-    });
+    late final StreamController<VitalThresholds> controller;
+    StreamSubscription<DatabaseEvent>? globalSub;
+    StreamSubscription<DatabaseEvent>? personalSub;
+    Map<dynamic, dynamic>? global;
+    Map<dynamic, dynamic>? personal;
+    var haveGlobal = false;
+    var havePersonal = false;
+    void emit() {
+      if (haveGlobal && havePersonal && !controller.isClosed) {
+        controller.add(VitalThresholds.fromMaps(global, personal));
+      }
+    }
+
+    controller = StreamController<VitalThresholds>(
+      onListen: () {
+        globalSub = _thresholdsRef.onValue.listen((event) {
+          global = event.snapshot.value as Map<dynamic, dynamic>?;
+          haveGlobal = true;
+          emit();
+        }, onError: controller.addError);
+        personalSub = _personalThresholdsRef.onValue.listen((event) {
+          personal = event.snapshot.value as Map<dynamic, dynamic>?;
+          havePersonal = true;
+          emit();
+        }, onError: controller.addError);
+      },
+      onCancel: () async {
+        await globalSub?.cancel();
+        await personalSub?.cancel();
+      },
+    );
+    return controller.stream;
+  }
+
+  /// Whether the caregiver has set their own ranges for this patient.
+  Future<bool> hasPersonalThresholds() async => (await _personalThresholdsRef.get()).value is Map;
+
+  Future<void> savePersonalThresholds(VitalThresholds thresholds) async {
+    await _personalThresholdsRef.set(thresholds.toMap());
+  }
+
+  /// Back to the admin's ranges.
+  Future<void> clearPersonalThresholds() async {
+    await _personalThresholdsRef.remove();
   }
 
   /// Writes a real alert entry when a vitals reading crosses into
