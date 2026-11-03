@@ -30,8 +30,9 @@ her desk, and "Are they okay?" already readable at frame 0.
 
 ## Outro / punchline
 "Peace of mind, wherever you are." The logo writes in; "Ask us for a demo:
-mediwristfyp@gmail.com"; "Wristband in development. App shown with demo
-data." Then the rooms return and it begins again.
+mediwristfyp@gmail.com". (The small print "Wristband in development. App
+shown with demo data." was removed at the owner's request, 2026-11-03.)
+Then the rooms return and it begins again.
 
 ## User flow worth showing
 Fall alert → the countdown runs → no answer, so MediWrist calls the
@@ -53,7 +54,7 @@ patient's phone → the caregiver marks them safe → All Clear. (From
 - Background: `#014052` (the logo's ground) for the worry and the fall;
   `#BFDDE4` (light Teal) for All Clear and the ending (DESIGN.md Teal).
 - Accent: `#08778B` (the logo's band); alarm red `#EF675D`.
-- Text: `#E3EDEF` on dark, `#014052` on light, `#1D4750` small print.
+- Text: `#E3EDEF` on dark, `#014052` on light.
 - Display font: Rubik 600. Body font: Public Sans 500 (bundled `assets/fonts`).
 - Strongest visual element: the app's own Vitals and countdown screens, and
   the earlier film's two rooms (`video/src/film/illustration`).
@@ -113,7 +114,7 @@ Transition mood: soft → Scene 4
 
 ### Scene 4 — Calm, the end card, back to the start — 8.5 s (21.5–30.0)
 The caregiver calm at her desk; "Peace of mind, wherever you are." carries
-across into the end card: logo, MediWrist, call to action, small print
+across into the end card: logo, MediWrist, call to action
 (held 3.3 s). Then the card steps back, the ground darkens, the rooms
 return, "Are they okay?" settles by 29.4 s and runs into frame 0.
 Sequential/interaction: logo writes in, then name, then the call to action.

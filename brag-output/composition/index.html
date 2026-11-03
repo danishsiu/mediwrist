@@ -4,7 +4,6 @@
   data-resolution="landscape"
   data-composition-variables='[
     {"id":"cta","type":"string","label":"Call to action","default":"Ask us for a demo: mediwristfyp@gmail.com"},
-    {"id":"smallprint","type":"string","label":"Small print","default":"Wristband in development. App shown with demo data."},
     {"id":"tagline","type":"string","label":"Tagline","default":"Peace of mind, wherever you are."}
   ]'
 >
@@ -167,7 +166,7 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: 140px;
+        top: 210px;
         height: 190px;
         display: flex;
         justify-content: center;
@@ -180,7 +179,7 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: 352px;
+        top: 422px;
         font-size: 96px;
         font-weight: 600;
         color: var(--ink-light);
@@ -189,20 +188,10 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: 700px;
+        top: 770px;
         font-size: 62px;
         font-weight: 600;
         color: var(--ink-light);
-      }
-      #smallprint {
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: 880px;
-        font-family: var(--text);
-        font-size: 34px;
-        font-weight: 500;
-        color: var(--ink-soft-light);
       }
       svg.overlay {
         position: absolute;
@@ -276,7 +265,6 @@
         <div id="logo-wrap"><img id="logo" src="assets/brand/mediwrist_logo.png" alt="MediWrist" /></div>
         <div id="name">MediWrist</div>
         <div id="cta" data-var-text="cta">Ask us for a demo: mediwristfyp@gmail.com</div>
-        <div id="smallprint" data-var-text="smallprint">Wristband in development. App shown with demo data.</div>
       </div>
 
       <audio id="mix" class="clip" data-start="0" data-duration="30" data-track-index="9" data-volume="1" src="assets/audio/mix.wav"></audio>
@@ -383,7 +371,7 @@
       gsap.set("#phone", {y: 1100, scale: 1, transformOrigin: "50% 0%"});
       gsap.set("#tap", {x: 0, y: 0, scale: 0.7});
       gsap.set("#logo-wrap", {clipPath: "inset(0% 100% 0% 0%)"});
-      gsap.set(["#name", "#cta", "#smallprint"], {opacity: 0});
+      gsap.set(["#name", "#cta"], {opacity: 0});
       gsap.set("#h-tag", {x: 0, y: 0});
 
       // 1-2. "Are they okay?", then in on the parent's wrist.
@@ -446,12 +434,11 @@
 
       // 11. The end card: the tagline carries across into it.
       tl.to("#calm", {opacity: 0, scale: 0.97, duration: 0.4, ease: "power2.in"}, 23.4);
-      tl.to("#h-tag", {x: 960 - 190 - 350, y: 488 - 360, duration: 0.8, ease: glide}, 23.5);
+      tl.to("#h-tag", {x: 960 - 190 - 350, y: 558 - 360, duration: 0.8, ease: glide}, 23.5);
       tl.set("#card", {opacity: 1}, 23.6);
       tl.fromTo("#logo-wrap", {clipPath: "inset(0% 100% 0% 0%)"}, {clipPath: "inset(0% 0% 0% 0%)", duration: 1.0, ease: "power2.inOut", immediateRender: false}, 23.6);
       tl.fromTo("#name", {opacity: 0, y: 24}, {opacity: 1, y: 0, duration: 0.6, ease: land, immediateRender: false}, 24.2);
       tl.fromTo("#cta", {opacity: 0, filter: "blur(10px)"}, {opacity: 1, filter: "blur(0px)", duration: 0.35, ease: "power3.out", immediateRender: false}, 24.5);
-      tl.fromTo("#smallprint", {opacity: 0}, {opacity: 1, duration: 0.4, ease: "power2.out", immediateRender: false}, 24.65);
 
       // 12. Back to the opening: the card leaves, dark again, the rooms
       // return, "Are they okay?" settles by 29.4 s and holds into frame 0.

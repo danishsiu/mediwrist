@@ -34,7 +34,7 @@ fall is told through the phone and the band's signal, never a person falling.
 
 - Ground `#014052` (the logo's own ground) for the worry and the fall; light
   Teal `#BFDDE4` for All Clear, the release and the end card.
-- Rubik 600 for headlines, Public Sans 500 for small print (the app's bundled
+- Rubik 600 for headlines and the call to action (the app's bundled
   `assets/fonts`). Ink on dark `#E3EDEF`, ink on light `#0E2A31`.
 - The rooms are the earlier film's own illustrations (video/src/film/
   illustration), drawn by their React code, in recessed panes; the phone is
@@ -57,7 +57,7 @@ fall is told through the phone and the band's signal, never a person falling.
 | 8 | 18.00–19.50 | The parent's room: their phone rings on the chair arm; they lift it to their ear. | (same line) | Soft buzz |
 | 9 | 19.50–21.75 | The caregiver's phone: Fall Detected; a tap on Mark as safe; All Clear. Ground floods to light Teal. | **They're fine. Mark as safe.** | Key tick, then the resolution chord |
 | 10 | 21.75–23.25 | Light. The caregiver calm at her desk again, typing. | **Peace of mind, wherever you are.** | Warm progression |
-| 11 | 23.25–27.75 | End card: the logo writes in, MediWrist, the tagline, the call to action, the small print. | **Ask us for a demo: mediwristfyp@gmail.com** · *Wristband in development. App shown with demo data.* | Melody resolves |
+| 11 | 23.25–27.75 | End card: the logo writes in, MediWrist, the tagline, the call to action. (The small print "Wristband in development. App shown with demo data." was removed at the owner's request, 2026-11-03.) | **Ask us for a demo: mediwristfyp@gmail.com** | Melody resolves |
 | 12 | 27.75–30.00 | The card steps back, the ground darkens to `#014052`, the rooms return, "Are they okay?" settles by 29.6 s: frame 899 leads into frame 0. | **Are they okay?** | Harmony returns to the opening chord, no fade |
 
 Scenes sum to 30.00 s.

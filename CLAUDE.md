@@ -14,6 +14,11 @@ Project-shared context lives in `AGENTS.md` (imported below) — that file is th
 
 Keep this section current — newest entry on top. One entry per meaningful session/change; a line or two is enough. This is a running project diary, not a duplicate of `git log`.
 
+- **2026-11-03** (7) — **Both loops: the end card's small print removed** (owner's request): "Wristband in development. App shown with demo data." is gone from `brag-output/` and `brag-output-2026-11-03-112304/`.
+  - **End card:** the logo, name, tagline and "Ask us for a demo: mediwristfyp@gmail.com" now sit 70 px lower, centred in the frame.
+  - **Re-rendered:** `brag.mp4`, `brag.jpg` and the 10-minute files. Loudness is unchanged (−14.0 LUFS). Last frame → first frame is still under an ordinary frame step: PSNR 52.3 and 51.6 dB.
+  - **Share copy:** the development note stays in each `share-copy.txt`'s notes for posting, not in the caption.
+
 - **2026-11-03** (6) — **The same loop with the full /brag workflow** (`brag-output-2026-11-03-112304/`, owner's "--full"). It has the same story and visuals as (5), plus `composition-brief.md` and the full plan format. Only the sound differs:
   - **Music:** /brag's bundled "Happy Beats / Business Moves Vol. 12" (Sascha Ende, CC BY 4.0; the credit is in `share-copy.txt`). It's cut to the 14 bars that loop best, stretched 1.8 % to exactly 30 s with the following bar crossfaded into the head (`work/music/make-music-loop.py`), and rotated so strong beats land on the hard cut (9.00 s) and the name (23.99 s). It's ducked 6 dB under the fall.
   - **Effects and level:** three of /brag's Kenney effects (CC0) plus the siren, which sits 2.0 LU over the music under it.

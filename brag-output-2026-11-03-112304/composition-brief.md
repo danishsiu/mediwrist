@@ -24,7 +24,6 @@ screen (the owner's brief), from the brag plan in `brag-plan.md`.
   Live Vitals during a fall with the Mark as safe key
 - Copy that must appear verbatim:
   - Ask us for a demo: mediwristfyp@gmail.com
-  - Wristband in development. App shown with demo data.
   - Peace of mind, wherever you are.
 
 ## Creative Direction
@@ -51,7 +50,7 @@ Use the storyboard in `brag-plan.md` as the creative contract.
 1. The worry — 4.5 s — "Are they okay?", the two rooms
 2. The wristband, the app — 4.5 s — "They wear the wristband.", "You keep the app.", All Clear
 3. When it matters — 12.5 s — the real countdown, rings, siren, cutaway, Calling, the parent answers, Mark as safe
-4. Calm, end card, back to the start — 8.5 s — tagline, logo, call to action, small print, the rooms again
+4. Calm, end card, back to the start — 8.5 s — tagline, logo, call to action, the rooms again
 
 ## Audio
 - Audio role: warm bed, ducked under the fall
