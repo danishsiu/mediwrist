@@ -21,6 +21,8 @@ SemaphoreHandle_t lock;
 VitalsSnapshot shared;
 volatile bool fallPending = false;
 volatile float peakG = 0;
+volatile float pendingImpactG = 0;   // set from loop(), taken up by the sensor task
+volatile float usedImpactG = FallConfig().impactG;
 
 // The Maxim algorithm expects 100 samples at 25 per second: 4 s of signal.
 // It is re-run every second over the latest 4 s.
@@ -100,12 +102,18 @@ void readImu(uint32_t now) {
   const float gx = x / LSB_PER_G, gy = y / LSB_PER_G, gz = z / LSB_PER_G;
   const float mag = sqrtf(gx * gx + gy * gy + gz * gz);
   if (mag > peakG) peakG = mag;
+  const float newImpact = pendingImpactG;
+  if (newImpact > 0) {
+    fall.setImpactG(newImpact);
+    usedImpactG = newImpact;
+    pendingImpactG = 0;
+  }
   const bool fell = fall.update(gx, gy, gz, now);
   FallDetector::Report r;
   if (fall.takeReport(r))
-    Serial.printf("Fall check: impact %.1f g, movement %.2f g (needs <= %.2f), turned %.0f deg (needs >= %.0f) -> %s\n",
-                  r.impactG, r.stdG, FallConfig().stillStdG, r.tiltDeg, FallConfig().minTiltDeg,
-                  fell ? "FALL" : "not a fall");
+    Serial.printf("Fall check: impact %.1f g (needs >= %.2f), movement %.2f g (needs <= %.2f), turned %.0f deg (needs >= %.0f) -> %s\n",
+                  r.impactG, fall.config().impactG, r.stdG, fall.config().stillStdG, r.tiltDeg,
+                  fall.config().minTiltDeg, fell ? "FALL" : "not a fall");
   if (fell) fallPending = true;
 }
 
@@ -223,6 +231,9 @@ float takePeakG() {
   peakG = 0;
   return peak;
 }
+
+void setFallImpactG(float g) { pendingImpactG = g; }
+float fallImpactG() { return usedImpactG; }
 
 bool imuReady() { return imuOk; }
 bool pulseReady() { return pulseOk; }

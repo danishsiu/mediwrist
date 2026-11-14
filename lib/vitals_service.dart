@@ -200,6 +200,21 @@ class VitalThresholds {
   int get hashCode => Object.hash(minHeartRate, maxHeartRate, minSpo2);
 }
 
+/// How hard a jolt the wristband needs to see before it checks for a fall,
+/// in hundredths of a g so steps stay exact. The band reads it from
+/// `patients/{uid}/settings/fall_detection/impactG` (in g) and clamps it to
+/// the same span; keep both in step with `hardware/firmware/mediwrist_band`.
+class FallSensitivity {
+  static const standard = 250;
+  static const floor = 150;
+  static const ceiling = 600;
+  static const step = 25;
+
+  /// The number before " g": "2", "2.5", "1.75".
+  static String label(int hundredths) =>
+      (hundredths / 100).toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+}
+
 class VitalsService {
   // Point this at your actual RTDB URL — same one used in profile_service.dart
   static const _databaseUrl =
@@ -373,6 +388,26 @@ class VitalsService {
   /// Back to the admin's ranges.
   Future<void> clearPersonalThresholds() async {
     await _personalThresholdsRef.remove();
+  }
+
+  DatabaseReference get _fallDetectionRef => _db.child('patients/$uid/settings/fall_detection');
+
+  /// The impact the wristband treats as a possible fall, in hundredths of
+  /// a g; the standard one when the caregiver never applied their own.
+  Future<int> fetchFallImpact() async {
+    final g = (await _fallDetectionRef.child('impactG').get()).value;
+    if (g is! num) return FallSensitivity.standard;
+    return (g * 100).round().clamp(FallSensitivity.floor, FallSensitivity.ceiling);
+  }
+
+  /// Written only when the caregiver presses Apply. The band picks it up
+  /// on its next settings check (about every 20 s).
+  Future<void> applyFallImpact(int hundredths) async {
+    await _fallDetectionRef.set({'impactG': hundredths / 100, 'updatedAt': ServerValue.timestamp});
+    await AuditService().logEvent(
+      type: 'SETTINGS',
+      message: 'Fall detection impact threshold set to ${FallSensitivity.label(hundredths)} g',
+    );
   }
 
   /// Writes a real alert entry when a vitals reading crosses into
