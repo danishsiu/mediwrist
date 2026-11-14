@@ -267,6 +267,10 @@ Map<String, Render> renderScreens() => {
         onDeleteAccount: () {},
         onChangePhoto: () {},
         onCopyPhone: (_) {},
+        // As ProfileScreen wires it, so the Alert Ranges window shows.
+        thresholds: VitalThresholds(),
+        onThresholdsChanged: (_) {},
+        onThresholdsReset: () {},
       ),
       tab: 4,
       title: 'Profile',
