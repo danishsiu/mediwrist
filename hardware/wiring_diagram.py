@@ -28,10 +28,10 @@ MX_X, MX_Y1 = hole(14, 11)[0], hole(1, 11)[1] + 1.3
 
 NET = {  # wire colours from the kit (red, green, black, blue, yellow)
     "5V": "#D32F2F", "3V3": "#2E7D32", "GND": "#212121", "SDA": "#1565C0", "SCL": "#F9A825",
-    "INT": "#8E24AA", "BAT+": "#D32F2F", "BAT-": "#212121",
+    "INT": "#8E24AA", "BAT+": "#D32F2F", "BAT-": "#212121", "SENSE": "#EF6C00",
 }
 PIN_NET = {"5V": "5V", "GND": "GND", "3V3": "3V3", "VCC": "3V3", "VIN": "3V3", "G4": "SDA", "SDA": "SDA",
-           "G3": "SCL", "SCL": "SCL", "G1": "INT", "INT": "INT"}
+           "G3": "SCL", "SCL": "SCL", "G1": "INT", "INT": "INT", "G0": "SENSE"}
 
 TP_PADS = {"OUT+": 21.5, "B+": 17.5, "B-": 13.5, "OUT-": 9.5}  # y, at the TP4056's -X end
 TP_PAD_X = TP_X0 + 1.6
@@ -117,11 +117,11 @@ def top_view(svg, ox, oy):
     rect(TP_X0, TP_Y - 8.5, TP_X0 + 28, TP_Y + 8.5, "#1565C0", "#0D47A1", op=0.12)
     rect(TP_X0 + 20.7, TP_Y - 4.5, TP_X0 + 28.4, TP_Y + 4.5, "#90CAF9", "#0D47A1", op=0.55)
     svg.text(X(TP_X0 + 24.5), Y(TP_Y) + 4, "USB-C", 10, "middle", 700, "#0D47A1")
-    svg.text(X(43.6), Y(TP_Y + 0.4) + 4, "TP4056", 13, "end", 700, "#0D47A1")
-    svg.text(X(43.6), Y(TP_Y - 4.0) + 4, "on foam tape", 11, "end", 600, "#0D47A1")
+    svg.text(X(41.6), Y(TP_Y + 3.8) + 4, "TP4056", 13, "end", 700, "#0D47A1")
+    svg.text(X(41.6), Y(TP_Y - 3.6) + 4, "on foam tape", 11, "end", 600, "#0D47A1")
 
     for i, lab in enumerate(ESP_ROW_POWER):
-        joint(svg, X, Y, i + 1, 9, PIN_NET.get(lab) if lab in ("5V", "GND", "3V3", "G4", "G3", "G1") else None)
+        joint(svg, X, Y, i + 1, 9, PIN_NET.get(lab) if lab in ("5V", "GND", "3V3", "G4", "G3", "G1", "G0") else None)
         svg.text(X(hole(i + 1, 9)[0]), Y(hole(1, 9)[1]) + 28, lab, 10.5, "middle", 700, "#263238", bg=True)
     for i, lab in enumerate(ESP_ROW_IO):
         joint(svg, X, Y, i + 1, 3)
@@ -160,6 +160,25 @@ def top_view(svg, ox, oy):
         wire(svg, [(TP_PAD_X, py), (TP_PAD_X + 3.2, py)], net, X, Y)
         svg.text(X(TP_PAD_X + 3.9), Y(py) + 4, "battery " + ("red" if net == "BAT+" else "black") + " (up)",
                  10.5, "start", 600, "#333", bg=True)
+    # battery-level divider in row 2 by the cut edge: B+ -> R1 -> junction -> R2 -> OUT- (GND),
+    # junction -> GPIO0. Both resistors lie flat, under the battery.
+    r2a, r2b, r1a, r1b = h(9, 2), h(13, 2), h(14, 2), h(18, 2)
+    wire(svg, [(TP_PAD_X + 1.0, TP_PADS["B+"]), (TP_PAD_X + 1.0, 15.6), (42.4, 15.6), (42.4, 6.2), (r1b[0], 6.2), r1b],
+         "BAT+", X, Y)
+    wire(svg, [r2a, (r2a[0], 5.4), (TP_PAD_X, 5.4), (TP_PAD_X, TP_PADS["OUT-"])], "GND", X, Y)
+    wire(svg, [r2b, (r2b[0], 6.9), (22.4, 6.9), (22.4, h(8, 9)[1]), h(8, 9)], "SENSE", X, Y)
+    for (a, b, name) in ((r2a, r2b, "R2 100 kΩ"), (r1a, r1b, "R1 100 kΩ")):
+        for c in (a, b):
+            joint(svg, X, Y, round((c[0] - HX0) / P) + 1, 2, "SENSE" if c in (r2b, r1a) else None)
+        mx = (a[0] + b[0]) / 2
+        svg.add(f'<rect x="{X(mx - 3.15):.1f}" y="{Y(a[1]) - 9:.1f}" width="{6.3 * S:.1f}" height="18" rx="8" '
+                f'fill="#D7B98E" stroke="#6D4C41" stroke-width="1.4"/>')
+        for k, band in enumerate(("#6D4C41", "#212121", "#F9A825")):   # brown black yellow: 100 kΩ
+            svg.add(f'<rect x="{X(mx - 1.9 + k * 1.1):.1f}" y="{Y(a[1]) - 9:.1f}" width="6" height="18" fill="{band}"/>')
+        svg.text(X(mx), Y(a[1]) + 26, name, 10.5, "middle", 700, "#4E342E", bg=True)
+    svg.add(f'<line x1="{X(r2b[0]):.1f}" y1="{Y(r2b[1]):.1f}" x2="{X(r1a[0]):.1f}" y2="{Y(r1a[1]):.1f}" '
+            f'stroke="#9E9E9E" stroke-width="6" stroke-linecap="round"/>')
+    svg.text(X((r2b[0] + r1a[0]) / 2), Y(r2b[1]) - 14, "solder bridge", 9.5, "middle", 700, "#616161", bg=True)
     for name, py in TP_PADS.items():
         svg.add(f'<rect x="{X(TP_PAD_X)-19:.1f}" y="{Y(py)-8:.1f}" width="38" height="16" rx="3" '
                 f'fill="#FFD54F" stroke="#8D6E63"/>')
@@ -189,6 +208,15 @@ def bottom_view(svg, ox, oy):
     for i, lab in enumerate(MAX):
         joint(svg, X, Y, i + 11, 11, PIN_NET.get(lab) if lab in ("GND", "SDA", "SCL", "VIN") else None)
         svg.text(X(hole(i + 11, 11)[0]), Y(hole(1, 11)[1]) - 17, lab, 10, "middle", 700, "#7F0000", bg=True)
+    # the resistors' leads come through row 2; the optional capacitor lies across R2's two holes
+    for c in (9, 13, 14, 18):
+        joint(svg, X, Y, c, 2, "SENSE" if c in (13, 14) else None)
+    a, b = hole(9, 2), hole(13, 2)
+    cx = (a[0] + b[0]) / 2
+    svg.add(f'<path d="M{X(a[0]):.1f},{Y(a[1]):.1f} L{X(cx - 1.3):.1f},{Y(a[1]):.1f} M{X(cx + 1.3):.1f},{Y(a[1]):.1f} '
+            f'L{X(b[0]):.1f},{Y(b[1]):.1f}" stroke="#78909C" stroke-width="2.4" fill="none"/>')
+    rect(cx - 1.3, a[1] - 1.4, cx + 1.3, a[1] + 1.4, "#FFB300", "#E65100", op=0.9)
+    svg.text(X(cx), Y(a[1]) + 30, "100 nF across R2 (optional)", 10.5, "middle", 700, "#E65100", bg=True)
 
 
 def wire_table(svg, x, y):
@@ -200,6 +228,9 @@ def wire_table(svg, x, y):
         ("SDA", "ESP32 GPIO4", "GY-521 SDA → MAX30102 SDA", "blue"),
         ("SCL", "ESP32 GPIO3", "GY-521 SCL → MAX30102 SCL", "yellow"),
         ("INT", "ESP32 GPIO1", "GY-521 INT (optional, motion wake-up)", "spare, tag it"),
+        ("BAT+", "TP4056 B+", "R1 (100 kΩ, row 2, cols 14–18)", "red"),
+        ("SENSE", "R1–R2 junction (cols 13–14, bridged)", "ESP32 GPIO0 (battery level)", "spare, tag it BAT"),
+        ("GND", "R2 (100 kΩ, row 2, cols 9–13)", "TP4056 OUT−", "black"),
         ("BAT", "LiPo red / black", "TP4056 B+ / B−", "battery leads"),
         ("open", "leave unconnected", "GY XDA XCL AD0 · MAX INT IRD RD · TP4056 IN+ IN− · ESP32 G2 G8 G9", ""),
     ]
@@ -215,7 +246,7 @@ def wire_table(svg, x, y):
 
 
 def main():
-    svg = Svg(1640, 1240)
+    svg = Svg(1640, 1320)
     top_view(svg, 110, 175)
     bottom_view(svg, 900, 175)
     svg.text(110, 745, "Labels are the names printed on each module. If yours prints its pins in another order, "
@@ -223,12 +254,12 @@ def main():
     wire_table(svg, 110, 815)
     notes = [
         "Kit parts used: ESP32-C3 Super Mini Plus, MAX30102, GY-521, TP4056 (protected), 800 mAh LiPo, half the 5×7 board, multicore wire.",
-        "Not in the kit: one 1N5817 Schottky diode (needed), foam and kapton tape, 4× M2×12 countersunk screws, 22 mm strap and spring bars.",
+        "Not in the kit: one 1N5817 Schottky diode, two 100 kΩ resistors (battery level), optional 100 nF capacitor, foam and kapton tape, 4× M2×12 screws.",
         "Not used: T-plugs, KF301 terminals, stackable and female headers. All are too tall for a wrist case, so the battery solders to the TP4056.",
         "On the MAX30102's back, if there is a 1.8V / 3.3V jumper for the I²C pull-ups, set it to 3.3V.",
     ]
     for i, n in enumerate(notes):
-        svg.text(110, 1105 + i * 26, "• " + n, 14, fill="#333")
+        svg.text(110, 1186 + i * 26, "• " + n, 14, fill="#333")
     Path(__file__).with_name("wiring.svg").write_text(svg.out())
 
 

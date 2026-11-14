@@ -84,6 +84,10 @@ module max30102() { box(mx_lo, mx_lo + [mx[0], mx[1]], shelf_z, shelf_z + mx[2])
 module gy521()    { box(gy_lo, gy_lo + [gy[0], gy[1]], gy_z, gy_z + gy[2]);
                     box(gy_lo + [1, 1], gy_lo + [gy[0] - 1, gy[1] - 1], gy_z + gy[2], gy_z + gy[2] + gy_parts); }
 module battery()    box(batt_lo, batt_lo + [batt[0], batt[1]], batt_z, batt_z + batt[2]);
+// Battery-level divider (hardware/README.md): the two 100 kOhm resistors end to end in heat-shrink,
+// lying in the 3.5 mm channel between the battery and the +Y wall, beside the wire bundle.
+module divider()  translate([12, (batt_lo[1] + batt[1] + W) / 2, batt_z + batt[2] / 2])
+                      rotate([0, 90, 0]) cylinder(d=3.0, h=22);
 module esp32() {
     pcb_top = ceil_z - tape;
     box(esp_lo, esp_lo + [esp[0], esp[1]], pcb_top - esp[2], pcb_top);
@@ -194,6 +198,7 @@ module electronics_color() {
     color("#6A1B9A") gy521();
     color("#B71C1C") max30102();
     color("#9E9E9E") battery();
+    color("#E65100") divider();
 }
 
 if (PART == "base") base();
@@ -209,7 +214,7 @@ else if (PART == "section") difference() {
 }
 else if (PART == "clash") intersection() {
     union() { base(); lid(); }
-    union() { esp32(); tp4056(); gy521(); battery(); translate([0, 0, 0.05]) max30102(); }
+    union() { esp32(); tp4056(); gy521(); battery(); divider(); translate([0, 0, 0.05]) max30102(); }
 }
 else if (PART == "info") echo(total_h=total_h, with_boss=total_h + boss_h, outer=out_hi - out_lo,
                               split_z=split_z, ceil_z=ceil_z, layer1=layer1, mx_c=mx_c);

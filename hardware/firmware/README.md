@@ -113,7 +113,10 @@ soon as it's back online.
   ```
 - **Readings:** `CONTACT_IR` sets when the sensor counts as on skin. The send intervals are in `config.h`.
   Every `current_vitals` write runs one Cloud Function, so don't drop below about 5 s.
-- **Battery:** wire the optional 2 × 100 kΩ divider to GPIO0, then set `HAS_BATTERY_DIVIDER = true`.
+- **Battery:** the level comes from the 2 × 100 kΩ divider on GPIO0 (`hardware/wiring.png`), with
+  `HAS_BATTERY_DIVIDER = true`. It's an estimate from the voltage: it reads near 100% while charging and
+  dips briefly while Wi-Fi transmits (16 readings are averaged). If you build without the divider, set it
+  `false`, or GPIO0 floats and reports a made-up level.
 - **Wi-Fi:** to change networks, see "Changing the Wi-Fi" above. If it never connects next to the router, set `WIFI_LOW_TX_POWER = true` in `config.h`.
   Some Super Mini boards only join at reduced power.
 
