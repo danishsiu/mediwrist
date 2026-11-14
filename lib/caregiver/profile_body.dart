@@ -283,7 +283,6 @@ class ProfileBody extends StatelessWidget {
   /// never be mistyped or leave the low above the high.
   Widget _alertRanges(BuildContext context) {
     final p = palette;
-    final text = Theme.of(context).textTheme;
     final t = thresholds!;
     final change = onThresholdsChanged!;
     const gap = VitalThresholds.minHeartGap;
@@ -294,8 +293,6 @@ class ProfileBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('You are notified when a reading goes outside these.', style: text.bodySmall),
-          const SizedBox(height: Mw.space3),
           _RangeStepper(
             palette: p,
             label: 'Heart Rate Low',
@@ -540,34 +537,45 @@ class _RangeStepper extends StatelessWidget {
     return Semantics(
       container: true,
       label: '$label, $shown $unit',
-      child: Row(
-        children: [
-          Expanded(child: ExcludeSemantics(child: Text(label, style: text.titleMedium))),
-          key(Icons.remove_rounded, 'Lower $label', lower),
-          SizedBox(
-            width: 76,
-            child: ExcludeSemantics(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Mw.space2),
+        child: Row(
+          children: [
+            Expanded(
+              child: ExcludeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    MwFigure(
-                      text: shown,
-                      style: MwType.figure(p, size: 22, color: p.ink),
-                      motion: MwFigureMotion.blur,
+                    Text(label, style: text.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: Mw.space1),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          MwFigure(
+                            text: shown,
+                            style: MwType.figure(p, size: 26, color: p.ink),
+                            motion: MwFigureMotion.blur,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(unit, style: MwType.unit(p)),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 2),
-                    Text(unit, style: MwType.unit(p)),
                   ],
                 ),
               ),
             ),
-          ),
-          key(Icons.add_rounded, 'Raise $label', higher),
-        ],
+            const SizedBox(width: Mw.space3),
+            key(Icons.remove_rounded, 'Lower $label', lower),
+            const SizedBox(width: Mw.space2),
+            key(Icons.add_rounded, 'Raise $label', higher),
+          ],
+        ),
       ),
     );
   }
@@ -618,12 +626,6 @@ class _FallDetectionWindowState extends State<_FallDetectionWindow> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'How hard a jolt the wristband needs before it checks for a fall. '
-            'Lower catches softer falls but may alarm on knocks.',
-            style: text.bodySmall,
-          ),
-          const SizedBox(height: Mw.space3),
           _RangeStepper(
             palette: p,
             label: 'Impact Threshold',
