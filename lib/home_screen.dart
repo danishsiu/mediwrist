@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -437,6 +438,14 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _confirmLogout() async {
+    // MyApp's auth stream swaps to the sign-in screen once signed out.
+    if (await confirmCareLogout(context)) {
+      await stopMonitoringService();
+      await FirebaseAuth.instance.signOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
@@ -451,8 +460,8 @@ class _HomeScreenState extends State<HomeScreen> {
           // Vitals and Alerts lead with the fall panel itself; every other
           // tab says it in the header, in words, not only as the nav dot.
           fall: _vitals.isDanger && _currentIndex != 0 && _currentIndex != 2,
-          // Log out lives in Profile only: it stops this phone's fall
-          // monitoring, so it doesn't sit one tap away on every tab.
+          onOpenProfile: () => setState(() => _currentIndex = 4),
+          onLogout: _confirmLogout,
         ),
         body: MwTabSwitcher(index: _currentIndex, child: _buildTab(_currentIndex, palette)),
         bottomNavigationBar: MwNavigationBar(

@@ -36,7 +36,13 @@ Widget shell(AppPalette p, double s, Widget body, {int tab = 0, bool alertLit = 
   s,
   Scaffold(
     backgroundColor: p.body,
-    appBar: MwTopBar(palette: p, title: title, fall: alertLit && tab != 0 && tab != 2),
+    appBar: MwTopBar(
+      palette: p,
+      title: title,
+      fall: alertLit && tab != 0 && tab != 2,
+      onOpenProfile: () {},
+      onLogout: () {},
+    ),
     body: MwTabSwitcher(index: tab, child: body),
     bottomNavigationBar: MwNavigationBar(palette: p, selectedIndex: tab, onSelected: (_) {}, alertLit: alertLit),
   ),
