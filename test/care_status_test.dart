@@ -127,6 +127,24 @@ void main() {
       expect(find.text('2'), findsNothing);
     });
 
+    testWidgets('a blurring figure swaps its digit in place, softened, then settles sharp', (tester) async {
+      Widget figure(String text) =>
+          app(MwFigure(text: text, style: MwType.figure(palette, size: 56), motion: MwFigureMotion.blur));
+      await tester.pumpWidget(figure('25'));
+      await tester.pumpWidget(figure('20'));
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(find.byType(ImageFiltered), findsWidgets, reason: 'mid-swap the digits are out of focus');
+      expect(
+        find.descendant(of: find.byType(MwFigure), matching: find.byType(SlideTransition)),
+        findsNothing,
+        reason: 'nothing moves',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('0'), findsOneWidget);
+      expect(find.text('5'), findsNothing);
+      expect(find.byType(ImageFiltered), findsNothing, reason: 'a settled digit is sharp');
+    });
+
     testWidgets('with animations removed, a figure changes in one cut', (tester) async {
       Widget figure(String text) =>
           app(MwFigure(text: text, style: MwType.figure(palette, size: 56)), reduceMotion: true);

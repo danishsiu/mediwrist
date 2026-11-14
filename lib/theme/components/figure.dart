@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../tokens.dart';
 
@@ -8,11 +9,17 @@ import '../tokens.dart';
 ///
 /// Digits are matched from the right, so 99 becoming 100 rolls the tens and
 /// units and brings the hundreds in on its own.
+///
+/// [MwFigureMotion.blur] swaps a changed digit in place instead: the old one
+/// softens out of focus as the new one sharpens in, with no movement. The
+/// Profile steppers use it, since a value the caregiver sets isn't a reading
+/// arriving.
 class MwFigure extends StatelessWidget {
   final String text;
   final TextStyle style;
+  final MwFigureMotion motion;
 
-  const MwFigure({super.key, required this.text, required this.style});
+  const MwFigure({super.key, required this.text, required this.style, this.motion = MwFigureMotion.roll});
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +40,7 @@ class MwFigure extends StatelessWidget {
                 char: chars[i],
                 style: style,
                 duration: duration,
+                motion: motion,
               ),
           ],
         ),
@@ -41,12 +49,19 @@ class MwFigure extends StatelessWidget {
   }
 }
 
+/// How a changed digit gives way to the new one.
+enum MwFigureMotion { roll, blur }
+
 class _Digit extends StatelessWidget {
   final String char;
   final TextStyle style;
   final Duration duration;
+  final MwFigureMotion motion;
 
-  const _Digit({super.key, required this.char, required this.style, required this.duration});
+  const _Digit({super.key, required this.char, required this.style, required this.duration, required this.motion});
+
+  /// How far out of focus a digit is at the start of its swap.
+  static const double _blurSigma = 5;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +72,23 @@ class _Digit extends StatelessWidget {
         switchOutCurve: Mw.settle,
         layoutBuilder: (current, previous) => Stack(alignment: Alignment.bottomCenter, children: [...previous, ?current]),
         transitionBuilder: (child, animation) {
+          if (motion == MwFigureMotion.blur) {
+            return FadeTransition(
+              opacity: animation,
+              child: AnimatedBuilder(
+                animation: animation,
+                child: child,
+                builder: (context, child) {
+                  final sigma = (1 - animation.value) * _blurSigma;
+                  if (sigma < 0.01) return child!;
+                  return ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.decal),
+                    child: child,
+                  );
+                },
+              ),
+            );
+          }
           final incoming = child.key == ValueKey(char);
           final offset = Tween<Offset>(
             begin: Offset(0, incoming ? 0.6 : -0.6),

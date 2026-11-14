@@ -25,6 +25,14 @@ class FallDetector {
 
   explicit FallDetector(const FallConfig &config = FallConfig()) : cfg_(config) {}
 
+  // The caregiver's impact threshold from the app (Profile > Fall Detection). A hard impact,
+  // which needs no free fall before it, stays 1 g above it, as in the defaults.
+  void setImpactG(float g) {
+    cfg_.impactG = g;
+    cfg_.hardImpactG = g + 1.0f;
+  }
+  const FallConfig &config() const { return cfg_; }
+
   // One accelerometer sample, in g. Returns true once, when a fall is confirmed.
   bool update(float ax, float ay, float az, uint32_t nowMs);
   State state() const { return state_; }

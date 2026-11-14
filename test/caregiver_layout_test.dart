@@ -370,6 +370,9 @@ Map<String, Widget Function(AppPalette p)> _screens() {
           thresholdsCustom: true,
           onThresholdsChanged: (_) {},
           onThresholdsReset: noop,
+          // Not the standard, so "Use Standard" sits beside Apply.
+          fallImpact: 175,
+          onFallImpactApply: (_) async {},
         ),
         tab: 4,
       ),

@@ -14,6 +14,14 @@ constexpr bool HAS_BATTERY_DIVIDER = true;
 // keeps failing to connect next to the router, set this to true.
 constexpr bool WIFI_LOW_TX_POWER = true;
 
+// ---- Changing Wi-Fi without reflashing (wifi_setup.cpp) ----
+// Hold BOOT for 2 s while the band runs, or let it fail to join for a minute, and it opens
+// its own network "MediWrist-XXXX" with this password; a phone that joins gets the setup page.
+constexpr int PIN_SETUP_BUTTON = 9;                 // the board's BOOT button
+constexpr int PIN_STATUS_LED = 8;                   // the board's own LED; -1 for none
+constexpr bool STATUS_LED_ACTIVE_LOW = true;
+#define SETUP_AP_PASSWORD "mediwrist"               // 8+ characters (WPA2)
+
 // ---- Firebase project: the same public client values as lib/firebase_options.dart ----
 #define FIREBASE_API_KEY "AIzaSyClgKwndSDhBfPZhtIwfecufCGQ_CNQYJM"
 #define FIREBASE_DB_HOST "mediwrist-f35e9-default-rtdb.asia-southeast1.firebasedatabase.app"
@@ -28,6 +36,12 @@ constexpr uint32_t HEALTH_EVERY_MS = 15000;        // battery, signal, lastSync:
 constexpr uint32_t SYNC_POLL_EVERY_MS = 20000;     // the app's Refresh writes syncRequestedAt
 constexpr uint32_t FALL_POLL_EVERY_MS = 5000;      // while a fall is open, wait for "Mark as safe"
 constexpr uint32_t FALL_COOLDOWN_MS = 30000;       // after a fall is cleared
+constexpr uint32_t SETTINGS_POLL_EVERY_MS = 20000; // the app's Apply on Fall Detection
+
+// The impact threshold the app may set (settings/fall_detection/impactG), in g. Keep in
+// step with FallSensitivity in lib/vitals_service.dart; anything outside is clamped.
+constexpr float FALL_IMPACT_MIN_G = 1.5f;
+constexpr float FALL_IMPACT_MAX_G = 6.0f;
 
 // ---- Pulse sensor ----
 constexpr uint32_t CONTACT_IR = 50000;             // below this the sensor isn't on skin

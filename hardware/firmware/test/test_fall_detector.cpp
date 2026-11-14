@@ -50,6 +50,10 @@ int main() {
   { Sim s; s.hold(0, 0, 1, 2000); s.hold(1.5f, 0.8f, 1.6f, 40, 0.1f); s.hold(1, 0, 0, 4000); expect("2.4 g bump with no free fall", s.falls, 0); }
   { Sim s; s.hold(0, 0, 1, 2000); s.fallTo(1, 0, 0, true, 4.0f); s.hold(0, 0, 1, 3000); s.walk(5000);
     s.fallTo(0, 1, 0, true, 4.0f); expect("two falls, both reported", s.falls, 2); }
+  // The caregiver's threshold from the app (Profile > Fall Detection).
+  { Sim s; s.hold(0, 0, 1, 2000); s.fallTo(1, 0, 0, true, 2.1f); expect("soft fall (2.1 g) at the standard 2.5 g", s.falls, 0); }
+  { Sim s; s.det.setImpactG(1.75f); s.hold(0, 0, 1, 2000); s.fallTo(1, 0, 0, true, 2.1f); expect("soft fall (2.1 g) once lowered to 1.75 g", s.falls, 1); }
+  { Sim s; s.det.setImpactG(5.0f); s.hold(0, 0, 1, 2000); s.fallTo(1, 0, 0, true, 4.0f); expect("4 g fall once raised to 5 g", s.falls, 0); }
   printf("%s\n", failures ? "SOME TESTS FAILED" : "all passed");
   return failures ? 1 : 0;
 }

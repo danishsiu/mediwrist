@@ -38,6 +38,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _thresholdsCustom = false;
   Timer? _thresholdsSave;
 
+  /// The fall impact threshold as last applied, in hundredths of a g.
+  int? _fallImpact;
+
   /// The patient's photo, loaded apart from the profile so a slow or
   /// missing picture never holds the page up.
   Uint8List? _photo;
@@ -175,6 +178,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } catch (e) {
         debugPrint('MediWrist: failed to load alert ranges: $e');
       }
+      int? fallImpact;
+      try {
+        fallImpact = await _vitals.fetchFallImpact().timeout(const Duration(seconds: 5));
+      } catch (e) {
+        debugPrint('MediWrist: failed to load fall detection setting: $e');
+      }
       if (!mounted) return;
       setState(() {
         _saved = profile;
@@ -182,6 +191,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _settings = settings;
         _thresholds = thresholds;
         _thresholdsCustom = custom;
+        _fallImpact = fallImpact;
         _loading = false;
         _loadError = null;
       });
@@ -319,6 +329,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       _showSnack(
         careErrorMessage(e, fallback: 'Couldn’t reset the alert ranges. Check your connection and try again.'),
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> _applyFallImpact(int hundredths) async {
+    try {
+      await _vitals.applyFallImpact(hundredths);
+      if (!mounted) return;
+      setState(() => _fallImpact = hundredths);
+      _showSnack('Fall detection set to ${FallSensitivity.label(hundredths)} g. The wristband takes it up within 20 seconds.');
+    } catch (e) {
+      _showSnack(
+        careErrorMessage(e, fallback: 'Couldn’t apply the fall detection setting. Check your connection and try again.'),
         isError: true,
       );
     }
@@ -527,6 +551,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       thresholdsCustom: _thresholdsCustom,
       onThresholdsChanged: _changeThresholds,
       onThresholdsReset: _resetThresholds,
+      fallImpact: _fallImpact,
+      onFallImpactApply: _applyFallImpact,
     );
   }
 }

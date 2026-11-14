@@ -278,6 +278,67 @@ void main() {
     expect(find.text('carer@example.com'), findsNothing);
   });
 
+  testWidgets('the fall threshold reaches the band only when Apply is pressed', (tester) async {
+    TextEditingController c(String t) => TextEditingController(text: t);
+    final applied = <int>[];
+    await tester.pumpWidget(
+      app(
+        ProfileBody(
+          palette: palette,
+          email: 'carer@example.com',
+          nameController: c('Siti Aminah'),
+          ageController: c('78'),
+          contactController: c(''),
+          emergencyNameController: c(''),
+          emergencyContactController: c(''),
+          editing: false,
+          saving: false,
+          onToggleEditing: () {},
+          onSave: () {},
+          selectedHueId: palette.id,
+          brightnessMode: AppBrightnessMode.system,
+          onHueSelected: (_) {},
+          onBrightnessSelected: (_) {},
+          shareDataWithAdmin: true,
+          requireLoginOnOpen: false,
+          onShareChanged: (_) {},
+          onRequireLoginChanged: (_) {},
+          onChangePassword: () {},
+          onLogout: () {},
+          onDeleteAccount: () {},
+          fallImpact: FallSensitivity.standard,
+          onFallImpactApply: (v) async => applied.add(v),
+        ),
+      ),
+    );
+    final apply = find.widgetWithText(FilledButton, 'Apply');
+    final lower = find.byTooltip('Lower Impact Threshold');
+    await tester.scrollUntilVisible(lower, 200);
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull, reason: 'nothing to apply yet');
+
+    await tester.tap(lower);
+    await tester.tap(lower);
+    await tester.pump();
+    expect(find.text('Not applied yet. The wristband still uses 2.5 g.'), findsOneWidget);
+    expect(applied, isEmpty, reason: 'stepping only changes the draft');
+
+    await tester.ensureVisible(find.text('Undo'));
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(find.textContaining('Not applied yet'), findsNothing);
+    expect(tester.widget<FilledButton>(apply).onPressed, isNull);
+
+    await tester.ensureVisible(find.byTooltip('Raise Impact Threshold'));
+    await tester.tap(find.byTooltip('Raise Impact Threshold'));
+    await tester.pump();
+    await tester.ensureVisible(apply);
+    await tester.tap(apply);
+    await tester.pump();
+    expect(applied, [275]);
+    expect(FallSensitivity.label(275), '2.75');
+    expect(FallSensitivity.label(150), '1.5');
+  });
+
   group('profile photo and phone chip', () {
     // A real 1x1 PNG, so Image.memory has something it can decode.
     final png = base64Decode(
