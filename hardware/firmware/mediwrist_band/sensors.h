@@ -17,7 +17,9 @@ bool begin();               // false if either sensor didn't answer (see Serial)
 void startTask();
 VitalsSnapshot latest();
 bool takeFall();            // true once for each confirmed fall
-float takePeakG();          // the hardest acceleration since the last call, for the serial log
+float takePeakG();
+void setFallImpactG(float g);   // applied by the sensor task before its next sample
+float fallImpactG();            // the threshold in use          // the hardest acceleration since the last call, for the serial log
 bool imuReady();
 bool pulseReady();
 }  // namespace sensors

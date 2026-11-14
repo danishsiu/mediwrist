@@ -61,6 +61,15 @@ class ProfileBody extends StatelessWidget {
   final ValueChanged<VitalThresholds>? onThresholdsChanged;
   final VoidCallback? onThresholdsReset;
 
+  /// The impact the wristband treats as a possible fall, in hundredths of
+  /// a g, as last applied. Without [onFallImpactApply] there is no Fall
+  /// Detection window.
+  final int? fallImpact;
+
+  /// Saves a new impact threshold. Steps only change a draft on screen;
+  /// nothing reaches the band until Apply is pressed.
+  final Future<void> Function(int hundredths)? onFallImpactApply;
+
   const ProfileBody({
     super.key,
     required this.palette,
@@ -93,6 +102,8 @@ class ProfileBody extends StatelessWidget {
     this.thresholdsCustom = false,
     this.onThresholdsChanged,
     this.onThresholdsReset,
+    this.fallImpact,
+    this.onFallImpactApply,
   });
 
   @override
@@ -133,6 +144,15 @@ class ProfileBody extends StatelessWidget {
           const SizedBox(height: Mw.space4),
           if (thresholds != null && onThresholdsChanged != null) ...[
             _alertRanges(context),
+            const SizedBox(height: Mw.space4),
+          ],
+          if (fallImpact != null && onFallImpactApply != null) ...[
+            _FallDetectionWindow(
+              key: const ValueKey('fallDetection'),
+              palette: p,
+              applied: fallImpact!,
+              onApply: onFallImpactApply!,
+            ),
             const SizedBox(height: Mw.space4),
           ],
           _TitledWindow(
@@ -484,7 +504,11 @@ class _RangeStepper extends StatelessWidget {
   final int max;
   final ValueChanged<int> onChanged;
 
+  /// How the value is shown; the plain number when null.
+  final String Function(int)? format;
+
   const _RangeStepper({
+    this.format,
     required this.palette,
     required this.label,
     required this.unit,
@@ -512,9 +536,10 @@ class _RangeStepper extends StatelessWidget {
 
     final lower = value - step >= min ? value - step : null;
     final higher = value + step <= max ? value + step : null;
+    final shown = format?.call(value) ?? '$value';
     return Semantics(
       container: true,
-      label: '$label, $value $unit',
+      label: '$label, $shown $unit',
       child: Row(
         children: [
           Expanded(child: ExcludeSemantics(child: Text(label, style: text.titleMedium))),
@@ -529,7 +554,11 @@ class _RangeStepper extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    MwFigure(text: '$value', style: MwType.figure(p, size: 22, color: p.ink)),
+                    MwFigure(
+                      text: shown,
+                      style: MwType.figure(p, size: 22, color: p.ink),
+                      motion: MwFigureMotion.blur,
+                    ),
                     const SizedBox(width: 2),
                     Text(unit, style: MwType.unit(p)),
                   ],
@@ -538,6 +567,112 @@ class _RangeStepper extends StatelessWidget {
             ),
           ),
           key(Icons.add_rounded, 'Raise $label', higher),
+        ],
+      ),
+    );
+  }
+}
+
+/// How hard a jolt starts a fall check. The steppers move a draft only;
+/// the band keeps the applied value until Apply is pressed, and Undo puts
+/// the draft back. A lower value catches softer falls but also more knocks.
+class _FallDetectionWindow extends StatefulWidget {
+  final AppPalette palette;
+  final int applied;
+  final Future<void> Function(int hundredths) onApply;
+
+  const _FallDetectionWindow({super.key, required this.palette, required this.applied, required this.onApply});
+
+  @override
+  State<_FallDetectionWindow> createState() => _FallDetectionWindowState();
+}
+
+class _FallDetectionWindowState extends State<_FallDetectionWindow> {
+  late int _draft = widget.applied;
+  bool _applying = false;
+
+  @override
+  void didUpdateWidget(_FallDetectionWindow old) {
+    super.didUpdateWidget(old);
+    // A newly applied value becomes the starting point; an untouched draft follows it.
+    if (old.applied != widget.applied && _draft == old.applied) _draft = widget.applied;
+  }
+
+  Future<void> _apply() async {
+    setState(() => _applying = true);
+    try {
+      await widget.onApply(_draft);
+    } finally {
+      if (mounted) setState(() => _applying = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.palette;
+    final text = Theme.of(context).textTheme;
+    final changed = _draft != widget.applied;
+    return _TitledWindow(
+      palette: p,
+      title: 'Fall Detection',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'How hard a jolt the wristband needs before it checks for a fall. '
+            'Lower catches softer falls but may alarm on knocks.',
+            style: text.bodySmall,
+          ),
+          const SizedBox(height: Mw.space3),
+          _RangeStepper(
+            palette: p,
+            label: 'Impact Threshold',
+            unit: 'g',
+            value: _draft,
+            step: FallSensitivity.step,
+            min: FallSensitivity.floor,
+            max: FallSensitivity.ceiling,
+            format: FallSensitivity.label,
+            onChanged: _applying ? (_) {} : (v) => setState(() => _draft = v),
+          ),
+          const SizedBox(height: Mw.space2),
+          Text(
+            changed
+                ? 'Not applied yet. The wristband still uses ${FallSensitivity.label(widget.applied)} g.'
+                : widget.applied == FallSensitivity.standard
+                ? 'Standard setting.'
+                : 'Standard is ${FallSensitivity.label(FallSensitivity.standard)} g.',
+            style: text.bodySmall!.copyWith(color: changed ? p.ink : p.inkSoft),
+          ),
+          const SizedBox(height: Mw.space3),
+          Wrap(
+            spacing: Mw.space2,
+            runSpacing: Mw.space2,
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (_draft != FallSensitivity.standard)
+                TextButton(
+                  onPressed: _applying ? null : () => setState(() => _draft = FallSensitivity.standard),
+                  child: const Text('Use Standard'),
+                ),
+              if (changed)
+                TextButton(
+                  onPressed: _applying ? null : () => setState(() => _draft = widget.applied),
+                  child: const Text('Undo'),
+                ),
+              FilledButton(
+                onPressed: changed && !_applying ? _apply : null,
+                style: MwKeys.primary(p),
+                child: _applying
+                    ? SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2.4, color: p.inkFaint),
+                      )
+                    : const Text('Apply'),
+              ),
+            ],
+          ),
         ],
       ),
     );

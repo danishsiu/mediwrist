@@ -19,10 +19,12 @@
 #if __has_include("secrets.h")
 #include "secrets.h"
 #else
-#error "Copy secrets.example.h to secrets.h and fill in your Wi-Fi and MediWrist account."
+#error "Copy secrets.example.h to secrets.h and fill in your MediWrist account."
 #endif
+#include "fall_detector.h"
 #include "firebase_rest.h"
 #include "sensors.h"
+#include "wifi_setup.h"
 
 FirebaseRest cloud;
 
@@ -31,8 +33,8 @@ bool fallOpen = false;        // a fall is in the database and not yet marked sa
 bool fallUnsent = false;      // a fall was detected and hasn't reached the database yet
 uint32_t fallClearedAt = 0;
 long long lastSyncRequest = -1;
-uint32_t lastVitals = 0, lastHistory = 0, lastHealth = 0, lastSyncPoll = 0, lastFallPoll = 0, lastLog = 0;
-uint32_t lastWifiTry = 0;
+uint32_t lastVitals = 0, lastHistory = 0, lastHealth = 0, lastSyncPoll = 0, lastFallPoll = 0, lastLog = 0,
+         lastSettingsPoll = 0;
 
 bool due(uint32_t &last, uint32_t period) {
   if (last != 0 && millis() - last < period) return false;
@@ -63,7 +65,7 @@ int batteryPercent() {
 }
 
 bool wifiUp() {
-  if (WiFi.status() == WL_CONNECTED) {
+  if (wifisetup::online()) {
     // Started here, not in setup(): SNTP before the network is up trips lwIP's
     // "Required to lock TCPIP core" assert and reboots the band (seen 2026-11-02).
     static bool ntpStarted = false;
@@ -72,12 +74,6 @@ bool wifiUp() {
       configTime(0, 0, "pool.ntp.org", "time.google.com");
     }
     return true;
-  }
-  if (millis() - lastWifiTry > 15000 || lastWifiTry == 0) {
-    lastWifiTry = millis();
-    Serial.printf("Connecting to Wi-Fi \"%s\"...\n", WIFI_SSID);
-    WiFi.disconnect();
-    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   }
   return false;
 }
@@ -151,6 +147,20 @@ void checkSyncRequest() {
   lastSyncRequest = requested;
 }
 
+// The caregiver's impact threshold, written only when they press Apply in the app
+// (Profile > Fall Detection). No value means the standard one in FallConfig.
+void checkFallSettings() {
+  String body;
+  if (cloud.get("settings/fall_detection/impactG", body) != 200) return;
+  float g = body == "null" ? FallConfig().impactG : atof(body.c_str());
+  if (g <= 0) return;
+  if (g < FALL_IMPACT_MIN_G) g = FALL_IMPACT_MIN_G;
+  if (g > FALL_IMPACT_MAX_G) g = FALL_IMPACT_MAX_G;
+  if (fabsf(g - sensors::fallImpactG()) < 0.01f) return;
+  sensors::setFallImpactG(g);
+  Serial.printf("Fall impact threshold now %.2f g (from the app)\n", g);
+}
+
 void onFirstConnect() {
   String status;
   if (cloud.get("current_vitals/deviceStatus", status) != 200) return;
@@ -161,6 +171,8 @@ void onFirstConnect() {
     // notifyOnFallDetected fires on a change to deviceStatus, so it must exist first.
     cloud.patch("current_vitals", "{\"deviceStatus\":\"Safe\",\"motionStatus\":\"Normal\"}");
   }
+  checkFallSettings();
+  lastSettingsPoll = millis();
   sendHealth();
   connectedOnce = true;
 }
@@ -169,7 +181,7 @@ void logStatus() {
   const VitalsSnapshot v = sensors::latest();
   Serial.printf("%s  HR %d  SpO2 %d%%  peak %.1f g  | Wi-Fi %s  | cloud %s%s\n", v.contact ? "on skin" : "no contact",
                 v.valid ? v.heartRate : 0, v.valid ? v.spo2 : 0, sensors::takePeakG(),
-                WiFi.status() == WL_CONNECTED ? signalWord() : "down", cloud.ready() ? "ok" : "not signed in",
+                wifisetup::portalOpen() ? "setup open" : WiFi.status() == WL_CONNECTED ? signalWord() : "down", cloud.ready() ? "ok" : "not signed in",
                 fallOpen ? "  | FALL OPEN" : "");
 }
 
@@ -180,10 +192,7 @@ void setup() {
   if (HAS_BATTERY_DIVIDER) analogSetPinAttenuation(PIN_BATTERY, ADC_11db);
   sensors::begin();
   sensors::startTask();
-
-  WiFi.mode(WIFI_STA);
-  if (WIFI_LOW_TX_POWER) WiFi.setTxPower(WIFI_POWER_8_5dBm);
-  WiFi.setSleep(true);   // modem sleep between packets: most of the battery saving
+  wifisetup::begin();
 }
 
 void loop() {
@@ -209,6 +218,7 @@ void loop() {
   if (due(lastVitals, VITALS_EVERY_MS)) sendVitals(false);
   if (due(lastHistory, HISTORY_EVERY_MS)) sendVitals(true);
   if (due(lastSyncPoll, SYNC_POLL_EVERY_MS)) checkSyncRequest();
+  if (due(lastSettingsPoll, SETTINGS_POLL_EVERY_MS)) checkFallSettings();
   if (due(lastHealth, HEALTH_EVERY_MS)) sendHealth();
   delay(20);
 }

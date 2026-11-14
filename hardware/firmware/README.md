@@ -25,6 +25,7 @@ How the band fits the app's alerting:
 | `mediwrist_band/mediwrist_band.ino` | Main sketch: Wi-Fi, schedule, what gets sent |
 | `mediwrist_band/sensors.cpp` | 100 Hz sensor task: MAX30102 + SpO2 algorithm, MPU6050, fall detector |
 | `mediwrist_band/fall_detector.cpp` | Fall detection (impact, settle, still at a new angle) |
+| `mediwrist_band/wifi_setup.cpp` | Remembered Wi-Fi networks and the setup page for changing them |
 | `mediwrist_band/firebase_rest.cpp` | Firebase Auth sign-in and Realtime Database over HTTPS |
 | `mediwrist_band/config.h` | Pins, send intervals, sensor limits, Firebase project |
 | `mediwrist_band/secrets.example.h` | Template for your Wi-Fi and account (copy to `secrets.h`) |
@@ -42,7 +43,8 @@ How the band fits the app's alerting:
    **SparkFun MAX3010x Pulse and Proximity Sensor Library** and **ArduinoJson** (7.x).
 4. **Your secrets:** in `hardware/firmware/mediwrist_band/`, copy `secrets.example.h` to
    `secrets.h` and fill in:
-   - your Wi-Fi name and password (2.4 GHz only: the ESP32-C3 can't join 5 GHz);
+   - optionally, a Wi-Fi name and password (2.4 GHz only: the ESP32-C3 can't join 5 GHz). You can
+     leave them out and add Wi-Fi from the band's setup page instead (below);
    - the email and password of the MediWrist account the band belongs to, the one you sign in to the app with.
 
    `secrets.h` is git-ignored.
@@ -63,6 +65,29 @@ How the band fits the app's alerting:
 
 Run `hardware/wiring_check/wiring_check.ino` first if a sensor isn't found.
 
+## Changing the Wi-Fi (no reflashing)
+
+The band remembers up to five Wi-Fi networks and joins the strongest one in range, so home and,
+say, a presentation venue can both be saved. To add or change one:
+
+1. **Open the band's setup network.** Either hold the board's **BOOT** button for 2 seconds while
+   the band is running, or just take it somewhere it knows no Wi-Fi: after a minute of failing to
+   join, it opens the setup network by itself. The board's blue light blinks while it's open.
+   (Don't hold BOOT while plugging in or pressing RESET: that starts the chip's upload mode.)
+2. **On your phone, join the Wi-Fi `MediWrist-XXXX`**, password **`mediwrist`**
+   (`SETUP_AP_PASSWORD` in `config.h`). The setup page usually pops up by itself; if not, open
+   `http://192.168.4.1` in the browser.
+3. **Tap your network, type its password, press Save.** The band closes the setup network and joins
+   it. The light stops blinking. If it starts blinking again a minute or two later, the password was
+   wrong: join `MediWrist-XXXX` again and re-enter it. The top of the page then says why the last
+   try failed ("wrong password", "network not found", "signal too weak"…), and so does the serial log.
+
+The page also lists the remembered networks, each with a Forget button. If nobody uses the setup
+page for 5 minutes, the band closes it and goes back to trying its remembered networks (in case the
+router was only down). The network in `secrets.h`, if any, is always tried last. Readings and falls
+aren't sent while the band is offline or the setup page is open; a fall detected then is sent as
+soon as it's back online.
+
 ## Before you rely on it
 
 - **Turn the demo switch off in the app.** Set `kSeededDemoData = false` in `lib/device_link.dart`,
@@ -75,23 +100,31 @@ Run `hardware/wiring_check/wiring_check.ino` first if a sensor isn't found.
 
 ## Tuning
 
-- **Falls:** the thresholds are in `FallConfig` (`fall_detector.h`). The serial log prints
-  "FALL DETECTED" when one triggers. Too many false alarms: raise `impactG` / `hardImpactG`.
-  Real falls missed: lower them, or lower `minTiltDeg`. After a change, run the PC test:
+- **Falls:** the impact threshold can be changed from the app without reflashing: Profile >
+  Fall Detection, step it up or down, then press **Apply** (1.5-6 g, standard 2.5 g). The band
+  reads `settings/fall_detection/impactG` on connecting and every 20 s, prints "Fall impact
+  threshold now … g", and keeps a hard impact (no free fall needed) 1 g above it. The other
+  thresholds are in `FallConfig` (`fall_detector.h`). The serial log prints "FALL DETECTED" when
+  one triggers. Too many false alarms: raise the threshold. Real falls missed: lower it, or lower
+  `minTiltDeg`. After a change to the code, run the PC test:
   ```
   cd hardware/firmware/test
   g++ -std=c++17 -I../mediwrist_band test_fall_detector.cpp ../mediwrist_band/fall_detector.cpp -o t && ./t
   ```
 - **Readings:** `CONTACT_IR` sets when the sensor counts as on skin. The send intervals are in `config.h`.
   Every `current_vitals` write runs one Cloud Function, so don't drop below about 5 s.
-- **Battery:** wire the optional 2 × 100 kΩ divider to GPIO0, then set `HAS_BATTERY_DIVIDER = true`.
-- **Wi-Fi:** if it never connects next to the router, set `WIFI_LOW_TX_POWER = true` in `config.h`.
+- **Battery:** the level comes from the 2 × 100 kΩ divider on GPIO0 (`hardware/wiring.png`), with
+  `HAS_BATTERY_DIVIDER = true`. It's an estimate from the voltage: it reads near 100% while charging and
+  dips briefly while Wi-Fi transmits (16 readings are averaged). If you build without the divider, set it
+  `false`, or GPIO0 floats and reports a made-up level.
+- **Wi-Fi:** to change networks, see "Changing the Wi-Fi" above. If it never connects next to the router, set `WIFI_LOW_TX_POWER = true` in `config.h`.
   Some Super Mini boards only join at reduced power.
 
 ## What has and hasn't been checked
 
-- **Compiles:** for the ESP32-C3 (Espressif core 3.3.0, SparkFun MAX3010x, ArduinoJson 7.4.2):
-  1.16 MB of flash (88%), 40 KB of RAM.
+- **Compiles:** for the ESP32-C3 (Espressif core 3.3.12, arduino-cli 1.5.1, 2026-11-13, with the
+  Wi-Fi setup page): 1.22 MB of flash (93%), 42 KB of RAM. Room is getting short for big additions.
+- **The Wi-Fi setup page** compiles but hasn't yet been tried on the band with a phone.
 - **Fall detector tests:** pass on simulated motion. It catches a fall with free fall, and a hard
   impact without one. It ignores walking, a clap, a slapped table, sitting down hard and a mild bump.
 - **Not run on the band yet.** No real heart rate, oxygen, fall, Wi-Fi or Firebase traffic has been seen.
