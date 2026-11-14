@@ -271,6 +271,9 @@ Map<String, Render> renderScreens() => {
         thresholds: VitalThresholds(),
         onThresholdsChanged: (_) {},
         onThresholdsReset: () {},
+        // And the Fall Detection window, as ProfileScreen wires it.
+        fallImpact: 250,
+        onFallImpactApply: (_) async {},
       ),
       tab: 4,
       title: 'Profile',

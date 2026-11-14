@@ -148,6 +148,7 @@ void main() {
     'device-healthy': (phone, () => _caregiver('device-healthy', false)),
     'profile-reading': (phone, () => _caregiver('profile-reading', false)),
     'profile-editing': (phone, () => _caregiver('profile-editing', false)),
+    'profile-settings': (phone, () => _caregiver('profile-reading', false)),
     'theme-teal-light': (phone, () => _theme('teal', false)),
     'theme-graphite-light': (phone, () => _theme('graphite', false)),
     'theme-indigo-dark': (phone, () => _theme('indigo', true)),
@@ -173,6 +174,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
       await tester.pump(const Duration(seconds: 3));
+      if (shot.key == 'profile-settings') {
+        // Alert Ranges and Fall Detection sit below the fold.
+        await tester.ensureVisible(find.byKey(const ValueKey('fallDetection')));
+        await tester.pump(const Duration(seconds: 1));
+      }
       final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       await tester.runAsync(() async {
         final image = await boundary.toImage(pixelRatio: _ratio);
