@@ -64,7 +64,7 @@ lib/
     admin_theme.dart         # AdminPalettes (#004F94, light + dark), AdminPaletteScope, AdminAppearanceStore, AdminAppearanceReveal
     device_fleet.dart        # Device management
     system_overview.dart     # Dashboard summary
-    system_audit.dart        # Alert thresholds + audit log view
+    system_audit.dart        # Audit log view (the admin's alert-threshold editor was removed 2026-11-15; caregivers set their own ranges on Profile)
     users_links.dart         # Patient/admin account management, admin grant/revoke
 functions/
   index.js                   # Cloud Functions (server-side fall detection watcher)

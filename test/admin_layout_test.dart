@@ -93,16 +93,10 @@ Map<String, Widget Function(AppPalette)> _screens() {
     ),
     index: 2,
   );
-  Widget audit(AppPalette p, {List<AuditEntry>? entries, String query = '', bool saving = false}) => _shell(
+  Widget audit(AppPalette p, {List<AuditEntry>? entries, String query = ''}) => _shell(
     p,
     SystemAuditView(
       palette: p,
-      thresholdsLoaded: true,
-      minHrController: _c('50'),
-      maxHrController: _c('120'),
-      minSpo2Controller: _c('92'),
-      saving: saving,
-      onSave: _noop,
       searchController: _c(query),
       query: query,
       onQueryChanged: (_) {},
@@ -125,7 +119,7 @@ Map<String, Widget Function(AppPalette)> _screens() {
     'users: granting': (p) => users(p, patients: _patients, granting: true),
     'users: empty': (p) => users(p, patients: const []),
     'system: log': (p) => audit(p, entries: _audit),
-    'system: saving, search with no match': (p) => audit(p, entries: _audit, query: 'unpair', saving: true),
+    'system: search with no match': (p) => audit(p, entries: _audit, query: 'unpair'),
     'system: log loading': (p) => audit(p),
   };
 }

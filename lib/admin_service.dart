@@ -2,33 +2,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'audit_service.dart';
 
-class AlertThresholds {
-  final int minHeartRate;
-  final int maxHeartRate;
-  final int minSpo2;
-
-  AlertThresholds({
-    this.minHeartRate = 50,
-    this.maxHeartRate = 120,
-    this.minSpo2 = 92,
-  });
-
-  factory AlertThresholds.fromMap(Map<dynamic, dynamic>? map) {
-    if (map == null) return AlertThresholds();
-    return AlertThresholds(
-      minHeartRate: (map['minHeartRate'] as num?)?.toInt() ?? 50,
-      maxHeartRate: (map['maxHeartRate'] as num?)?.toInt() ?? 120,
-      minSpo2: (map['minSpo2'] as num?)?.toInt() ?? 92,
-    );
-  }
-
-  Map<String, dynamic> toMap() => {
-    'minHeartRate': minHeartRate,
-    'maxHeartRate': maxHeartRate,
-    'minSpo2': minSpo2,
-  };
-}
-
 class PatientSummary {
   final String uid;
   final String name;
@@ -129,23 +102,7 @@ class AdminService {
     );
   }
 
-  DatabaseReference get _thresholdsRef => _db.child('system_config/alert_thresholds');
   DatabaseReference get _adminsRef => _db.child('admins');
-
-  /// Live global alert threshold config, readable by any admin.
-  Stream<AlertThresholds> alertThresholdsStream() {
-    return _thresholdsRef.onValue.map((event) {
-      return AlertThresholds.fromMap(event.snapshot.value as Map<dynamic, dynamic>?);
-    });
-  }
-
-  Future<void> saveAlertThresholds(AlertThresholds thresholds) async {
-    await _thresholdsRef.set(thresholds.toMap());
-    await AuditService().logEvent(
-      type: 'SYSTEM',
-      message: 'Global alert thresholds updated (HR ${thresholds.minHeartRate}–${thresholds.maxHeartRate} bpm, SpO2 min ${thresholds.minSpo2}%)',
-    );
-  }
 
   /// Live map of every admin UID to their admin flag. Only readable by
   /// an existing admin, per RTDB rules.
