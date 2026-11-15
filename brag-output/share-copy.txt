@@ -1,0 +1,7 @@
+If the wristband senses a possible fall, MediWrist sounds an alarm on your phone and gives you 15 seconds to respond; if you can't, it calls their phone for you. Heart rate, blood oxygen and falls, from their wrist to your Android phone. Ask us for a demo: mediwristfyp@gmail.com
+
+---
+Notes for posting (not part of the caption):
+- The wristband is in development; the app is shown with demo data.
+- Android only. The automatic call goes to the patient's own phone. A phone where MediWrist has been force-stopped gets no alerts.
+- Music: an original score written for this video, rendered with the FluidR3 GM soundfont (MIT licence). No credit is required.

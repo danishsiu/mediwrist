@@ -3,48 +3,32 @@ import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
 import {DeviceScreen} from '../app/DeviceScreen';
 import {TrendsScreen} from '../app/TrendsScreen';
 import {VitalsScreen} from '../app/VitalsScreen';
-import {breathe, lerp, tween} from '../components/anim';
+import {breathe, tween} from '../components/anim';
+import {camShot, camStyle, lerpCam, REST, shotAnchor} from '../components/Camera';
 import {Captions} from '../components/Caption';
 import {Ground} from '../components/Ground';
 import {type Pt, signalRoute} from '../components/path';
 import {PhoneAt, phoneEdge, RoomPane, roomPoint} from '../components/Stage';
 import '../fonts';
 import {bandAt, LivingRoom} from '../illustration/LivingRoom';
-import {PHONE, phoneSize} from '../illustration/Phone';
 import {Signal} from '../illustration/Signal';
-import {type Place, useStage, type XY} from '../layout';
+import {useStage} from '../layout';
 import {PLANNED, type SceneTiming} from '../timeline';
-import {EASE, TEAL} from '../theme';
+import {EASE, lineAt, TEAL} from '../theme';
 import {AlertsArriving} from './S05Support/AlertsArriving';
 import {TAB, TabSwitch} from './S05Support/TabSwitch';
 
 // Scene 5, "More reassurance": "See how their readings have been. Get an
 // alert if one leaves its safe range."
 //
-// The calm after the fall. The room stays as it was (the parent at rest),
-// the cyan line keeps carrying readings, and the caregiver's phone moves
-// through the app's other tabs the way the app changes them: Trends, the
-// chart drawing itself from the left; Alerts, where the two open alerts
-// arrive; then Device, its battery ring filling. The phone leans in a
-// little while the tabs change (the same grammar as scene 3's lean) and
-// settles back, still, for scene 6, which takes it from stage.phone on
-// Device with the room at stage.room.
-
-/** How far the phone leans in, and where it grows from, so it stays on the
- * stage and clear of the captions. A lean, gentler than scene 3's, since
- * it holds for the whole scene. */
-const lean = (place: Place, vertical: boolean) => {
-  const {width, height} = phoneSize(place.s);
-  // Landscape: the phone is already nearly the frame's height, so it leans
-  // only a little, its top settling 32 px from the frame's top and its lip
-  // ending above y 900 (the caption line), breath included. Vertical: it
-  // stays just under the room strip and grows downward, with room to spare.
-  const k = vertical ? 1.06 : 1.028;
-  const top = vertical ? place.y - 10 : 32;
-  const oy = (k * place.y - top) / (k - 1);
-  const ox = place.x + width / 2;
-  return {k, origin: [ox, oy] as XY, bottom: oy + (place.y + height + PHONE.lipDepth - oy) * k};
-};
+// The calm after the fall, on the light Teal of the ending. The room stays
+// as it was (the parent at rest), the line keeps carrying readings, and the
+// caregiver's phone moves through the app's other tabs the way the app
+// changes them: Trends, the chart drawing itself from the left; Alerts,
+// where the camera pushes in slowly on the alert card as it arrives, the
+// room stepping away and the words moving beside the phone; then back out
+// to Device, its battery ring filling. It settles at stage.phone on Device
+// with the room at stage.room, where scene 6 takes it.
 
 export const S05Support: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scenes.support}) => {
   const frame = useCurrentFrame();
@@ -87,26 +71,26 @@ export const S05Support: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.s
     return <VitalsScreen p={TEAL} state="clear" />;
   };
 
-  // The lean: in slowly over the three tabs, back once the battery has
-  // filled, at rest before the cut.
-  const leanIn = tween(frame, toTrends, b.device - toTrends, EASE.glide);
-  const backFrom = Math.min(Math.max(b.device + s(1.0), end - s(1.4)), end - s(0.8));
-  const leanOut = tween(frame, backFrom, end - s(0.15) - backFrom, EASE.glide);
-  const {k: kMax, origin} = lean(stage.phone, stage.vertical);
-  const k = lerp(1, kMax, leanIn * (1 - leanOut));
+  // The push-in on the alert card, and back out for Device.
+  const shot = stage.shots.alertCard;
+  const pushIn = tween(frame, b.alerts, s(1.6), EASE.glide);
+  const pullOut = tween(frame, b.device, s(1.0), EASE.glide);
+  const cam = lerpCam(lerpCam(REST, camShot(stage.phone, shot), pushIn, shotAnchor(stage.phone, shot)), REST, pullOut, shotAnchor(stage.phone, shot));
+  // The room and its line step away for the close-up, faster than the
+  // words arrive, and come back with the pull back.
+  const roomAway = tween(frame, b.alerts, s(0.4), EASE.glide) * (1 - tween(frame, b.device + s(0.2), s(0.7), EASE.glide));
   // The phone breathes while it holds, and is still at both cuts.
   const hold = tween(frame, 0, s(1.2), EASE.glide) * (1 - tween(frame, end - s(1.6), s(1.4), EASE.glide));
   const dy = breathe(frame, fps, stage.vertical ? 3 : 2, 7) * hold;
-  const onPhone = ([x, y]: XY): Pt => [origin[0] + (x - origin[0]) * k, origin[1] + (y - origin[1]) * k + dy];
 
   // The line leaves the band and enters the phone where scenes 3, 4 and 6
   // have it; its heartbeat stays put and only its last stretch follows the
-  // phone as it leans and breathes.
+  // phone as it breathes. (It steps away with the room for the close-up.)
   const from = roomPoint(stage.room, bandAt(0)) as Pt;
   const restEdge = phoneEdge(stage.phone, 330, stage.vertical ? 'top' : 'left') as Pt;
   const rest = signalRoute(from, restEdge, stage.beat, stage.vertical);
   const beatAt: Pt | undefined = rest.length > 26 ? rest[24] : undefined;
-  const points = signalRoute(from, onPhone(restEdge), stage.beat, stage.vertical, beatAt);
+  const points = signalRoute(from, [restEdge[0], restEdge[1] + dy], stage.beat, stage.vertical, beatAt);
 
   // Readings keep coming: a pulse of light every 2.2 s, one landing as the
   // first alert does. None starts mid-line or is cut off by the end.
@@ -119,17 +103,23 @@ export const S05Support: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.s
 
   return (
     <AbsoluteFill>
-      <Ground />
-      <RoomPane box={stage.room}>
-        <LivingRoom />
-      </RoomPane>
-      <Signal points={points} draw={1} pulses={pulses} width={width} height={height} />
-      <div style={{position: 'absolute', inset: 0, transformOrigin: `${origin[0]}px ${origin[1]}px`, scale: String(k), translate: `0px ${dy}px`}}>
+      <Ground light={1} />
+      {roomAway < 1 ? (
+        <>
+          <RoomPane box={stage.room} style={{opacity: 1 - roomAway}}>
+            <LivingRoom />
+          </RoomPane>
+          <AbsoluteFill style={{opacity: 1 - roomAway}}>
+            <Signal points={points} draw={1} pulses={pulses} color={lineAt(1)} width={width} height={height} />
+          </AbsoluteFill>
+        </>
+      ) : null}
+      <div style={camStyle(cam, {dy})}>
         <PhoneAt place={stage.phone}>
           <TabSwitch p={TEAL} frame={frame} fps={fps} first={TAB.vitals} changes={changes} page={page} />
         </PhoneAt>
       </div>
-      <Captions chunks={timing.chunks} />
+      <Captions chunks={timing.chunks} light={1} place={(chunk) => (chunk.id === '05b' ? 'side' : 'bottom')} />
     </AbsoluteFill>
   );
 };

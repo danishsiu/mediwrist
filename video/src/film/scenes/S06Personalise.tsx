@@ -11,14 +11,14 @@ import {bandAt, LivingRoom} from '../illustration/LivingRoom';
 import {Signal} from '../illustration/Signal';
 import {type PaneBox, type Place, useStage, type XY} from '../layout';
 import {PLANNED, type SceneTiming} from '../timeline';
-import {EASE, palette} from '../theme';
+import {EASE, inkAt, lineAt, palette} from '../theme';
 import {TabSwap, ThemeWipe} from './S06Personalise/Screens';
 
 // Scene 6, "Light or dark, in the colour you like.": the room and its line
 // step back, the phone comes to the centre on Vitals, and the same screen
 // passes through the colourways a caregiver can pick in Profile. This is
 // the only scene where a colourway other than Teal light appears, and only
-// inside the phone; the ground stays the logo's.
+// inside the phone; the ground stays the ending's light Teal.
 
 const LOOKS = LOOKS_SEQUENCE.map(({id, dark}) => ({p: palette(id, dark), name: `${palette(id, dark).label} · ${dark ? 'Dark' : 'Light'}`}));
 
@@ -92,7 +92,7 @@ export const S06Personalise: React.FC<{timing?: SceneTiming}> = ({timing = PLANN
 
   return (
     <AbsoluteFill>
-      <Ground />
+      <Ground light={1} />
       {roomGone < 1 ? (
         <RoomPane box={stage.room} style={{opacity: 1 - roomGone, translate: `${roomShift[0]}px ${roomShift[1]}px`, scale: String(roomScale)}}>
           <LivingRoom />
@@ -101,7 +101,7 @@ export const S06Personalise: React.FC<{timing?: SceneTiming}> = ({timing = PLANN
       {lineOpacity > 0 ? (
         <div style={{position: 'absolute', inset: 0, opacity: lineOpacity}}>
           {/* Drawn from the phone's end, so as `draw` falls the line runs back into the phone. */}
-          <Signal points={[...route].reverse()} draw={1 - reel} width={width} height={height} />
+          <Signal points={[...route].reverse()} draw={1 - reel} color={lineAt(1)} width={width} height={height} />
         </div>
       ) : null}
       <PhoneAt place={place}>{screen}</PhoneAt>
@@ -114,12 +114,13 @@ export const S06Personalise: React.FC<{timing?: SceneTiming}> = ({timing = PLANN
           // the phone itself stays at stage.phoneCenter for scene 7.
           size={stage.vertical ? stage.label.size : stage.label.size - 2}
           gap={stage.vertical ? stage.label.gap : 2}
+          color={inkAt(1)}
           style={{opacity: label.opacity, translate: `0px ${(1 - label.shown) * 10}px`}}
         >
           {label.name}
         </PhoneLabel>
       ))}
-      <Captions chunks={timing.chunks} />
+      <Captions chunks={timing.chunks} light={1} />
     </AbsoluteFill>
   );
 };

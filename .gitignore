@@ -68,3 +68,19 @@ skills-lock.json
 
 # Wristband firmware: Wi-Fi and account passwords
 hardware/firmware/mediwrist_band/secrets.h
+
+# The brag loop's large and intermediate files (remade by brag-output/README.md).
+brag-output/brag-loop-10min.mp4
+brag-output/work/brag-hf.mp4
+brag-output/work/brag-video-only.mp4
+brag-output/work/check/
+brag-output/work/score/build/
+brag-output/composition/.hyperframes/
+brag-output/composition/renders/
+brag-output-*/brag-loop-10min.mp4
+brag-output-*/work/brag-hf.mp4
+brag-output-*/work/brag-video-only.mp4
+brag-output-*/work/check/
+brag-output-*/work/mix/mix-master.wav
+brag-output-*/composition/.hyperframes/
+brag-output-*/composition/renders/

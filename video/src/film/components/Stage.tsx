@@ -72,10 +72,11 @@ export const PhoneAt: React.FC<{place: Place; style?: React.CSSProperties; child
 
 /** A short label centred under a phone, in the film's caption colour:
  * "App open", "Teal · Dark". Written words, so Public Sans. */
-export const PhoneLabel: React.FC<{place: Place; size: number; gap: number; style?: React.CSSProperties; children: React.ReactNode}> = ({
+export const PhoneLabel: React.FC<{place: Place; size: number; gap: number; color?: string; style?: React.CSSProperties; children: React.ReactNode}> = ({
   place,
   size,
   gap,
+  color = FILM.caption,
   style,
   children,
 }) => {
@@ -92,7 +93,7 @@ export const PhoneLabel: React.FC<{place: Place; size: number; gap: number; styl
         fontWeight: 500,
         fontSize: size,
         lineHeight: 1.2,
-        color: FILM.caption,
+        color,
         whiteSpace: 'nowrap',
         ...style,
       }}

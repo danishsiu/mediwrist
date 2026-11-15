@@ -2,7 +2,6 @@ import {ALL_FORMATS, Input, UrlSource} from 'mediabunny';
 import React, {useMemo} from 'react';
 import {AbsoluteFill, type CalculateMetadataFunction, Series, staticFile, useVideoConfig} from 'remotion';
 import {LINES, type LineId, voiceoverFile} from './constants';
-import {S00Intro} from './scenes/S00Intro';
 import {S01Worry} from './scenes/S01Worry';
 import {S02Meet} from './scenes/S02Meet';
 import {S03AllClear} from './scenes/S03AllClear';
@@ -16,7 +15,9 @@ import {buildTimeline, type Durations, PLANNED} from './timeline';
 import {FILM} from './theme';
 
 // The MediWrist film: seven scenes in a row, each one starting where the last
-// one ended, over one soundtrack. Its length follows the voiceover.
+// one ended (or cutting hard, where the story does), over one soundtrack. Its
+// length follows the voiceover, and the end card holds until the music's
+// phrase comes to rest.
 
 export type FilmProps = {
   /** Measured voiceover lengths in seconds; null uses the planned lengths. */
@@ -30,17 +31,12 @@ export const Film: React.FC<FilmProps> = ({durations}) => {
   return (
     <AbsoluteFill style={{background: FILM.ground}}>
       <Series>
-        <Series.Sequence name="0 The logo" durationInFrames={sc.intro.duration} premountFor={fps}>
-          <FilmTime start={sc.intro.from}>
-            <S00Intro timing={sc.intro} />
-          </FilmTime>
-        </Series.Sequence>
         <Series.Sequence name="1 The worry" durationInFrames={sc.worry.duration} premountFor={fps}>
           <FilmTime start={sc.worry.from}>
             <S01Worry timing={sc.worry} />
           </FilmTime>
         </Series.Sequence>
-        <Series.Sequence name="2 Meet MediWrist" durationInFrames={sc.meet.duration} premountFor={fps}>
+        <Series.Sequence name="2 The logo, meet MediWrist" durationInFrames={sc.meet.duration} premountFor={fps}>
           <FilmTime start={sc.meet.from}>
             <S02Meet timing={sc.meet} />
           </FilmTime>
@@ -65,7 +61,7 @@ export const Film: React.FC<FilmProps> = ({durations}) => {
             <S06Personalise timing={sc.personalise} />
           </FilmTime>
         </Series.Sequence>
-        <Series.Sequence name="7 End card" durationInFrames={sc.end.duration} premountFor={fps}>
+        <Series.Sequence name="7 Calm, end card" durationInFrames={sc.end.duration} premountFor={fps}>
           <FilmTime start={sc.end.from}>
             <S07End timing={sc.end} />
           </FilmTime>

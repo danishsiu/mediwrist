@@ -167,6 +167,30 @@ export const FILM = {
   captionSoft: '#A9C9D0',
 } as const;
 
+/** The film's colour arc: the logo's dark ground for the worry and the fall,
+ * a lighter, brighter Teal for "All clear" and the ending. Words on the light
+ * ground take the dark ground as their ink (7.8:1), and the band's cyan line
+ * takes the logo's deeper teal there so it stays visible. */
+export const ARC = {
+  dark: BRAND.ground,
+  light: '#BFDDE4',
+  inkOnDark: TEAL.body,
+  inkOnLight: BRAND.ground,
+  inkSoftOnLight: '#1D4750',
+  lineOnDark: BRAND.rim,
+  lineOnLight: BRAND.band,
+} as const;
+
+/** The ground, its ink and its line at `light` 0 (dark) .. 1 (light). */
+export const groundAt = (light: number) => mix(ARC.dark, ARC.light, Math.min(1, Math.max(0, light)));
+export const inkAt = (light: number) => mix(ARC.inkOnDark, ARC.inkOnLight, Math.min(1, Math.max(0, light)));
+export const lineAt = (light: number) => mix(ARC.lineOnDark, ARC.lineOnLight, Math.min(1, Math.max(0, light)));
+
+/** The alarm's red on the film's ground and in the rooms: the app's
+ * night-time danger red, which reads on the dark ground (the day red,
+ * TEAL.danger, stays on the band and the line). */
+export const ALARM_RED = '#EF675D';
+
 /** Illustration colours: the Teal family, plus skin and hair. */
 export const ART = {
   wall: FILM.pane,

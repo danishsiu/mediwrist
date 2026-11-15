@@ -1,26 +1,32 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame, useVideoConfig} from 'remotion';
 import {VitalsScreen} from '../app/VitalsScreen';
-import {breathe, tween} from '../components/anim';
-import {Captions} from '../components/Caption';
-import {Ground} from '../components/Ground';
+import {breathe, lerp, tween} from '../components/anim';
 import {LogoWrite} from '../components/LogoWrite';
+import {Ground} from '../components/Ground';
 import {heartbeat, type Pt} from '../components/path';
-import {PhoneAt} from '../components/Stage';
+import {QrCode} from '../components/QrCode';
+import {PhoneAt, RoomPane} from '../components/Stage';
 import {END_CARD, LOGO, LOOKS_SEQUENCE} from '../constants';
 import '../fonts';
+import {LivingRoom} from '../illustration/LivingRoom';
 import {Signal} from '../illustration/Signal';
+import {Workplace} from '../illustration/Workplace';
 import {type Stage, useStage} from '../layout';
 import {PLANNED, type SceneTiming} from '../timeline';
-import {BRAND, EASE, FILM, FONT, palette} from '../theme';
+import {ARC, EASE, FONT, lineAt, palette} from '../theme';
 
-// The end card. The phone from scene 6 steps back, and the film's thread,
-// the wristband's cyan line, runs in from the left along the ground through
-// one heartbeat and into the logo, which writes itself in from left to
-// right as the app's launch does. Then the name, the spoken line and the
-// call to action (plain words, not a key: keys mean press).
-// The tagline's words rise in across the spoken line, so the card shows the
-// words as they're said and nothing here is captioned.
+// The ending, on the light Teal of "all clear".
+//
+// First the film comes back to where it began: the parent at home with their
+// tea and the caregiver back at work, typing, her phone quiet on the desk.
+// "Peace of mind, wherever you are." rises where "Are they okay?" stood.
+// Then the rooms step back, the tagline glides up into the end card, and the
+// band's line runs in from the left, through one heartbeat, into the logo as
+// it writes itself in. Under it the name, then the call to action, set large
+// (plain words, not a key: keys mean press), any contact details and QR code
+// given in END_CARD, and any small print. The card holds while the score's
+// last chord rings out.
 
 const LOGO_ASPECT = 841 / 490;
 /** The look scene 6 ends on, which the receding phone still shows. */
@@ -35,62 +41,48 @@ const LOGO_LEFT = 0.016;
 type Card = {
   logo: {x: number; y: number; h: number; w: number};
   name: {top: number; size: number};
-  tagline: {top: number; size: number};
-  cta: {top: number; size: number};
+  /** The tagline: its size under the rooms and on the card, and the centre
+   * line of each. */
+  tagline: {underY: number; underSize: number; top: number; size: number; width: number};
+  cta: {top: number; size: number; contact: number; qr: number};
+  small: {bottom: number; size: number; width: number};
   /** Where the heartbeat on the line starts. */
   beatX: number;
 };
 
-const cardFor = (stage: Stage): Card => {
-  const h = stage.logo.height;
+/** The card's layout: the logo, name and tagline above, and the call to
+ * action lower down, toward the bottom of the frame (the owner's request,
+ * 2026-11-03). With contact details or a QR code its block is taller, so it
+ * starts higher. */
+const cardFor = (stage: Stage, hasContact: boolean): Card => {
+  const under = stage.text.under;
+  if (!stage.vertical) {
+    const h = 170;
+    const w = h * LOGO_ASPECT;
+    const x = (stage.width - w) / 2;
+    const y = hasContact ? 0 : 100;
+    return {
+      logo: {x, y: 70 + y, h, w},
+      name: {top: 252 + y, size: 96},
+      tagline: {underY: under.top + under.height / 2, underSize: 96, top: 380 + y, size: 70, width: 1700},
+      cta: {top: hasContact ? 700 : 850, size: 88, contact: 46, qr: 270},
+      small: {bottom: 56, size: 32, width: 1700},
+      beatX: x - stage.beat.w - 190,
+    };
+  }
+  const h = 190;
   const w = h * LOGO_ASPECT;
   const x = (stage.width - w) / 2;
-  if (!stage.vertical) {
-    // The stack (logo, name, line, call to action) sits a little above the
-    // middle.
-    const y = 250;
-    const name = y + h + 22;
-    const tagline = name + 150;
-    const cta = tagline + 108;
-    return {logo: {x, y, h, w}, name: {top: name, size: 110}, tagline: {top: tagline, size: 52}, cta: {top: cta, size: 44}, beatX: x - stage.beat.w - 190};
-  }
-  // A little below the middle, where the phone stood in scene 6.
-  const y = 690;
-  const name = y + h + 22;
-  const tagline = name + 140;
-  const cta = tagline + 104;
-  return {logo: {x, y, h, w}, name: {top: name, size: 100}, tagline: {top: tagline, size: 50}, cta: {top: cta, size: 44}, beatX: Math.max(70, x - stage.beat.w - 80)};
-};
-
-/** Words rising in one after another, as the captions do elsewhere: the
- * tagline stands in for the caption the voice would otherwise have. The
- * words are spread from `from` to `last` by their length, with a comma
- * counting as a breath, so they keep pace with the voice rather than all
- * landing before it reaches "wherever you are". */
-const Words: React.FC<{text: string; from: number; last: number; style: React.CSSProperties}> = ({text, from, last, style}) => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const words = text.split(' ');
-  const weight = (word: string) => word.replace(/[^\p{L}]/gu, '').length + (/,$/.test(word) ? 4 : 0);
-  const starts: number[] = [];
-  let acc = 0;
-  const total = words.slice(0, -1).reduce((sum, word) => sum + weight(word), 0) || 1;
-  for (const word of words) {
-    starts.push(from + Math.round((Math.max(0, last - from) * acc) / total));
-    acc += weight(word);
-  }
-  return (
-    <div style={style}>
-      {words.map((word, i) => {
-        const t = tween(frame, starts[i], Math.round(fps * 0.5));
-        return (
-          <span key={i} style={{display: 'inline-block', marginRight: i < words.length - 1 ? '0.28em' : 0, opacity: t, translate: `0px ${(1 - t) * 18}px`}}>
-            {word}
-          </span>
-        );
-      })}
-    </div>
-  );
+  const y = hasContact ? 0 : 60;
+  return {
+    logo: {x, y: 300 + y, h, w},
+    name: {top: 512 + y, size: 96},
+    tagline: {underY: under.top + under.height / 2, underSize: 80, top: 640 + y, size: 72, width: 960},
+    // The vertical cut keeps it above y 1680, clear of the platforms' own UI.
+    cta: {top: hasContact ? 960 : 1320, size: 80, contact: 44, qr: 300},
+    small: {bottom: 270, size: 30, width: 900},
+    beatX: Math.max(70, x - stage.beat.w - 80),
+  };
 };
 
 export const S07End: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scenes.end}) => {
@@ -99,12 +91,27 @@ export const S07End: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scene
   const stage = useStage();
   const s = (seconds: number) => Math.round(seconds * fps);
   const b = timing.beats;
-  const card = cardFor(stage);
+  const contactLines = [END_CARD.email, END_CARD.website].filter(Boolean);
+  const qr = END_CARD.qr;
+  const card = cardFor(stage, contactLines.length > 0 || Boolean(qr));
+  const ink = ARC.inkOnLight;
+  const soft = ARC.inkSoftOnLight;
 
   // Scene 6 leaves the phone at the centre on its last look (Rose, dark):
   // it steps back and fades, quicker than anything arrives.
-  const phoneGone = tween(frame, b.trace, s(0.5), EASE.glide);
-  const phone = stage.phoneCenter;
+  const phoneGone = tween(frame, 0, s(0.5), EASE.glide);
+
+  // The two rooms rise in, calm, and step back for the card.
+  const roomsIn = tween(frame, s(0.15), s(0.9));
+  const roomsOut = tween(frame, b.card, s(0.5), EASE.glide);
+  const rooms = roomsIn * (1 - roomsOut);
+
+  // The tagline: rises in under the rooms, then glides up into the card.
+  const taglineIn = tween(frame, b.tagline, s(0.45));
+  const glide = tween(frame, b.card, s(0.8), EASE.glide);
+  const tagline = card.tagline;
+  const taglineY = lerp(tagline.underY, tagline.top + (tagline.size * 1.1 * (stage.vertical ? 2 : 1)) / 2, glide);
+  const taglineScale = lerp(tagline.underSize / tagline.size, 1, glide);
 
   // The line: in from beyond the left edge, along the ground, through one
   // heartbeat (the logo's own shape), and up against the logo's ring at the
@@ -112,16 +119,9 @@ export const S07End: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scene
   const lineY = card.logo.y + card.logo.h * LOGO_BASELINE;
   const lineEnd = card.logo.x + card.logo.w * LOGO_LEFT;
   const points: Pt[] = [[-24, lineY], [card.beatX, lineY], ...heartbeat(card.beatX, lineY, stage.beat.w, stage.beat.h), [lineEnd, lineY]];
-  // It arrives as the logo starts to write (the line's glide is all but
-  // there two or three frames before its end, and the write's soft edge
-  // shows a few frames after its start), so the ring's first column grows
-  // straight out of the line's tip and the two read as one thread.
-  const lineIn = Math.max(s(0.5), b.logo - b.trace + s(0.05));
-  const draw = tween(frame, b.trace, lineIn, EASE.glide);
-  const writeStart = Math.max(b.logo, b.trace + lineIn - s(0.1));
-  const written = tween(frame, writeStart, s(LOGO.write), EASE.glide);
-  const writeEnd = writeStart + s(LOGO.write);
-
+  const draw = tween(frame, b.logo - s(0.5), s(0.6), EASE.glide);
+  const written = tween(frame, b.logo, s(LOGO.write), EASE.glide);
+  const writeEnd = b.logo + s(LOGO.write);
   // Once written, a soft pulse of light runs along the line into the logo
   // now and then; none starts that couldn't finish before the film ends.
   const period = s(2.2);
@@ -134,28 +134,64 @@ export const S07End: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scene
 
   const name = tween(frame, b.name, s(0.7));
   const cta = tween(frame, b.cta, s(0.7));
-  // One thing at a time: the tagline's last word has settled as the call to
-  // action rises.
-  // The tagline's last word rises a little before the voice finishes it.
-  const spoken = timing.lines['07'];
-  const taglineLast = spoken ? spoken.from + spoken.duration - s(0.6) : b.tagline + s(0.5);
+  const small = tween(frame, b.small, s(0.7));
+  // The finished card breathes very slightly while it holds.
+  const drift = breathe(frame, fps, 2, 6) * tween(frame, b.card, s(1));
 
-  // The card breathes very slightly while it holds, and the whole thing
-  // eases a touch closer over the scene.
-  const drift = breathe(frame, fps, 2, 6);
-  const push = 1 + 0.015 * tween(frame, b.name, timing.duration - b.name, EASE.glide);
-  const origin = `${width / 2}px ${card.logo.y + card.logo.h / 2}px`;
+  const centred: React.CSSProperties = {position: 'absolute', left: 0, right: 0, textAlign: 'center'};
 
-  const centred: React.CSSProperties = {position: 'absolute', left: 0, right: 0, textAlign: 'center', whiteSpace: 'nowrap'};
+  // The call to action, the contact details and the QR code: side by side in
+  // landscape, stacked in the vertical cut.
+  const ctaBlock = (
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: card.cta.top,
+        display: 'flex',
+        flexDirection: stage.vertical ? 'column' : 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: stage.vertical ? 44 : 72,
+        opacity: cta,
+        translate: `0px ${(1 - cta) * 20}px`,
+      }}
+    >
+      <div style={{display: 'flex', flexDirection: 'column', alignItems: stage.vertical || !qr ? 'center' : 'flex-start', gap: 14}}>
+        <div style={{fontFamily: FONT.display, fontWeight: 600, fontSize: card.cta.size, lineHeight: 1.1, color: ink, whiteSpace: 'nowrap'}}>{END_CARD.callToAction}</div>
+        {contactLines.map((line) => (
+          <div key={line} style={{fontFamily: FONT.text, fontWeight: 500, fontSize: card.cta.contact, lineHeight: 1.2, color: soft, whiteSpace: 'nowrap'}}>
+            {line}
+          </div>
+        ))}
+      </div>
+      {qr ? <QrCode text={qr} size={card.cta.qr} ink={ink} radius={18} /> : null}
+    </div>
+  );
 
   return (
     <AbsoluteFill>
-      <Ground />
-      <AbsoluteFill style={{translate: `0px ${drift}px`, scale: String(push), transformOrigin: origin}}>
-        <Signal points={points} draw={draw} pulses={pulses} width={width} height={height} />
-        <div style={{position: 'absolute', left: card.logo.x, top: card.logo.y}}>
-          <LogoWrite height={card.logo.h} written={written} />
-        </div>
+      <Ground light={1} />
+
+      {rooms > 0 ? (
+        <AbsoluteFill style={{opacity: rooms, scale: String(1 - 0.03 * roomsOut)}}>
+          <RoomPane box={stage.home} enter={roomsIn}>
+            <LivingRoom />
+          </RoomPane>
+          <RoomPane box={stage.work} enter={roomsIn}>
+            <Workplace />
+          </RoomPane>
+        </AbsoluteFill>
+      ) : null}
+
+      <AbsoluteFill style={{translate: `0px ${drift}px`}}>
+        {draw > 0 ? <Signal points={points} draw={draw} pulses={pulses} color={lineAt(1)} width={width} height={height} /> : null}
+        {written > 0 ? (
+          <div style={{position: 'absolute', left: card.logo.x, top: card.logo.y}}>
+            <LogoWrite height={card.logo.h} written={written} />
+          </div>
+        ) : null}
         <div
           style={{
             ...centred,
@@ -164,34 +200,62 @@ export const S07End: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scene
             fontWeight: 600,
             fontSize: card.name.size,
             lineHeight: 1.1,
-            color: FILM.caption,
+            color: ink,
             opacity: name,
             translate: `0px ${(1 - name) * 26}px`,
           }}
         >
           MediWrist
         </div>
-        <Words
-          text={END_CARD.tagline}
-          from={b.tagline}
-          last={taglineLast}
-          style={{...centred, top: card.tagline.top, fontFamily: FONT.text, fontWeight: 500, fontSize: card.tagline.size, lineHeight: 1.3, color: FILM.caption}}
-        />
-        <div style={{...centred, top: card.cta.top, opacity: cta, translate: `0px ${(1 - cta) * 20}px`}}>
-          <div style={{fontFamily: FONT.display, fontWeight: 500, fontSize: card.cta.size, lineHeight: 1.3, color: BRAND.rim}}>{END_CARD.callToAction}</div>
-          {END_CARD.contact ? (
-            <div style={{marginTop: 8, fontFamily: FONT.text, fontWeight: 500, fontSize: Math.round(card.cta.size * 0.8), lineHeight: 1.3, color: FILM.caption}}>
-              {END_CARD.contact}
-            </div>
-          ) : null}
-        </div>
+        {ctaBlock}
+        {END_CARD.smallPrint ? (
+          <div
+            style={{
+              ...centred,
+              bottom: card.small.bottom,
+              margin: '0 auto',
+              width: card.small.width,
+              fontFamily: FONT.text,
+              fontWeight: 500,
+              fontSize: card.small.size,
+              lineHeight: 1.3,
+              color: soft,
+              textWrap: 'balance',
+              opacity: small,
+            }}
+          >
+            {END_CARD.smallPrint}
+          </div>
+        ) : null}
       </AbsoluteFill>
+
+      {/* The tagline, the film's last headline, shown whole. */}
+      <div
+        style={{
+          position: 'absolute',
+          left: (width - tagline.width) / 2,
+          width: tagline.width,
+          top: taglineY,
+          translate: `0px calc(-50% + ${(1 - taglineIn) * 22}px)`,
+          scale: String(taglineScale),
+          textAlign: 'center',
+          textWrap: 'balance',
+          fontFamily: FONT.display,
+          fontWeight: 600,
+          fontSize: tagline.size,
+          lineHeight: 1.1,
+          color: ink,
+          opacity: taglineIn,
+        }}
+      >
+        {END_CARD.tagline}
+      </div>
+
       {phoneGone < 1 ? (
-        <PhoneAt place={phone} style={{opacity: 1 - phoneGone, scale: String(1 - 0.1 * phoneGone)}}>
+        <PhoneAt place={stage.phoneCenter} style={{opacity: 1 - phoneGone, scale: String(1 - 0.1 * phoneGone)}}>
           <VitalsScreen p={LAST_LOOK} />
         </PhoneAt>
       ) : null}
-      <Captions chunks={timing.chunks} />
     </AbsoluteFill>
   );
 };
