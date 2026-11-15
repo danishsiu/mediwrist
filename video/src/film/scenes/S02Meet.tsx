@@ -150,7 +150,12 @@ export const S02Meet: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scen
   const logoW = logoH * LOGO_ASPECT;
   const gap = 22;
   const nameSize = stage.vertical ? 100 : 110;
-  const top = Math.round((height - (logoH + gap + nameSize * 1.1)) / 2);
+  // The subtitle under the name says what MediWrist is; it follows the name
+  // in by a few frames and leaves with it.
+  const subSize = stage.vertical ? 44 : 48;
+  const subGap = 14;
+  const subIn = tween(frame, b.name + s(0.25), s(0.7));
+  const top = Math.round((height - (logoH + gap + nameSize * 1.1 + subGap + subSize * 1.2)) / 2);
   const written = tween(frame, b.logo, s(LOGO.write), EASE.glide);
   const named = tween(frame, b.name, s(0.7));
   const lifted = tween(frame, b.lift, s(LOGO.lift), EASE.glide);
@@ -217,6 +222,27 @@ export const S02Meet: React.FC<{timing?: SceneTiming}> = ({timing = PLANNED.scen
             }}
           >
             MediWrist
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: top + logoH + gap + nameSize * 1.1 + subGap,
+              textAlign: 'center',
+              fontFamily: FONT.text,
+              fontWeight: 500,
+              fontSize: subSize,
+              lineHeight: 1.2,
+              letterSpacing: '0.04em',
+              color: FILM.caption,
+              opacity: 0.88 * subIn * nameLeave,
+              translate: `0px ${(1 - subIn) * 20}px`,
+              scale: String(1 + 0.14 * lifted),
+              transformOrigin: `50% ${-(logoH / 2 + gap + nameSize * 1.1 + subGap)}px`,
+            }}
+          >
+            Healthcare Management System
           </div>
         </AbsoluteFill>
       ) : null}
