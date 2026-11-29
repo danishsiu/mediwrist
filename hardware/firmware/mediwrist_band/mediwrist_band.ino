@@ -5,22 +5,21 @@
 //                                   deviceStatus "Danger", motionStatus "Fall Detected" on a fall
 //   patients/<uid>/vitals_history   heartRate, spo2, timestamp       every minute (Trends)
 //   patients/<uid>/device_health    connected, signalStrength, lastSync (+ batteryPercent)
+// The account it reports to is linked from the band's setup page (account.h), so one band can
+// move to a new account without reflashing.
 // The fall write is what the notifyOnFallDetected Cloud Function and the app's monitoring
 // service react to (siren, 15 s countdown, call). The band never writes "Safe" over an
 // open fall: only the caregiver's "Mark as safe" in the app clears it.
 //
 // Board: "ESP32C3 Dev Module", Tools > USB CDC On Boot: Enabled. Setup in hardware/README.md.
 
+#include <ArduinoJson.h>
 #include <WiFi.h>
 #include <esp_system.h>
 #include <time.h>
 
+#include "account.h"
 #include "config.h"
-#if __has_include("secrets.h")
-#include "secrets.h"
-#else
-#error "Copy secrets.example.h to secrets.h and fill in your MediWrist account."
-#endif
 #include "fall_detector.h"
 #include "firebase_rest.h"
 #include "sensors.h"
@@ -32,7 +31,7 @@ bool connectedOnce = false;
 bool fallOpen = false;        // a fall is in the database and not yet marked safe
 bool fallUnsent = false;      // a fall was detected and hasn't reached the database yet
 uint32_t fallClearedAt = 0;
-long long lastSyncRequest = -1;
+long long lastSyncRequest = -1, lastSetupRequest = -1;
 uint32_t lastVitals = 0, lastHistory = 0, lastHealth = 0, lastSyncPoll = 0, lastFallPoll = 0, lastLog = 0,
          lastSettingsPoll = 0;
 
@@ -97,7 +96,7 @@ const char *resetWord() {
 void sendHealth() {
   String json = String("{\"connected\":true,\"signalStrength\":\"") + signalWord() + "\",\"lastSync\":" +
                 FirebaseRest::kServerTime +
-                ",\"uptimeSeconds\":" + String(millis() / 1000) + ",\"lastReset\":\"" + resetWord() + "\"";
+                ",\"uptimeSeconds\":" + String(millis() / 1000) + ",\"lastReset\":\"" + resetWord() + "\",\"setupNetwork\":\"" + wifisetup::networkName() + "\"";
   if (HAS_BATTERY_DIVIDER) json += ",\"batteryPercent\":" + String(batteryPercent());
   json += "}";
   const int code = cloud.patch("device_health", json);
@@ -135,16 +134,41 @@ void sendVitals(bool toHistory) {
     cloud.patch("current_vitals", "{" + reading + ",\"lastUpdated\":" + FirebaseRest::kServerTime + "}");
 }
 
-void checkSyncRequest() {
-  // The Device tab's Refresh writes syncRequestedAt; answer with fresh battery and signal.
+// The Device tab writes syncRequestedAt (Refresh: answer with fresh battery and signal) and
+// setupRequestedAt (Open setup network: the same as holding BOOT). A request counts when it's
+// newer than the last one seen; on the first poll after boot, when it's under a minute old, so
+// one made while the band was starting isn't lost but an old one isn't replayed.
+bool newRequest(long long at, long long lastSeen) {
+  if (at <= 0) return false;
+  if (lastSeen >= 0) return at > lastSeen;
+  return (long long)time(nullptr) * 1000 - at < 60000;
+}
+
+void checkAppRequests() {
   String body;
-  if (cloud.get("device_health/syncRequestedAt", body) != 200) return;
-  const long long requested = body == "null" ? 0 : atoll(body.c_str());
-  if (lastSyncRequest >= 0 && requested > lastSyncRequest) {
+  if (cloud.get("device_health", body) != 200) return;
+  JsonDocument doc;
+  if (deserializeJson(doc, body)) {
+    Serial.printf("device_health unreadable: %s\n", body.substring(0, 120).c_str());
+    return;
+  }
+  const long long sync = doc["syncRequestedAt"].as<long long>();
+  const long long setup = doc["setupRequestedAt"].as<long long>();
+  const bool syncAsked = newRequest(sync, lastSyncRequest);
+  const bool setupAsked = newRequest(setup, lastSetupRequest);
+  lastSyncRequest = sync;
+  lastSetupRequest = setup;
+  if (setupAsked) {
+    Serial.println("Setup network requested from the app");
+    // Said before going offline, so the app can show "open" and not wonder where the band went.
+    cloud.patch("device_health", String("{\"connected\":false,\"setupOpenedAt\":") + FirebaseRest::kServerTime + "}");
+    wifisetup::openSetup("asked from the app");
+    return;
+  }
+  if (syncAsked) {
     Serial.println("Refresh requested from the app");
     sendHealth();
   }
-  lastSyncRequest = requested;
 }
 
 // The caregiver's impact threshold, written only when they press Apply in the app
@@ -192,10 +216,12 @@ void setup() {
   if (HAS_BATTERY_DIVIDER) analogSetPinAttenuation(PIN_BATTERY, ADC_11db);
   sensors::begin();
   sensors::startTask();
+  account::begin();
   wifisetup::begin();
 }
 
 void loop() {
+  if (account::restartDue()) ESP.restart();   // a new account (or none): start clean, nothing carried over
   if (sensors::takeFall() && !fallOpen && (fallClearedAt == 0 || millis() - fallClearedAt > FALL_COOLDOWN_MS)) {
     Serial.println("FALL DETECTED");
     fallOpen = true;
@@ -203,12 +229,24 @@ void loop() {
   }
   if (due(lastLog, 2000)) logStatus();
 
-  if (!wifiUp() || !clockSet()) {
+  const bool up = wifiUp();
+  if (!account::linked()) {
+    wifisetup::openSetup("no account linked yet");
+    delay(50);
+    return;
+  }
+  if (!up || !clockSet()) {
     delay(50);
     return;
   }
   if (!cloud.ready() && !cloud.signIn()) {
-    delay(5000);
+    // A refused email or password won't start working on a retry (and retries soon lock the
+    // account out), so open the setup page to have it re-linked. It closes after 5 idle
+    // minutes, and the band tries once more.
+    if (cloud.credentialsRejected())
+      wifisetup::openSetup("the account's sign-in was refused");
+    else
+      delay(5000);
     return;
   }
   if (!connectedOnce) onFirstConnect();
@@ -217,7 +255,7 @@ void loop() {
   if (fallOpen && !fallUnsent && due(lastFallPoll, FALL_POLL_EVERY_MS)) checkFallCleared();
   if (due(lastVitals, VITALS_EVERY_MS)) sendVitals(false);
   if (due(lastHistory, HISTORY_EVERY_MS)) sendVitals(true);
-  if (due(lastSyncPoll, SYNC_POLL_EVERY_MS)) checkSyncRequest();
+  if (due(lastSyncPoll, SYNC_POLL_EVERY_MS)) checkAppRequests();
   if (due(lastSettingsPoll, SETTINGS_POLL_EVERY_MS)) checkFallSettings();
   if (due(lastHealth, HEALTH_EVERY_MS)) sendHealth();
   delay(20);

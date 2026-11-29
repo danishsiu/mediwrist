@@ -326,6 +326,28 @@ Map<String, Widget Function(AppPalette p)> _screens() {
       ),
       tab: 3,
     ),
+    for (final setup in ['idle', 'asked', 'open'])
+      'device, setup $setup': (p) => shell(
+        p,
+        DeviceView(
+          palette: p,
+          device: DeviceHealth(
+            batteryPercent: 84,
+            signalStrength: 'Good',
+            connected: setup != 'open',
+            lastSync: _now - 120000,
+            setupRequestedAt: setup == 'idle' ? null : _now - (setup == 'open' ? 110000 : 10000),
+            setupOpenedAt: setup == 'open' ? _now - 100000 : null,
+            setupNetwork: 'MediWrist-1A2B',
+          ),
+          loading: false,
+          syncing: false,
+          now: DateTime.fromMillisecondsSinceEpoch(_now),
+          onRequestSync: noopAsync,
+          onRequestSetup: noopAsync,
+        ),
+        tab: 3,
+      ),
     'device, waiting': (p) => shell(
       p,
       DeviceView(palette: p, device: DeviceHealth(), loading: false, syncing: false, onRequestSync: noopAsync),

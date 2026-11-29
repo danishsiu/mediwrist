@@ -7,8 +7,9 @@ import '../vitals_service.dart';
 
 /// The wristband's own health: battery as a ring gauge (the band's own
 /// shape, moulded like the status ring) with when it last reported and a
-/// Refresh key beside that time, then signal. Pulling the page down asks
-/// for a fresh report too.
+/// Refresh key beside that time, then signal, then Wristband Setup, which
+/// asks the band to open its setup network (Wi-Fi and account). Pulling the
+/// page down asks for a fresh report too.
 class DeviceView extends StatelessWidget {
   final AppPalette palette;
   final DeviceHealth device;
@@ -23,6 +24,13 @@ class DeviceView extends StatelessWidget {
   /// written, which is when the pull-down indicator lets go.
   final Future<void> Function() onRequestSync;
 
+  /// Asks the band to open its setup network. Without it the window is left out.
+  final Future<void> Function()? onRequestSetup;
+  final bool requestingSetup;
+
+  /// The phone's clock, for how long ago a setup was asked for.
+  final DateTime? now;
+
   const DeviceView({
     super.key,
     required this.palette,
@@ -31,6 +39,9 @@ class DeviceView extends StatelessWidget {
     required this.syncing,
     this.link = DeviceLink.connected,
     required this.onRequestSync,
+    this.onRequestSetup,
+    this.requestingSetup = false,
+    this.now,
   });
 
   @override
@@ -76,6 +87,16 @@ class DeviceView extends StatelessWidget {
             _BatteryWindow(palette: p, device: device, syncing: syncing, onRequestSync: onRequestSync),
             const SizedBox(height: Mw.stackGap),
             _SignalWindow(palette: p, device: device, link: link),
+            if (onRequestSetup != null) ...[
+              const SizedBox(height: Mw.stackGap),
+              _SetupWindow(
+                palette: p,
+                device: device,
+                state: wristbandSetup(device, now ?? DateTime.now()),
+                requesting: requestingSetup,
+                onRequestSetup: onRequestSetup!,
+              ),
+            ],
           ],
         ],
       ),
@@ -393,6 +414,104 @@ class _SignalWindow extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// Changing the band's Wi-Fi or account without reaching its BOOT button:
+/// the app asks, the band opens its own Wi-Fi, and this phone joins it.
+class _SetupWindow extends StatelessWidget {
+  final AppPalette palette;
+  final DeviceHealth device;
+  final WristbandSetup state;
+  final bool requesting;
+  final Future<void> Function() onRequestSetup;
+
+  const _SetupWindow({
+    required this.palette,
+    required this.device,
+    required this.state,
+    required this.requesting,
+    required this.onRequestSetup,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final text = Theme.of(context).textTheme;
+    final network = device.setupNetwork ?? 'MediWrist-…';
+    final waiting = requesting || state == WristbandSetup.asked;
+
+    final message = switch (state) {
+      WristbandSetup.idle =>
+        'Change the wristband’s Wi-Fi, or link it to another account. It opens its own Wi-Fi for this phone to join.',
+      WristbandSetup.asked => 'Asked the wristband. Its setup network opens within 20 seconds.',
+      WristbandSetup.unanswered =>
+        'The wristband didn’t answer. It only hears this while it’s online. You can also hold its BOOT button for 2 seconds.',
+      WristbandSetup.open =>
+        'In this phone’s Wi-Fi settings, join this network. The setup page opens by itself, or go to 192.168.4.1.',
+    };
+
+    return MwWindow(
+      palette: p,
+      padding: const EdgeInsets.fromLTRB(Mw.gutter, Mw.gutter, Mw.space2, Mw.space1),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: Mw.space3),
+            child: MergeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.settings_outlined, size: Mw.legendIcon + 2, color: p.inkSoft),
+                      const SizedBox(width: Mw.space2),
+                      Flexible(child: Text('Wristband Setup', style: text.titleSmall)),
+                    ],
+                  ),
+                  const SizedBox(height: Mw.space2),
+                  if (state == WristbandSetup.open) ...[
+                    Row(
+                      children: [
+                        MwLed(palette: p, state: LedState.warn, size: 9),
+                        const SizedBox(width: Mw.space2),
+                        Flexible(child: Text('Setup network open', style: text.labelMedium)),
+                      ],
+                    ),
+                    const SizedBox(height: Mw.space3),
+                    Text(network, style: MwType.figure(p, size: 22)),
+                    const SizedBox(height: Mw.space1),
+                    Text(
+                      kWristbandSetupPassword.isEmpty ? 'No password' : 'Password: $kWristbandSetupPassword',
+                      style: text.bodyMedium,
+                    ),
+                    const SizedBox(height: Mw.space3),
+                  ],
+                  Text(message, style: text.bodyMedium!.copyWith(color: p.inkSoft)),
+                ],
+              ),
+            ),
+          ),
+          if (state != WristbandSetup.open) ...[
+            const SizedBox(height: Mw.space3),
+            Padding(
+              padding: const EdgeInsets.only(right: Mw.space3),
+              child: MwEngravedRule(palette: p),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: waiting ? null : onRequestSetup,
+                icon: waiting ? _Spinner(palette: p) : const Icon(Icons.wifi_tethering_rounded, size: 20),
+                label: Text(waiting ? 'Waiting for the wristband…' : 'Open setup network'),
+              ),
+            ),
+          ] else
+            const SizedBox(height: Mw.space3),
+        ],
       ),
     );
   }

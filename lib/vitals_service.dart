@@ -39,6 +39,10 @@ import 'audit_service.dart';
 //                     user taps "Sync Device State"; hardware/cloud
 //                     function should watch for changes here and
 //                     respond by updating batteryPercent/lastSync.
+//   setupRequestedAt : int — app writes this from "Open setup network";
+//                     the band opens its setup network (as if BOOT were held)
+//   setupOpenedAt   : int — the band writes this just before it does
+//   setupNetwork    : string "MediWrist-XXXX" — the setup network's name
 //
 // /patients/{uid}/fcm_token
 //   (string) — written by the app itself, read by a Cloud Function
@@ -124,8 +128,19 @@ class DeviceHealth {
   final String? signalStrength;
   final bool connected;
   final int? lastSync;
+  final int? setupRequestedAt;
+  final int? setupOpenedAt;
+  final String? setupNetwork;
 
-  DeviceHealth({this.batteryPercent, this.signalStrength, this.connected = false, this.lastSync});
+  DeviceHealth({
+    this.batteryPercent,
+    this.signalStrength,
+    this.connected = false,
+    this.lastSync,
+    this.setupRequestedAt,
+    this.setupOpenedAt,
+    this.setupNetwork,
+  });
 
   // A band without a battery divider never sends a charge, but its signal and sync time are real.
   bool get hasData => batteryPercent != null || signalStrength != null || lastSync != null;
@@ -137,6 +152,9 @@ class DeviceHealth {
       signalStrength: map['signalStrength'],
       connected: map['connected'] ?? false,
       lastSync: (map['lastSync'] as num?)?.toInt(),
+      setupRequestedAt: (map['setupRequestedAt'] as num?)?.toInt(),
+      setupOpenedAt: (map['setupOpenedAt'] as num?)?.toInt(),
+      setupNetwork: map['setupNetwork'] as String?,
     );
   }
 }
@@ -301,6 +319,14 @@ class VitalsService {
       'syncRequestedAt': ServerValue.timestamp,
     });
     await AuditService().logEvent(type: 'SYNC', message: 'Device sync requested');
+  }
+
+  /// Asks the wristband to open its setup network, where its Wi-Fi and the
+  /// account it reports to are changed. The band hears it on its next check
+  /// (every 20 s) and is offline until the setup is saved or closes.
+  Future<void> requestWristbandSetup() async {
+    await _deviceRef.update({'setupRequestedAt': ServerValue.timestamp});
+    await AuditService().logEvent(type: 'SYNC', message: 'Wristband setup network requested');
   }
 
   /// Marks a historical alert as acknowledged/resolved.

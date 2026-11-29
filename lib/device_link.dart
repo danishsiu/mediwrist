@@ -22,6 +22,44 @@ bool readingIsStale(int? lastUpdated, DateTime now, {bool seeded = kSeededDemoDa
   return now.difference(DateTime.fromMillisecondsSinceEpoch(lastUpdated)) > readingFreshFor;
 }
 
+/// The setup network's password; empty while it's an open network (owner's
+/// choice, 2026-11-29). Keep in step with SETUP_AP_PASSWORD in
+/// hardware/firmware/mediwrist_band/config.h.
+const String kWristbandSetupPassword = '';
+
+/// Where a request to open the wristband's setup network stands.
+enum WristbandSetup {
+  /// Nothing asked, or it's over: the band is back, or it has been too long.
+  idle,
+
+  /// Asked; the band checks every 20 s, so give it a minute.
+  asked,
+
+  /// Asked over a minute ago and the band never said it opened.
+  unanswered,
+
+  /// The band said it opened its setup network and hasn't been back since.
+  open,
+}
+
+/// The band writes `setupOpenedAt` just before going offline and `lastSync`
+/// again once it's back, so whichever is newer says which side of the setup
+/// it's on. Times are the database's clock, `now` the phone's.
+WristbandSetup wristbandSetup(DeviceHealth device, DateTime now) {
+  final ms = now.millisecondsSinceEpoch;
+  final requested = device.setupRequestedAt;
+  final opened = device.setupOpenedAt;
+  // It closes after 5 minutes nobody uses it; a page in use keeps it open longer.
+  if (opened != null && (device.lastSync == null || opened > device.lastSync!) && ms - opened < 15 * 60000) {
+    return WristbandSetup.open;
+  }
+  if (requested == null || (opened != null && opened >= requested)) return WristbandSetup.idle;
+  final age = ms - requested;
+  if (age < 60000) return WristbandSetup.asked;
+  if (age < 10 * 60000) return WristbandSetup.unanswered;
+  return WristbandSetup.idle;
+}
+
 /// What the Vitals footer says about the wristband's link to the phone.
 enum DeviceLink {
   /// Readings are arriving: "Connected to Device".

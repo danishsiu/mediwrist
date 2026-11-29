@@ -16,11 +16,15 @@ constexpr bool WIFI_LOW_TX_POWER = true;
 
 // ---- Changing Wi-Fi without reflashing (wifi_setup.cpp) ----
 // Hold BOOT for 2 s while the band runs, or let it fail to join for a minute, and it opens
-// its own network "MediWrist-XXXX" with this password; a phone that joins gets the setup page.
+// its own network "MediWrist-XXXX"; a phone that joins gets the setup page.
 constexpr int PIN_SETUP_BUTTON = 9;                 // the board's BOOT button
 constexpr int PIN_STATUS_LED = 8;                   // the board's own LED; -1 for none
 constexpr bool STATUS_LED_ACTIVE_LOW = true;
-#define SETUP_AP_PASSWORD "mediwrist"               // 8+ characters (WPA2)
+// "" leaves the setup network open, no password (owner's choice, 2026-11-29: easier to join).
+// The trade: while it's up, anyone in range could join and change the Wi-Fi or relink the
+// band. For a password, put 8+ characters here (WPA2) and the same in kWristbandSetupPassword
+// (lib/device_link.dart), so the app shows it.
+#define SETUP_AP_PASSWORD ""
 
 // ---- Firebase project: the same public client values as lib/firebase_options.dart ----
 #define FIREBASE_API_KEY "AIzaSyClgKwndSDhBfPZhtIwfecufCGQ_CNQYJM"
@@ -33,7 +37,7 @@ constexpr bool STATUS_LED_ACTIVE_LOW = true;
 constexpr uint32_t VITALS_EVERY_MS = 10000;
 constexpr uint32_t HISTORY_EVERY_MS = 60000;       // one Trends point a minute
 constexpr uint32_t HEALTH_EVERY_MS = 15000;        // battery, signal, lastSync: the Device tab stays live on its own
-constexpr uint32_t SYNC_POLL_EVERY_MS = 20000;     // the app's Refresh writes syncRequestedAt
+constexpr uint32_t SYNC_POLL_EVERY_MS = 20000;     // the app's Refresh and Open setup network (device_health)
 constexpr uint32_t FALL_POLL_EVERY_MS = 5000;      // while a fall is open, wait for "Mark as safe"
 constexpr uint32_t FALL_COOLDOWN_MS = 30000;       // after a fall is cleared
 constexpr uint32_t SETTINGS_POLL_EVERY_MS = 20000; // the app's Apply on Fall Detection

@@ -326,6 +326,26 @@ Future<bool> confirmCareLogout(BuildContext context) async {
   return confirmed == true;
 }
 
+/// Asks before opening the wristband's setup network: while it's open the
+/// band sends no readings or falls (a fall is sent once it's back).
+Future<bool> confirmWristbandSetup(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Open the Setup Network?'),
+      content: const Text(
+        'The wristband stops sending readings and falls until you save a change, or for up to 5 minutes. '
+        'A fall it detects meanwhile is sent once it’s back.',
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Open')),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
+
 /// Asks before clearing the acknowledged alert history, which can't be
 /// brought back. Returns true when the caregiver confirms.
 Future<bool> confirmCareClearAlerts(BuildContext context) async {

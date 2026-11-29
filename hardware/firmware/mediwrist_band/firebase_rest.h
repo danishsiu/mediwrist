@@ -8,8 +8,11 @@
 // Plain HTTPS keeps the firmware free of a Firebase library and its version churn.
 class FirebaseRest {
  public:
-  bool signIn();                        // email + password from secrets.h
+  bool signIn();                        // the linked account's email + password (account.h)
   bool ready() const { return !idToken_.isEmpty(); }
+  // The last sign-in failed because Firebase refused the email or password (not because the
+  // network or Firebase was down): retrying won't help until the account is re-linked.
+  bool credentialsRejected() const { return rejected_; }
   const String &uid() const { return uid_; }
 
   // path is relative to patients/<uid>/, e.g. "current_vitals". Returns the HTTP
@@ -25,7 +28,7 @@ class FirebaseRest {
   bool refresh();
   bool tokenFresh() const;
   int request(const char *method, const String &path, const String &json, String *body);
-  bool authPost(const String &url, const char *contentType, const String &payload, String &response);
+  int authPost(const String &url, const char *contentType, const String &payload, String &response);
 
   String idToken_, refreshToken_, uid_;
   uint32_t tokenAtMs_ = 0;
@@ -33,4 +36,5 @@ class FirebaseRest {
   WiFiClientSecure dbTls_;
   HTTPClient db_;
   bool dbTlsReady_ = false;
+  bool rejected_ = false;
 };

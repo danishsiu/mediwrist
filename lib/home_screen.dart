@@ -472,6 +472,26 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // --- TAB 4: DEVICE (real Firebase stream) ---
   bool _isSyncing = false;
+  bool _requestingSetup = false;
+
+  Future<void> _requestWristbandSetup() async {
+    if (!await confirmWristbandSetup(context)) return;
+    setState(() => _requestingSetup = true);
+    try {
+      await _vitalsService.requestWristbandSetup();
+    } catch (e) {
+      if (mounted) {
+        showMwSnack(
+          context,
+          _palette,
+          careErrorMessage(e, fallback: 'Couldn’t reach the wristband. Check your connection and try again.'),
+          tone: SnackTone.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _requestingSetup = false);
+    }
+  }
 
   Future<void> _requestDeviceSync() async {
     setState(() => _isSyncing = true);
@@ -557,6 +577,9 @@ class _HomeScreenState extends State<HomeScreen> {
           syncing: _isSyncing,
           link: deviceLink(device: _device, lastReading: _vitals.lastUpdated, now: DateTime.now()),
           onRequestSync: _requestDeviceSync,
+          onRequestSetup: _requestWristbandSetup,
+          requestingSetup: _requestingSetup,
+          now: DateTime.now(),
         );
       default:
         return const ProfileScreen();

@@ -224,6 +224,87 @@ void main() {
     expect(find.byType(RefreshIndicator), findsOneWidget, reason: 'pulling the page down asks too');
   });
 
+  group('wristband setup from the app', () {
+    final back = ago(const Duration(minutes: 1));
+    test('nothing asked, or the band has been back since, is idle', () {
+      expect(wristbandSetup(DeviceHealth(lastSync: back), now), WristbandSetup.idle);
+      expect(
+        wristbandSetup(
+          DeviceHealth(
+            lastSync: back,
+            setupRequestedAt: ago(const Duration(minutes: 4)),
+            setupOpenedAt: ago(const Duration(minutes: 3)),
+          ),
+          now,
+        ),
+        WristbandSetup.idle,
+      );
+    });
+    test('asked waits a minute for the band, then says it never answered', () {
+      // Health keeps arriving while the band hasn't polled yet: that mustn't end the wait.
+      final asked = DeviceHealth(lastSync: ago(const Duration(seconds: 5)), setupRequestedAt: ago(const Duration(seconds: 15)));
+      expect(wristbandSetup(asked, now), WristbandSetup.asked);
+      final late = DeviceHealth(lastSync: back, setupRequestedAt: ago(const Duration(minutes: 2)));
+      expect(wristbandSetup(late, now), WristbandSetup.unanswered);
+      final forgotten = DeviceHealth(lastSync: back, setupRequestedAt: ago(const Duration(hours: 1)));
+      expect(wristbandSetup(forgotten, now), WristbandSetup.idle);
+    });
+    test('open from when the band says so until it reports again', () {
+      final open = DeviceHealth(
+        lastSync: ago(const Duration(minutes: 3)),
+        setupRequestedAt: ago(const Duration(minutes: 3)),
+        setupOpenedAt: ago(const Duration(minutes: 2)),
+      );
+      expect(wristbandSetup(open, now), WristbandSetup.open);
+      final stale = DeviceHealth(setupOpenedAt: ago(const Duration(hours: 2)));
+      expect(wristbandSetup(stale, now), WristbandSetup.idle, reason: 'a band that never came back is not still open');
+    });
+
+    testWidgets('the key asks, and an open network is named with its password', (tester) async {
+      var asked = 0;
+      Widget view(DeviceHealth d) => app(
+        DeviceView(
+          palette: palette,
+          device: d,
+          loading: false,
+          syncing: false,
+          now: now,
+          onRequestSync: () async {},
+          onRequestSetup: () async => asked++,
+        ),
+      );
+      await tester.pumpWidget(view(DeviceHealth(batteryPercent: 80, connected: true, lastSync: back)));
+      await tester.scrollUntilVisible(find.text('Open setup network'), 100);
+      await tester.tap(find.text('Open setup network'));
+      expect(asked, 1);
+
+      await tester.pumpWidget(
+        view(DeviceHealth(batteryPercent: 80, lastSync: back, setupRequestedAt: ago(const Duration(seconds: 10)))),
+      );
+      expect(find.text('Waiting for the wristband…'), findsOneWidget);
+      await tester.tap(find.text('Waiting for the wristband…'));
+      expect(asked, 1, reason: 'no second request while the first is pending');
+
+      await tester.pumpWidget(
+        view(
+          DeviceHealth(
+            batteryPercent: 80,
+            lastSync: ago(const Duration(minutes: 2)),
+            setupRequestedAt: ago(const Duration(minutes: 2)),
+            setupOpenedAt: ago(const Duration(minutes: 1)),
+            setupNetwork: 'MediWrist-1A2B',
+          ),
+        ),
+      );
+      expect(find.text('MediWrist-1A2B'), findsOneWidget);
+      expect(
+        find.text(kWristbandSetupPassword.isEmpty ? 'No password' : 'Password: $kWristbandSetupPassword'),
+        findsOneWidget,
+      );
+      expect(find.text('Open setup network'), findsNothing);
+    });
+  });
+
   testWidgets('Device does not call a silent band connected or its signal excellent', (tester) async {
     final old = DeviceHealth(
       batteryPercent: 84,

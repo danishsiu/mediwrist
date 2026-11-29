@@ -5,6 +5,7 @@
 #include <WebServer.h>
 #include <WiFi.h>
 
+#include "account.h"
 #include "config.h"
 #if __has_include("secrets.h")
 #include "secrets.h"
@@ -185,7 +186,7 @@ String esc(const String &s) {
 }
 
 const char kHead[] PROGMEM = R"(<!doctype html><html><head><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1"><title>MediWrist Wi-Fi</title><style>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>MediWrist Setup</title><style>
 body{font-family:system-ui,sans-serif;background:#E3EDEF;color:#14262A;margin:0;padding:16px;max-width:480px;margin:auto}
 h1{font-size:22px;margin:8px 0 4px}h2{font-size:16px;margin:24px 0 8px}p{line-height:1.45;margin:6px 0}
 .w{background:#fff;border-radius:12px;padding:12px;margin:8px 0}
@@ -195,7 +196,7 @@ button{border:0;background:#2B616D;color:#fff;font-weight:600;margin-top:4px}
 .n{background:#F2F7F8;color:#14262A;text-align:left;padding:0 12px;font-weight:500;display:flex;justify-content:space-between;align-items:center}
 .f{background:none;color:#8A2B2B;width:auto;min-height:40px;padding:0 8px;margin:0}
 .r{display:flex;justify-content:space-between;align-items:center;gap:8px}.m{color:#4C6267;font-size:14px}
-</style></head><body><h1>Wristband Wi-Fi</h1>)";
+</style></head><body><h1>Wristband Setup</h1>)";
 
 void page(const String &body) {
   portalActivity = millis();
@@ -224,6 +225,11 @@ void handleRoot() {
   if (!lastFailSsid.isEmpty())
     b += "<p class=w style=\"color:#8A2B2B\">Couldn't join <b>" + esc(lastFailSsid) + "</b>: " + esc(lastFailWhy) +
          ".</p>";
+  if (account::linked() && !account::problem().isEmpty())
+    b += "<p class=w style=\"color:#8A2B2B\">Couldn't sign in as <b>" + esc(account::email()) + "</b>: " +
+         esc(account::problem()) + ". Link the account again below.</p>";
+  else if (!account::linked())
+    b += "<p class=w>No account is linked yet. Link one under Account, below.</p>";
   b +=
       "<p>Pick the network the wristband should use, type its password and press Save. "
       "Only 2.4 GHz networks work.</p><h2>Networks Nearby</h2><div class=w>" +
@@ -239,7 +245,41 @@ void handleRoot() {
            "</span><input type=hidden name=s value=\"" + esc(saved[i].ssid) + "\"><button class=f>Forget</button></form>";
     b += "<p class=m>The wristband joins whichever of these is strongest.</p></div>";
   }
+  b += "<h2>Account</h2><div class=w>";
+  b += account::linked() ? "<p>Reporting to <b>" + esc(account::email()) + "</b>.</p>"
+                         : String("<p>Not linked to an account.</p>");
+  b += "<p class=m>Type the email and password the caregiver signs in to the MediWrist app with. "
+       "The wristband restarts and sends its readings and falls to that account.</p>"
+       "<form action=/link method=post><label for=e>Email</label>"
+       "<input id=e name=e type=email required maxlength=128 autocomplete=off autocapitalize=none>"
+       "<label for=k>Password</label><input id=k name=k type=password required maxlength=128 autocomplete=off>"
+       "<button>Link This Account</button></form>";
+  if (account::linked())
+    b += "<form action=/unlink method=post class=r><span class=m>Giving the wristband to someone else?</span>"
+         "<button class=f>Unlink</button></form>";
+  b += "</div>";
   page(b);
+}
+
+void handleLink() {
+  String email = server.arg("e");
+  email.trim();
+  const String pass = server.arg("k");
+  if (email.indexOf('@') < 1 || email.length() > 128 || pass.isEmpty() || pass.length() > 128) {
+    page("<p>That doesn't look right: type the account's email address and its password.</p>"
+         "<form action=/ method=get><button>Back</button></form>");
+    return;
+  }
+  account::link(email, pass);
+  page("<p>Linked to <b>" + esc(email) + "</b>. The wristband is restarting, and this setup network will close.</p>"
+       "<p>Within a minute its readings appear in the app for that account. If the light starts blinking again, "
+       "the email or password was refused: join <b>" + esc(apName) + "</b> again and the page says why.</p>");
+}
+
+void handleUnlink() {
+  account::unlink();
+  page("<p>Unlinked. The wristband is restarting and won't send anything until an account is linked. "
+       "Its setup network opens again in a moment: join <b>" + esc(apName) + "</b> to link one.</p>");
 }
 
 void handleSave() {
@@ -281,20 +321,23 @@ void handleOther() {
 
 void openPortal(const char *why) {
   if (portal) return;
-  Serial.printf("Opening the Wi-Fi setup network (%s): join \"%s\", password \"%s\"\n", why, apName.c_str(),
-                SETUP_AP_PASSWORD);
+  const bool open = strlen(SETUP_AP_PASSWORD) == 0;
+  Serial.printf("Opening the Wi-Fi setup network (%s): join \"%s\", %s%s%s\n", why, apName.c_str(),
+                open ? "no password" : "password \"", SETUP_AP_PASSWORD, open ? "" : "\"");
   WiFi.disconnect();
   WiFi.setSleep(false);   // modem sleep isn't allowed with an access point up
   WiFi.mode(WIFI_AP_STA);
   if (WIFI_LOW_TX_POWER) WiFi.setTxPower(WIFI_POWER_8_5dBm);
   scan();
-  WiFi.softAP(apName.c_str(), SETUP_AP_PASSWORD);
+  WiFi.softAP(apName.c_str(), open ? nullptr : SETUP_AP_PASSWORD);
   dns.start(53, "*", WiFi.softAPIP());
   if (!serverStarted) {
     server.on("/", HTTP_GET, handleRoot);
     server.on("/save", HTTP_POST, handleSave);
     server.on("/forget", HTTP_POST, handleForget);
     server.on("/rescan", HTTP_POST, handleRescan);
+    server.on("/link", HTTP_POST, handleLink);
+    server.on("/unlink", HTTP_POST, handleUnlink);
     server.onNotFound(handleOther);
     serverStarted = true;
   }
@@ -344,6 +387,10 @@ void begin() {
 
 bool portalOpen() { return portal; }
 
+void openSetup(const char *why) { openPortal(why); }
+
+const String &networkName() { return apName; }
+
 bool online() {
   if (!portal && buttonHeld()) openPortal("BOOT held");
 
@@ -354,8 +401,8 @@ bool online() {
     if (joinAt && (long)(millis() - joinAt) >= 0) {
       joinAt = 0;
       closePortal();
-    } else if (anyKnown() && millis() - portalActivity > kPortalIdleMs) {
-      closePortal();   // the old network may simply have been down: try it again
+    } else if (anyKnown() && account::linked() && millis() - portalActivity > kPortalIdleMs) {
+      closePortal();   // the old network (or Firebase) may simply have been down: try it again
     }
     return false;
   }

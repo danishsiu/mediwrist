@@ -2,43 +2,58 @@
 
 #include <ArduinoJson.h>
 
+#include "account.h"
 #include "config.h"
 #include "root_ca.h"
-#include "secrets.h"
 
 namespace {
 constexpr uint32_t kRefreshEarlyMs = 5 * 60 * 1000;   // renew 5 minutes before the hour runs out
 }
 
-bool FirebaseRest::authPost(const String &url, const char *contentType, const String &payload, String &response) {
+int FirebaseRest::authPost(const String &url, const char *contentType, const String &payload, String &response) {
   WiFiClientSecure tls;
   tls.setCACert(GOOGLE_ROOT_CA);
   HTTPClient http;
-  if (!http.begin(tls, url)) return false;
+  if (!http.begin(tls, url)) return -1;
   http.addHeader("Content-Type", contentType);
   http.setTimeout(10000);
   const int code = http.POST(payload);
   response = http.getString();
   http.end();
-  if (code != 200) {
-    // Auth errors name the problem ("INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND"…).
-    Serial.printf("Firebase sign-in failed: HTTP %d %s\n", code, response.substring(0, 200).c_str());
-    return false;
-  }
-  return true;
+  // Auth errors name the problem ("INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND"…).
+  if (code != 200) Serial.printf("Firebase sign-in failed: HTTP %d %s\n", code, response.substring(0, 200).c_str());
+  return code;
 }
 
+namespace {
+// Firebase's refusal, in words a caregiver can act on; nullptr when it isn't the account's
+// fault (a network error, Firebase busy) and a retry may well work.
+const char *refusalWord(const String &response) {
+  if (response.indexOf("INVALID_LOGIN_CREDENTIALS") >= 0 || response.indexOf("INVALID_PASSWORD") >= 0 ||
+      response.indexOf("EMAIL_NOT_FOUND") >= 0)
+    return "wrong email or password";
+  if (response.indexOf("INVALID_EMAIL") >= 0) return "that isn't an email address";
+  if (response.indexOf("USER_DISABLED") >= 0) return "this account has been disabled";
+  return nullptr;
+}
+}  // namespace
+
 bool FirebaseRest::signIn() {
+  idToken_ = "";
+  if (!account::linked()) return false;
   JsonDocument req;
-  req["email"] = ACCOUNT_EMAIL;
-  req["password"] = ACCOUNT_PASSWORD;
+  req["email"] = account::email();
+  req["password"] = account::password();
   req["returnSecureToken"] = true;
   String payload, response;
   serializeJson(req, payload);
-  if (!authPost(String("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=") +
-                    FIREBASE_API_KEY,
-                "application/json", payload, response))
-    return false;
+  const int code = authPost(
+      String("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=") + FIREBASE_API_KEY,
+      "application/json", payload, response);
+  const char *refused = code == 400 ? refusalWord(response) : nullptr;
+  rejected_ = refused != nullptr;
+  if (refused) account::setProblem(refused);
+  if (code != 200) return false;
 
   JsonDocument doc;
   if (deserializeJson(doc, response)) return false;
@@ -47,15 +62,18 @@ bool FirebaseRest::signIn() {
   uid_ = doc["localId"].as<String>();
   tokenLifeMs_ = (uint32_t)atol(doc["expiresIn"] | "3600") * 1000;
   tokenAtMs_ = millis();
-  Serial.printf("Signed in, writing to patients/%s\n", uid_.c_str());
+  account::setProblem("");
+  Serial.printf("Signed in as %s, writing to patients/%s\n", account::email().c_str(), uid_.c_str());
   return ready();
 }
 
 bool FirebaseRest::refresh() {
   String response;
-  if (!authPost(String("https://securetoken.googleapis.com/v1/token?key=") + FIREBASE_API_KEY,
-                "application/x-www-form-urlencoded", "grant_type=refresh_token&refresh_token=" + refreshToken_,
-                response))
+  // A refused refresh (the password was changed, the account deleted) falls back to signing in
+  // again, which says whether the linked email and password still work.
+  if (authPost(String("https://securetoken.googleapis.com/v1/token?key=") + FIREBASE_API_KEY,
+               "application/x-www-form-urlencoded", "grant_type=refresh_token&refresh_token=" + refreshToken_,
+               response) != 200)
     return signIn();
   JsonDocument doc;
   if (deserializeJson(doc, response)) return signIn();

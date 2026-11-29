@@ -25,10 +25,11 @@ How the band fits the app's alerting:
 | `mediwrist_band/mediwrist_band.ino` | Main sketch: Wi-Fi, schedule, what gets sent |
 | `mediwrist_band/sensors.cpp` | 100 Hz sensor task: MAX30102 + SpO2 algorithm, MPU6050, fall detector |
 | `mediwrist_band/fall_detector.cpp` | Fall detection (impact, settle, still at a new angle) |
-| `mediwrist_band/wifi_setup.cpp` | Remembered Wi-Fi networks and the setup page for changing them |
+| `mediwrist_band/wifi_setup.cpp` | Remembered Wi-Fi networks and the setup page (Wi-Fi and account) |
+| `mediwrist_band/account.cpp` | The account the band reports to, linked from the setup page and kept in flash |
 | `mediwrist_band/firebase_rest.cpp` | Firebase Auth sign-in and Realtime Database over HTTPS |
 | `mediwrist_band/config.h` | Pins, send intervals, sensor limits, Firebase project |
-| `mediwrist_band/secrets.example.h` | Template for your Wi-Fi and account (copy to `secrets.h`) |
+| `mediwrist_band/secrets.example.h` | Optional template for a fallback Wi-Fi and account (copy to `secrets.h`) |
 | `mediwrist_band/root_ca.h` | Google's root certificates, so the HTTPS connection is checked |
 | `test/test_fall_detector.cpp` | The fall detector on simulated motion; runs on a PC |
 
@@ -41,11 +42,12 @@ How the band fits the app's alerting:
    - In Boards Manager, install **esp32 by Espressif Systems**, version 3.x.
 3. **Libraries:** in Library Manager, install
    **SparkFun MAX3010x Pulse and Proximity Sensor Library** and **ArduinoJson** (7.x).
-4. **Your secrets:** in `hardware/firmware/mediwrist_band/`, copy `secrets.example.h` to
-   `secrets.h` and fill in:
-   - optionally, a Wi-Fi name and password (2.4 GHz only: the ESP32-C3 can't join 5 GHz). You can
-     leave them out and add Wi-Fi from the band's setup page instead (below);
-   - the email and password of the MediWrist account the band belongs to, the one you sign in to the app with.
+4. **Your secrets (optional):** both the Wi-Fi and the account can be set from the band's setup
+   page after flashing (below), so one build works for every band and every account. To build one
+   in, copy `secrets.example.h` in `hardware/firmware/mediwrist_band/` to `secrets.h` and fill in:
+   - a Wi-Fi name and password (2.4 GHz only: the ESP32-C3 can't join 5 GHz);
+   - the email and password of the MediWrist account the band reports to, the one the caregiver
+     signs in to the app with. It's used only until an account is linked from the setup page.
 
    `secrets.h` is git-ignored.
 5. **Open the sketch:** `mediwrist_band/mediwrist_band.ino`.
@@ -74,9 +76,10 @@ say, a presentation venue can both be saved. To add or change one:
    the band is running, or just take it somewhere it knows no Wi-Fi: after a minute of failing to
    join, it opens the setup network by itself. The board's blue light blinks while it's open.
    (Don't hold BOOT while plugging in or pressing RESET: that starts the chip's upload mode.)
-2. **On your phone, join the Wi-Fi `MediWrist-XXXX`**, password **`mediwrist`**
-   (`SETUP_AP_PASSWORD` in `config.h`). The setup page usually pops up by itself; if not, open
-   `http://192.168.4.1` in the browser.
+2. **On your phone, join the Wi-Fi `MediWrist-XXXX`.** It's an open network, with no password
+   (`SETUP_AP_PASSWORD` in `config.h`; put 8+ characters there to require one). The setup page
+   usually pops up by itself; if not, open `http://192.168.4.1` in the browser. While it's open,
+   anyone in range could join it too, so don't leave it open unattended.
 3. **Tap your network, type its password, press Save.** The band closes the setup network and joins
    it. The light stops blinking. If it starts blinking again a minute or two later, the password was
    wrong: join `MediWrist-XXXX` again and re-enter it. The top of the page then says why the last
@@ -88,6 +91,37 @@ router was only down). The network in `secrets.h`, if any, is always tried last.
 aren't sent while the band is offline or the setup page is open; a fall detected then is sent as
 soon as it's back online.
 
+## Linking the band to an account (no reflashing)
+
+The band sends its readings, falls and battery to one MediWrist account: the caregiver's, the one
+they sign in to the app with. To give a band to a new account, or set up a new band:
+
+1. **Create the account in the app** if it doesn't exist yet (Create account, then verify the email).
+   The band signs in with an email and password, so the account needs a password.
+2. **Open the band's setup network.** Easiest: in the app signed in to the account the band
+   reports to now, Device > Wristband Setup > **Open setup network**. The band hears it within
+   20 seconds (it must be online), and the app then names its network. Or hold **BOOT** for 2
+   seconds. A band with no account linked, or one that can't join any Wi-Fi for a minute, opens
+   it by itself.
+3. **Join `MediWrist-XXXX`** (no password) and scroll to **Account**. Type the account's
+   email and password and press **Link This Account**.
+4. The band restarts, signs in as that account and starts writing under its `patients/<uid>/`.
+   Within a minute the new account's Vitals and Device tabs fill in. The serial log says
+   `Signed in as …`.
+
+The page shows which account the band reports to. **Unlink** (under Account) leaves the band
+linked to nothing: it sends nothing until a new account is linked. The old account keeps its past
+readings; its Vitals goes to "No recent readings" after 10 minutes, as for a band that's switched off.
+
+If Firebase refuses the email or password (a typo, or the caregiver changed their password in the
+app), the band opens its setup network by itself, the light blinks, and the top of the page says
+why ("wrong email or password"). It doesn't keep retrying, which would lock the account out; it
+closes the page after 5 idle minutes and tries once more.
+
+The email and password are kept in the band's flash, like the Wi-Fi passwords. Unlink before
+giving a band away. An account in `secrets.h` is used only until the setup page has linked or
+unlinked one; after that the page decides, even after reflashing.
+
 ## Before you rely on it
 
 - **Turn the demo switch off in the app.** Set `kSeededDemoData = false` in `lib/device_link.dart`,
@@ -96,7 +130,7 @@ soon as it's back online.
 - **Test a fall with a phone number you control.** A confirmed fall makes the app call the patient's
   phone after 15 s. To trigger one, drop the band about 1 m onto a cushion and leave it lying at a
   different angle for 3 seconds. Press "Mark as safe" in the app to clear it.
-- **It writes over the demo data.** The band replaces the seeded readings of the account it signs in to.
+- **It writes over the demo data.** The band replaces the seeded readings of the account it's linked to.
 
 ## Tuning
 
@@ -131,5 +165,9 @@ soon as it's back online.
 - **The readings aren't medical-grade.** The SpO2 and heart rate use Maxim's reference algorithm.
   Wrist readings are noisy, and readings taken while the arm moves are rejected rather than sent.
 - **Battery life isn't measured.** With Wi-Fi always on, expect most of a day from 800 mAh, not several.
+- **Linking an account from the setup page** (2026-11-29) compiles, with and without a `secrets.h`
+  (1.24 MB, 94% of flash), and the band was flashed with it: it boots, takes its account from
+  `secrets.h` as before, signs in and sends device health. Linking a new account from a phone
+  hasn't been tried yet.
 - **Database rules:** the band signs in as the account it writes to. If your rules allow that
   account to write under its own `patients/<uid>`, as the app does, the band's writes are allowed too.
